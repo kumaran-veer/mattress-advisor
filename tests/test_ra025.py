@@ -220,6 +220,10 @@ class Refinement(unittest.IsolatedAsyncioTestCase):
                 if corrected:
                     self.assertIn('no valid product-scoped contradiction', context['validation_feedback'][0])
                     self.assertNotIn('wool cover', context['validation_feedback'][0])
+                    prior = context['previous_response']['assessments'][0]
+                    self.assertEqual(prior['evidence_refs'], ['ref'])
+                    self.assertNotIn('reason', prior)
+                self.assertEqual(context['evidence_refs_by_sku'], {'V':['ref']})
                 return {'assessments':[{'sku':'V', 'requirement_id':'R1', 'knowledge_status':'KNOWN',
                          'alignment':'MODERATE', 'confidence':'LOW', 'evidence_refs':['ref'],
                          'reason':'A mesh cover may aid airflow' if corrected else 'Measured cooling all night',

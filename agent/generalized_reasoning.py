@@ -263,7 +263,10 @@ async def run(plan,state,rows,requirements,evidence,attempts,errors,initial,corr
                 ) or not evidence_contains_quote(idx.get(ref, {}).get('content'), quote):
                     errors.append(f"Review of {item['sku']} supplied no valid product-scoped contradiction. Recheck the claim against the cited record.")
                     continue
-            errors.append(f"Grounding review {item['sku']} ({item['category']}): {item['claim']} — {item['issue']}")
+            message = f"Grounding review {item['sku']} ({item['category']}): {item['claim']} — {item['issue']}"
+            if name == 'ASSESSMENT' and item['category'] == 'INCORRECT_FACT':
+                message += f' Exact excerpt from cited record {ref} for this SKU: {quote!r}'
+            errors.append(message)
         verdicts = review.get('premium_verdicts', {})
         for key, pair in keyed_premiums.items():
             higher, lower = pair['higher_sku'], pair['lower_sku']
@@ -327,10 +330,21 @@ async def run(plan,state,rows,requirements,evidence,attempts,errors,initial,corr
                     feedback = await grounding_errors(name, a, extra)
                     grounding_failed = bool(feedback)
             except Exception as exc:
-                rec['status']='ERROR'; errors.append({'phase':name,'error_type':type(exc).__name__,'message':re.sub(r'sk-[A-Za-z0-9_-]+','[REDACTED]',str(exc))[:500]}); break
+                rec['status']='ERROR'; errors.append({'phase':name,'error_type':type(exc).__name__,'message':re.sub(r'sk-[A-Za-z0-9_-]+','[REDACTED]',str(exc))[:500]})
+                if name == 'ASSESSMENT' and isinstance(exc, ValueError) and str(exc) == 'Planner finish_reason=length':
+                    feedback = ['The previous response hit the token limit. Use one short reason and one short limitation per record.']
+                    prev = None
+                    continue
+                break
             if not feedback: stages[name]='PASS'; return a
             validation.append({'phase':name,'iteration':i+1,'errors':feedback})
             prev = None if grounding_failed else a
+            if name == 'ASSESSMENT' and grounding_failed:
+                # Retain state and citations for targeted edits, without replaying rejected prose.
+                prev = {'assessments': [
+                    {key: item[key] for key in ('sku', 'requirement_id', 'knowledge_status', 'alignment', 'evidence_refs')}
+                    for item in a['assessments']
+                ]}
             if name == 'RANKING' and prev is not None:
                 prev = {**a, 'ranking_rationale':{sku:text for sku,text in a['ranking_rationale'].items()
                                                   if not COMPARATIVE_PERFORMANCE.search(text)}}
@@ -379,7 +393,11 @@ async def run(plan,state,rows,requirements,evidence,attempts,errors,initial,corr
                                         for ref in refs):
                     e.append(f'{pair}: copy a literal supporting excerpt from a cited source for this SKU or report the requirement unresolved.')
         return e+['Missing assessment '+str(p) for p in sorted(expected-seen)]
-    a=await stage('ASSESSMENT','Assess every SKU and requirement. KNOWN means relevant documented facts, not proof of measured performance. Use UNKNOWN only after relevant source attempts, NOT_INVESTIGATED otherwise. Do not infer absence. For mandatory requirements and exclusions, STRONG means affirmative evidence establishes the entire requirement; use MODERATE or WEAK for incomplete evidence, UNKNOWN for unresolved facts. Do not infer absence. Use only candidate sku, not product_sku. Calibrate the same documented degree of suitability consistently across candidates, regardless of brand or retrieval format. Preserve the source scope of quantities. A stated weight for a blend does not establish the weight or proportion of any constituent. Keep all source qualifiers. Separate documented design or material from inferred benefit. A feature documented for one body region or use case does not establish suitability for another. For specific outcomes, such as shoulder-pressure relief, generic pressure relief, lumbar design, firmness, and a side-sleeper listing do not establish the requested outcome. If the sources only document proxies, use UNKNOWN with alignment UNKNOWN after relevant source attempts. State any other directly assessed requirement separately. When a feature is unverified, say the cited evidence does not establish the feature. Never say the product lacks it or is primarily intended for another use when the source does not say so. Distinguish alignment and confidence. Cite exact registry refs; no ranking. If the schema includes mandatory_quote, copy one short contiguous phrase for each KNOWN mandatory or exclusion assessment from that SKU’s cited evidence, without paraphrasing or stitching multiple fields. Generic foam does not establish memory foam and silence about a material does not establish its absence. Otherwise use an empty string for mandatory_quote.',obj({'assessments':arr(entry)}),check_a,{}) if rid else {'assessments':[]}
+    refs_by_sku = {
+        sku: [ref for ref in idx if reference_ok(ref, row, evidence, idx)]
+        for sku, row in ids.items()
+    }
+    a=await stage('ASSESSMENT','Use evidence_refs_by_sku to inspect each product’s allowed sources before assigning status. Assess every SKU and requirement. KNOWN means relevant documented facts, not proof of measured performance. Use UNKNOWN only after relevant source attempts, NOT_INVESTIGATED otherwise. Do not infer absence. For mandatory requirements and exclusions, STRONG means affirmative evidence establishes the entire requirement; use MODERATE or WEAK for incomplete evidence, UNKNOWN for unresolved facts. Do not infer absence. Use only candidate sku, not product_sku. Calibrate the same documented degree of suitability consistently across candidates, regardless of brand or retrieval format. Preserve the source scope of quantities. A stated weight for a blend does not establish the weight or proportion of any constituent. Keep all source qualifiers. Separate documented design or material from inferred benefit. A feature documented for one body region or use case does not establish suitability for another. For specific outcomes, such as shoulder-pressure relief, generic pressure relief, lumbar design, firmness, and a side-sleeper listing do not establish the requested outcome. First decide whether the cited evidence answers the exact requirement, then write one short sentence about that finding. If the sources only document proxies, use UNKNOWN with alignment UNKNOWN after relevant source attempts. For an unresolved specific outcome, describe the evidence gap in one short sentence and omit proxy features from that assessment. State any other directly assessed requirement separately. When a feature is unverified, say the cited evidence does not establish the feature. Never say the product lacks it or is primarily intended for another use when the source does not say so. Distinguish alignment and confidence. Cite exact registry refs; no ranking. If the schema includes mandatory_quote, copy one short contiguous phrase for each KNOWN mandatory or exclusion assessment from that SKU’s cited evidence, without paraphrasing or stitching multiple fields. Generic foam does not establish memory foam and silence about a material does not establish its absence. Otherwise use an empty string for mandatory_quote.',obj({'assessments':arr(entry)}),check_a,{'evidence_refs_by_sku':refs_by_sku}) if rid else {'assessments':[]}
     if not a: return {},accepted,stages,omitted
     stages['ASSESSMENT']='PASS'
     matrix={(x['sku'],x['requirement_id']):x for x in a['assessments']}; accepted['assessments']=a['assessments']
