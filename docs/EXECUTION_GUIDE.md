@@ -19,6 +19,8 @@ Use fresh output directory if runs/ra025 already exists. If exact requests missi
 
 The approved-budget mode requires the generalized path, concurrency of at most two, the approved default models and a fresh output directory. Run the historical comparison serially. It reserves estimated chat input and the output cap before every attempt, then records provider-reported chat usage when available. Each MCP embedding call reserves a byte-based upper bound for the query and up to two SDK retries. `usage.json` records conservative reservations and their estimated cost. Provider billing is the source for actual dollar charges. Track the aggregate limit across suites separately.
 
+Use `--max-cost-usd` with `--approved-budget` when the remaining cumulative allowance is below the default US$5 per-run limit. The runner checks this reduced cap before each reservation alongside the existing token limits. Include any integrated prototype usage in the cumulative preflight.
+
 ## Demo rehearsal from captured evidence
 
 Use the captured recommendation runs if network, spending, or delivery-date constraints make a live demo impractical. Show the request, evidence, product and variant identifiers, and stage outcome together. Label captured traces as a replay and label fulfillment as simulated. The recommendation CLI can be demonstrated independently of the conversational integration while the end-to-end gate is pending.
@@ -35,7 +37,7 @@ Open http://127.0.0.1:8766 and choose **Firmness and value**, **Adjustable base*
 
 To test a real guest cart in the confirmed BigCommerce test store, add `--test-cart`. The server matches the displayed SKU to its variant ID and adds one item to the session's BigCommerce cart. A cart action does not run checkout. The support link and displayed phone numbers are demo placeholders.
 
-For a newly authorized metered free-form test, add `--live-log runs/<fresh-usage-file>.json` to the launch command. The browser uses the existing extractor and intent classifier, the decision graph, the recommendation agent and the composer. Template replies handle recommendation results. The prototype uses fallback question text and omits the separate educational-generation calls. Each process enforces the existing US$5 suite guard. Include that process's usage file when checking the cumulative authorization before starting another run. Restarting creates a new session and loses in-memory conversation state.
+For a metered free-form test, add `--live-log runs/<fresh-usage-file>.json` to the launch command and type into **Message**. The browser uses the existing extractor and intent classifier, the decision graph, the recommendation agent and the composer. Template replies handle recommendation results. The prototype uses fallback question text and omits the separate educational-generation calls. Each process defaults to the US$5 suite guard. Use `--max-cost-usd` to set a lower cap. Include that process's usage file when checking the cumulative authorization before starting another run. Restarting creates a new session and loses in-memory conversation state.
 
 Transcript export is off by default. Select **Include future turns in a local transcript** and then **Download transcript** to retain a JSON copy for review. The local server does not automatically write transcripts to disk. Review exports for customer information before sharing or using them as improvement examples.
 

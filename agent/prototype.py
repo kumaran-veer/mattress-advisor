@@ -210,12 +210,13 @@ def project_turn(result, mode):
                             "trace": [event.get("event") for event in result.get("trace", [])][-16:]}}
 
 
-def serve(port, live_log=None, test_cart=False):
+def serve(port, live_log=None, test_cart=False, max_cost_usd=5.0):
     from agent.recommendation_runtime import ApiBudget, EvaluationUsage
 
     from agent.prototype_cart import CartError, add_cart_item
 
-    app = Prototype(ApiBudget(usage=EvaluationUsage()) if live_log else None, add_cart_item if test_cart else None)
+    app = Prototype(ApiBudget(usage=EvaluationUsage(max_cost_usd=max_cost_usd)) if live_log else None,
+                    add_cart_item if test_cart else None)
     runner = asyncio.Runner()
 
     class Handler(BaseHTTPRequestHandler):
@@ -304,7 +305,10 @@ if __name__ == "__main__":
     parser.add_argument("--port", type=int, default=8765)
     parser.add_argument("--live-log", type=Path, help="Enable one metered live session with a fresh usage file")
     parser.add_argument("--test-cart", action="store_true", help="Use the confirmed BigCommerce test store for cart actions")
+    parser.add_argument("--max-cost-usd", type=float, default=5.0, help="Hard reservation limit for this live process")
     args = parser.parse_args()
+    if not 0 < args.max_cost_usd <= 5:
+        parser.error("max-cost-usd must be greater than zero and at most $5")
     if args.live_log or args.test_cart:
         import os
         from dotenv import load_dotenv
@@ -316,4 +320,4 @@ if __name__ == "__main__":
             parser.error("Configured model or API endpoint differs from the approved setup")
         with args.live_log.open("x") as log:
             log.write("{}\n")
-    serve(args.port, args.live_log, args.test_cart)
+    serve(args.port, args.live_log, args.test_cart, args.max_cost_usd)

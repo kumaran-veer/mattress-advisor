@@ -40,3 +40,7 @@ The owner approved local integration ahead of recommendation acceptance. The loo
 ### Latest approved RA-02.5 retest
 
 Cycle seven finished all ten investigations and assessments. Five cases returned structurally complete rankings. A sixth passed structural checks while withholding all products. Semantic review identified an unsupported S01 premium and an S05 mandatory finding unsupported by its cited product passages. The quality gate remains open. After the retest, a new offline guard required a literal cited excerpt for known mandatory and exclusion assessments. The current source passed 58 recommendation tests and 30 prototype and adjacent tests. That guard still needs paid live validation. Estimated cumulative reservations including the prototype are US$16.148 against the US$20 cap.
+
+### Product evidence and premium retest
+
+Cycle eight ran the original ten cases with a US$3.80 reservation cap. S01 no longer elevated the unsupported US$1,600 premium. The mandatory evidence guard rejected the misattributed excerpt in S05, and S06 retained valid, quoted compatibility evidence. The quality gate **did not pass**. Investigations completed 10/10, assessments passed 8/10, comparisons passed 6/8 of cases that reached comparison, and structurally complete rankings reached 5/10. The documented thresholds are 9/10 investigations and assessments, 90% applicable comparison validation, and 8/10 structurally complete. Cumulative estimated reservations were US$18.038 after the retest. A separate US$1 process cap is available for the user's local free-form chat.

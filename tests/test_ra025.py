@@ -11,6 +11,14 @@ from agent.recommendation_runtime import (
 from agent.generalized_reasoning import interpret, obligations, run
 
 class Refinement(unittest.IsolatedAsyncioTestCase):
+    def test_reduced_dollar_cap_blocks_reservation_before_token_limits(self):
+        usage = EvaluationUsage(max_cost_usd=3.80)
+        usage.reserve(chat_input=800_000, chat_output=179_999)
+        with self.assertRaises(EvaluationLimitReached):
+            usage.reserve(chat_output=2)
+        self.assertEqual(usage.chat_output, 179_999)
+        self.assertTrue(usage.stopped)
+
     async def test_compound(self):
         async def plan(p,s):
             return {'requirements':[dict(id='R1',desired_outcome=x,requirement_type='PREFERENCE',priority='HIGH',priority_reason='explicit',attribute_codes=[],semantic_query=x) for x in ('cooling','side sleep')]}
@@ -196,6 +204,7 @@ class Refinement(unittest.IsolatedAsyncioTestCase):
             'b':{'product_skus':['B'], 'source_type':'MANUFACTURER', 'content':'Graphite layer designed to pull heat away'},
         }, 'preference_obligations':{}}
         premiums = []
+        measured = False
 
         async def plan(_, context):
             phase = context['phase']
@@ -221,12 +230,15 @@ class Refinement(unittest.IsolatedAsyncioTestCase):
                         'higher_sku':'A', 'lower_sku':'B', 'verdict':'SUPPORTED',
                         'requirement_id':'R1', 'basis':'COMPARATIVE_EVIDENCE',
                         'higher_quote':'Measured 5 degree improvement',
-                        'lower_quote':'Graphite layer designed to pull heat away',
+                        'lower_quote':'Measured 2 degree improvement' if measured else 'Graphite layer designed to pull heat away',
                         'evidence_difference':'A cools better',
                     }]}
             if phase.endswith('_GROUNDING'):
                 return {'issues':[]}
             self.assertEqual(phase, 'RANKING')
+            if measured:
+                return {'ranked_skus':['A','B'], 'ranking_rationale':{
+                    'A':'Greater measured cooling at a higher price', 'B':'Lower price'}}
             return {'ranked_skus':['B','A'], 'ranking_rationale':{'B':'Lower price','A':'No documented advantage'}}
 
         result, accepted, status, _ = await run(
@@ -241,6 +253,14 @@ class Refinement(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(first[0]['extra_cost'], '1600')
         self.assertEqual(first[0]['advantages'][0]['evidence_refs'], ['a'])
         self.assertEqual(first[0]['advantages'][0]['comparison_evidence_refs'], ['b'])
+        measured = True
+        state['evidence_registry']['a']['content'] = 'Measured 5 degree improvement under protocol Q'
+        state['evidence_registry']['b']['content'] = 'Measured 2 degree improvement under protocol Q'
+        result, accepted, _, _ = await run(
+            plan, state, rows, requirements, {}, [], [], [], [], [], [], verify_grounding=True,
+        )
+        self.assertEqual(result['ranked_skus'], ['A','B'])
+        self.assertEqual(accepted['comparisons'][0]['preferred_sku'], 'A')
 
     async def test_mandatory_findings_reject_quote_from_different_product(self):
         rows = [{'category':'TOP_MATCH', 'product_sku':'X2', 'candidate':{'sku':'V', 'price':100}}]
