@@ -11,6 +11,16 @@ from agent.recommendation_runtime import (
 from agent.generalized_reasoning import comparison_order, evidence_contains_quote, interpret, obligations, run, same_blend_different_weight
 
 class Refinement(unittest.IsolatedAsyncioTestCase):
+    def test_pdf_quote_accepts_added_sentence_period_without_allowing_paraphrase(self):
+        source = {"retrieval_text": "Our premier layer of advanced memory foam provides\nadditional pressure relief\n"}
+        self.assertTrue(evidence_contains_quote(
+            source, "Our premier layer of advanced memory foam provides additional pressure relief."
+        ))
+        self.assertFalse(evidence_contains_quote(source, "This mattress contains no memory foam."))
+        self.assertFalse(evidence_contains_quote({"retrieval_text": "Convoluted comfort foam"},
+                                                "advanced memory foam."))
+        self.assertFalse(evidence_contains_quote(source, "."))
+
     def test_weight_difference_in_shared_blend_does_not_measure_a_constituent(self):
         self.assertTrue(same_blend_different_weight("22oz SILK & HOLLO FIBRE", "10 oz silk & hollo fibre"))
         self.assertTrue(same_blend_different_weight("450 g wool and cotton", "200 g wool and cotton"))
