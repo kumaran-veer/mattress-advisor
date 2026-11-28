@@ -2,14 +2,50 @@ import unittest
 import io
 import json
 from types import SimpleNamespace
+from unittest.mock import AsyncMock, patch
 
 from agent.graph import build_graph
 from agent.prototype import Prototype, empty_catalog, unavailable
 from agent.prototype_contract import render_recommendation
 from agent.prototype_cart import CartError, add_cart_item
+from agent.recommendation_runtime import ApiBudget, EvaluationUsage
 
 
 class PrototypeTests(unittest.IsolatedAsyncioTestCase):
+    async def test_live_side_sleeper_guidance_uses_metered_rag_and_cites_source(self):
+        message = "I am a side sleeper. What kind of mattress should I be looking for?"
+        source = {"chunk_id": "side-source", "document_id": "doc", "title": "Sleep positions",
+                  "source_url": "https://example.com/side-sleep", "content": (
+                      "Side sleepers often benefit from a comfort layer that cushions the shoulder "
+                      "and hip while the support layer keeps the body aligned."
+                  )}
+        client = AsyncMock()
+        client.__aenter__.return_value = client
+
+        async def parse(**kwargs):
+            draft = kwargs["response_format"](
+                opening="For side sleeping, look at cushioning and support together.",
+                insights=[{"text":"Look for cushioning at your shoulder and hip with enough support beneath.",
+                           "source_ids":["side-source"]}],
+            )
+            return SimpleNamespace(choices=[SimpleNamespace(message=SimpleNamespace(parsed=draft))])
+
+        client.chat.completions.parse = parse
+        usage = EvaluationUsage(max_cost_usd=1)
+        with patch("openai.AsyncOpenAI", return_value=client), \
+             patch("agent.requirements_extractor.extract_requirements", new=AsyncMock(return_value={"sleep_position":"side"})), \
+             patch("agent.conversation_policy.classify_intent", new=AsyncMock(return_value={"intent":"GUIDANCE"})), \
+             patch("agent.knowledge_retrieval.search_knowledge_mcp", new=AsyncMock(return_value={"results":[source]})) as search:
+            app = Prototype(ApiBudget(usage=usage))
+            result = await app.turn(app.new_session("en"), message)
+        search.assert_awaited_once()
+        self.assertEqual(result["diagnostics"]["decision"], "PROVIDE_GUIDANCE")
+        self.assertEqual(result["diagnostics"]["guidance_status"], "GROUNDED")
+        self.assertEqual(result["education_sources"][0]["chunk_id"], "side-source")
+        self.assertIn("cushioning", result["reply"])
+        self.assertGreater(usage.embedding_input, 0)
+        self.assertGreater(usage.chat_input, 0)
+
     def test_bigcommerce_cart_uses_verified_variant_and_existing_cart(self):
         cart_id = "2bf3a54a-f2ab-4d2d-93c9-622dab53c693"
         catalog = SimpleNamespace(store_hash="test", access_token="unused",

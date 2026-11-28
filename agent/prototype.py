@@ -47,6 +47,8 @@ class Prototype:
     def build_live_graph(self):
         from openai import AsyncOpenAI
         from agent.conversation_policy import classify_intent
+        from agent.guidance_composer import generate_consultative_guidance
+        from agent.knowledge_retrieval import search_knowledge_mcp
         from agent.recommendation_agent import live
         from agent.requirements_extractor import extract_requirements
 
@@ -79,8 +81,15 @@ class Prototype:
             self.metrics.extend(result.get("api_metrics", []))
             return result
 
+        async def retrieve_education(query, top_k):
+            self.live_budget.reserve_embedding(query)
+            return await asyncio.wait_for(search_knowledge_mcp(query, top_k), timeout=45)
+
+        async def summarize_education(**kwargs):
+            return await generate_consultative_guidance(**kwargs, structured_call=structured)
+
         return build_graph(extractor_callable=extract, intent_callable=classify, catalog_callable=empty_catalog,
-                           knowledge_callable=unavailable, guidance_callable=unavailable,
+                           knowledge_callable=retrieve_education, guidance_callable=summarize_education,
                            question_generator_callable=unavailable, conversational_callable=unavailable,
                            recommendation_callable=recommend)
 
@@ -200,7 +209,10 @@ async def empty_catalog(size, postal_code, **kwargs):
 def project_turn(result, mode):
     recommendation = result.get("recommendation_result") or {}
     return {"reply": result.get("response") or "Please clarify what you are looking for.",
+            "education_sources": result.get("guidance_sources", []) if result.get("decision") == "PROVIDE_GUIDANCE" else [],
             "diagnostics": {"mode": mode, "decision": result.get("decision"),
+                            "knowledge_status": result.get("knowledge_status"),
+                            "guidance_status": result.get("guidance_status"),
                             "status": recommendation.get("status"), "stages": recommendation.get("stage_status"),
                             "composer": result.get("composer_status"), "intent": result.get("customer_intent"),
                             "requirements": {key: value for key, value in result.get("requirements", {}).items()

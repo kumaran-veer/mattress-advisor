@@ -125,7 +125,7 @@ def safe_guidance_fallback(status: str) -> str:
 
 
 async def generate_consultative_guidance(*, message: str, requirements: dict,
-                                        evidence: list[dict], strategy: dict) -> dict:
+                                        evidence: list[dict], strategy: dict, structured_call=None) -> dict:
     """D.3: natural response with traceable factual insights; question is supplied separately."""
     from langchain_openai import ChatOpenAI
     from pydantic import BaseModel, Field
@@ -140,9 +140,7 @@ async def generate_consultative_guidance(*, message: str, requirements: dict,
 
     passages = [{'source_id': x['chunk_id'], 'heading': x.get('heading_path'),
                  'passage': str(x['content'])[:2200]} for x in evidence]
-    model = ChatOpenAI(model='gpt-4.1-mini', temperature=0.3).with_structured_output(
-        Draft, method='json_schema')
-    result = await model.ainvoke([
+    messages = [
         ('system', 'You are an attentive mattress sales associate, not a textbook or a questionnaire. '
          'Answer the actual customer concern in a warm, practical, concise way. '
          'Opening: acknowledge their specific situation in ONE short sentence; avoid filler like I understand or it is important. '
@@ -157,7 +155,13 @@ async def generate_consultative_guidance(*, message: str, requirements: dict,
          'Return structured output only.'),
         ('human', str({'customer_message': message, 'known_requirements': requirements,
                        'conversation_strategy': strategy, 'educational_passages': passages})),
-    ])
+    ]
+    if structured_call:
+        result = await structured_call(Draft, messages)
+    else:
+        model = ChatOpenAI(model='gpt-4.1-mini', temperature=0.3).with_structured_output(
+            Draft, method='json_schema')
+        result = await model.ainvoke(messages)
     return result.model_dump()
 
 
