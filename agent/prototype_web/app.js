@@ -101,6 +101,9 @@ async function send(message, scenario) {
   } catch (error) {
     addMessage(error.message);
     support.hidden = false;
+    if (saveTurn && capture.checked) {
+      transcript.push({message, reply: error.message, status: "CLIENT_ERROR"});
+    }
   } finally {
     busy = false;
     document.querySelectorAll("button, select").forEach(control => control.disabled = false);

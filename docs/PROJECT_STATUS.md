@@ -32,3 +32,11 @@ The six suites recorded zero rate-limit errors and US$11.709 in conservative est
 ### Additional approved retest
 
 Cycle six finished at 4/10 structurally complete rankings, with all ten investigations finishing. The premium review still accepted the unsupported US$1,600 S01 premium, and other cases still encountered incorrect grounding objections. The recommendation quality gate remains open. The current build passed 57 recommendation regressions and 26 adjacent contracts. Cycle six reserved an estimated US$2.135, bringing the cumulative estimate to US$13.844. The additional live authorization is exhausted.
+
+### Local prototype
+
+The owner approved local integration ahead of recommendation acceptance. The loopback chat routes the existing decision graph into RA-02.5, then renders the result through the composer. The prototype supports evidence cards, manufacturer sheets for mapped models, a BigCommerce test cart, demo service handoff and phone numbers, and opt-in local transcript export. A browser API live test exercised an English two-turn recommendation and a French exclusion abstention. The BigCommerce test store confirmed adding one selected variant, and the endpoint rejected an unlisted SKU. See the execution guide to launch.
+
+### Latest approved RA-02.5 retest
+
+Cycle seven finished all ten investigations and assessments. Five cases returned structurally complete rankings. A sixth passed structural checks while withholding all products. Semantic review identified an unsupported S01 premium and an S05 mandatory finding unsupported by its cited product passages. The quality gate remains open. After the retest, a new offline guard required a literal cited excerpt for known mandatory and exclusion assessments. The current source passed 58 recommendation tests and 30 prototype and adjacent tests. That guard still needs paid live validation. Estimated cumulative reservations including the prototype are US$16.148 against the US$20 cap.

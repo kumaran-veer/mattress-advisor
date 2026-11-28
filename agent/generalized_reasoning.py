@@ -84,6 +84,17 @@ def pairs_for(rows):
 
 def known_advantage(a,b): return a['knowledge_status']=='KNOWN' and a['alignment'] in POS and b['knowledge_status'] in ('UNKNOWN','NOT_INVESTIGATED','CONFLICTING')
 
+def evidence_contains_quote(content, quote):
+    """Match a literal excerpt within one source value, ignoring whitespace and case."""
+    if isinstance(content, str):
+        return ' '.join(quote.split()).casefold() in ' '.join(content.split()).casefold()
+    if isinstance(content, dict):
+        content = content.values()
+    elif not isinstance(content, list):
+        return False
+    return any(evidence_contains_quote(value, quote) for value in content)
+
+
 async def run(plan,state,rows,requirements,evidence,attempts,errors,initial,corrections,validation,planner,*,verify_grounding=False):
     accepted={}; stages={}; omitted=[]; idx=state['evidence_registry']; ids={r['candidate']['sku']:r for r in rows}; rid={r['id']:r for r in requirements}
 
@@ -177,7 +188,13 @@ async def run(plan,state,rows,requirements,evidence,attempts,errors,initial,corr
                                                   if not COMPARATIVE_PERFORMANCE.search(text)}}
         stages[name]='FAILED'; return None
     reference = enum(*sorted(idx)) if idx else S
-    entry=obj({'sku':enum(*ids),'requirement_id':enum(*rid) if rid else S,'knowledge_status':enum('KNOWN','UNKNOWN','CONFLICTING','NOT_INVESTIGATED'),'alignment':enum('STRONG','MODERATE','WEAK','CONTRARY','UNKNOWN'),'confidence':enum('HIGH','MODERATE','LOW','INSUFFICIENT'),'reason':S,'evidence_refs':arr(reference),'limitations':arr(S)})
+    entry_fields={'sku':enum(*ids),'requirement_id':enum(*rid) if rid else S,'knowledge_status':enum('KNOWN','UNKNOWN','CONFLICTING','NOT_INVESTIGATED'),'alignment':enum('STRONG','MODERATE','WEAK','CONTRARY','UNKNOWN'),'confidence':enum('HIGH','MODERATE','LOW','INSUFFICIENT'),'reason':S,'evidence_refs':arr(reference),'limitations':arr(S)}
+    require_mandatory_quote = verify_grounding and any(
+        item['requirement_type'] in ('MANDATORY', 'EXCLUSION') for item in requirements
+    )
+    if require_mandatory_quote:
+        entry_fields['mandatory_quote'] = S
+    entry=obj(entry_fields)
     expected={(s,k) for s in ids for k in rid}
     # The host derives applicability and satisfaction from the semantic alignment.
     def normalize_assessment(x):
@@ -208,8 +225,13 @@ async def run(plan,state,rows,requirements,evidence,attempts,errors,initial,corr
             mandatory=rid[k]['requirement_type'] in ('MANDATORY','EXCLUSION')
             if mandatory==(x['mandatory_satisfied']=='NOT_APPLICABLE'): e.append('Invalid mandatory status '+str(pair))
             if mandatory and x['mandatory_satisfied']=='YES' and x['alignment'] not in POS: e.append('Mandatory satisfaction inconsistent '+str(pair))
+            if require_mandatory_quote and mandatory and known:
+                quote = x.get('mandatory_quote', '').strip()
+                if not quote or not any(evidence_contains_quote(idx.get(ref, {}).get('content'), quote)
+                                        for ref in refs):
+                    e.append(f'{pair}: copy a literal supporting excerpt from a cited source for this SKU or report the requirement unresolved.')
         return e+['Missing assessment '+str(p) for p in sorted(expected-seen)]
-    a=await stage('ASSESSMENT','Assess every SKU and requirement. KNOWN means relevant documented facts, not proof of measured performance. Use UNKNOWN only after relevant source attempts, NOT_INVESTIGATED otherwise. Do not infer absence. For mandatory requirements and exclusions, STRONG means affirmative evidence establishes the entire requirement; use MODERATE or WEAK for incomplete evidence, UNKNOWN for unresolved facts. Do not infer absence. Use only candidate sku, not product_sku. Calibrate the same documented degree of suitability consistently across candidates, regardless of brand or retrieval format. Preserve the source scope of quantities. A stated weight for a blend does not establish the weight or proportion of any constituent. Keep all source qualifiers. Separate documented design or material from inferred benefit. A feature documented for one body region or use case does not establish suitability for another. Use a qualified inference for generic relevance and explain its limits. When a feature is unverified, say it is not documented in the evidence used; do not say the product lacks it. Distinguish alignment and confidence. Cite exact registry refs; no ranking.',obj({'assessments':arr(entry)}),check_a,{}) if rid else {'assessments':[]}
+    a=await stage('ASSESSMENT','Assess every SKU and requirement. KNOWN means relevant documented facts, not proof of measured performance. Use UNKNOWN only after relevant source attempts, NOT_INVESTIGATED otherwise. Do not infer absence. For mandatory requirements and exclusions, STRONG means affirmative evidence establishes the entire requirement; use MODERATE or WEAK for incomplete evidence, UNKNOWN for unresolved facts. Do not infer absence. Use only candidate sku, not product_sku. Calibrate the same documented degree of suitability consistently across candidates, regardless of brand or retrieval format. Preserve the source scope of quantities. A stated weight for a blend does not establish the weight or proportion of any constituent. Keep all source qualifiers. Separate documented design or material from inferred benefit. A feature documented for one body region or use case does not establish suitability for another. Use a qualified inference for generic relevance and explain its limits. When a feature is unverified, say it is not documented in the evidence used; do not say the product lacks it. Distinguish alignment and confidence. Cite exact registry refs; no ranking. If the schema includes mandatory_quote, provide a literal excerpt for each KNOWN mandatory or exclusion assessment from that SKU’s cited evidence. Otherwise use an empty string for mandatory_quote.',obj({'assessments':arr(entry)}),check_a,{}) if rid else {'assessments':[]}
     if not a: return {},accepted,stages,omitted
     stages['ASSESSMENT']='PASS'
     matrix={(x['sku'],x['requirement_id']):x for x in a['assessments']}; accepted['assessments']=a['assessments']

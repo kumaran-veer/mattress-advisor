@@ -33,7 +33,7 @@ Start captured-scenario mode from the repository root:
 
 Open http://127.0.0.1:8766 and choose **Firmness and value**, **Adjustable base**, or **No memory foam**. Use **Why this option?** to inspect evidence and **Turn diagnostics** to inspect the Decision Agent and recommendation stages. Named manufacturer sheets appear when a model has a mapped local asset. Captured-scenario mode runs without provider calls.
 
-To test a real guest cart in the confirmed BigCommerce test store, add `--test-cart`. The server matches the displayed SKU to its variant ID and adds one item to the session's BigCommerce cart. A cart action does not run checkout. The support link and displayed phone number are demo placeholders.
+To test a real guest cart in the confirmed BigCommerce test store, add `--test-cart`. The server matches the displayed SKU to its variant ID and adds one item to the session's BigCommerce cart. A cart action does not run checkout. The support link and displayed phone numbers are demo placeholders.
 
 For a newly authorized metered free-form test, add `--live-log runs/<fresh-usage-file>.json` to the launch command. The browser uses the existing extractor and intent classifier, the decision graph, the recommendation agent and the composer. Template replies handle recommendation results. The prototype uses fallback question text and omits the separate educational-generation calls. Each process enforces the existing US$5 suite guard. Include that process's usage file when checking the cumulative authorization before starting another run. Restarting creates a new session and loses in-memory conversation state.
 

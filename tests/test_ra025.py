@@ -239,6 +239,39 @@ class Refinement(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(first[0]['advantages'][0]['evidence_refs'], ['a'])
         self.assertEqual(first[0]['advantages'][0]['comparison_evidence_refs'], ['b'])
 
+    async def test_mandatory_findings_reject_quote_from_different_product(self):
+        rows = [{'category':'TOP_MATCH', 'product_sku':'X2', 'candidate':{'sku':'V', 'price':100}}]
+        requirements = [{'id':'R1', 'description':'No memory foam', 'requirement_type':'EXCLUSION'}]
+        state = {'evidence_registry':{
+            'x2':{'product_skus':['X2'], 'content':{'retrieval_text':'Convoluted comfort foam'}},
+            'x1':{'product_skus':['X1'], 'content':{'retrieval_text':'Advanced memory foam'}},
+        }, 'preference_obligations':{}}
+        reviews = []
+
+        async def plan(_, context):
+            if context['phase'] == 'ASSESSMENT':
+                corrected = bool(context['validation_feedback'])
+                if corrected:
+                    self.assertIn('copy a literal supporting excerpt', context['validation_feedback'][0])
+                return {'assessments':[{
+                    'sku':'V', 'requirement_id':'R1', 'knowledge_status':'UNKNOWN' if corrected else 'KNOWN',
+                    'alignment':'UNKNOWN' if corrected else 'CONTRARY',
+                    'confidence':'INSUFFICIENT' if corrected else 'HIGH', 'evidence_refs':['x2'],
+                    'reason':'Material unverified' if corrected else 'Contains memory foam',
+                    'limitations':['Manufacturer sheet'],
+                    'mandatory_quote':'' if corrected else 'Advanced memory foam',
+                }]}
+            self.assertEqual(context['phase'], 'ASSESSMENT_GROUNDING')
+            reviews.append(context['proposed_output']['assessments'][0]['mandatory_satisfied'])
+            return {'issues':[]}
+
+        result, accepted, _, _ = await run(
+            plan, state, rows, requirements, {}, [], [], [], [], [], [], verify_grounding=True,
+        )
+        self.assertEqual(reviews, ['UNKNOWN'])
+        self.assertEqual(result['ranked_skus'], [])
+        self.assertEqual(accepted['assessments'][0]['mandatory_satisfied'], 'UNKNOWN')
+
     async def test_unknown_mandatory_evidence_does_not_complete_empty_ranking(self):
         cases = json.loads(Path('docs/baseline_requests.json').read_text())
         for case in (cases[4], cases[5]):
