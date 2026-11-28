@@ -267,7 +267,19 @@ async def advise(req, call, plan, max_steps=8, tool_schemas=None, comparative_en
             context=investigation_context(state,trace,feedback)
         if recovery:
             context.update(recovery_options=options,output_schema=recovery_schema(options))
-        try: action=await plan(('Recovery: choose a relevant retrieval action for one outstanding product. Finish is forbidden. Return JSON matching the schema. Use a preference-specific query or canonical attribute codes.\n'+EVIDENCE_POLICY+'\n'+VALUE_POLICY) if recovery else investigation_prompt,context)
+            if generalized:
+                queries = sorted({item['semantic_query'] for items in state['preference_obligations'].values()
+                                  for item in items if item['needs_semantic']})
+                context['output_schema']['properties']['query']['enum'] = ['', *queries]
+        recovery_prompt = ('Recovery: choose a relevant retrieval action for one outstanding product. '
+                           'Finish is forbidden. Return JSON matching the schema. Use a preference-specific query '
+                           'or canonical attribute codes.')
+        if generalized:
+            recovery_prompt += (' Choose an entry with requires_followup in preference_obligations. '
+                                'When needs_semantic is true, copy its semantic_query verbatim. '
+                                'Keep the query free of product names. Product scope is a separate argument. '
+                                'Use an empty query for structured calls.')
+        try: action=await plan((recovery_prompt+'\n'+EVIDENCE_POLICY+'\n'+VALUE_POLICY) if recovery else investigation_prompt,context)
         except Exception as exc:
             consecutive_errors+=1
             detail=re.sub(r'sk-[A-Za-z0-9_-]+','[REDACTED]',str(exc))[:1000]
