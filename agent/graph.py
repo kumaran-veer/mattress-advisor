@@ -29,7 +29,8 @@ from agent.guidance_composer import (select_evidence, generate_grounded_guidance
                                      validate_consultative_guidance, render_consultative_guidance)
 from agent.conversation_strategy import plan_guidance
 from agent.clarification import clarification_plan, discovery_response, customer_facing_question, naturalize_guidance
-from agent.conversational_composer import compose_with_fallback, generate_conversational_response
+from agent.conversational_composer import (acknowledge_update, compose_with_fallback,
+    generate_conversational_response, with_customer_acknowledgment)
 
 
 def cache_key(sku: str, zip_code: str, qty: int, date: str) -> str:
@@ -40,7 +41,7 @@ def build_graph(atp_callable=call_atp, extractor_callable=extract_requirements, 
     async def extract_and_merge_requirements(state: AdvisorState) -> dict:
         message = state.get("customer_message", "")
         if not message or not message.strip():
-            return {}
+            return {"customer_acknowledgment": ""}
         # A bare confirmation belongs to the pending clarification, not requirement extraction.
         pending = state.get("pending_clarification")
         is_confirmation = bool(pending and message.strip().lower().rstrip(".! ") in ("yes", "yeah", "yep", "correct", "exactly", "that\'s right", "that is right", "you got it", "yes please"))
@@ -71,6 +72,9 @@ def build_graph(atp_callable=call_atp, extractor_callable=extract_requirements, 
             "question_history": history,
             "conversation_turn": state.get("conversation_turn", 0) + 1,
             "requirements": merged,
+            "customer_acknowledgment": acknowledge_update(
+                previous, merged, state.get("reply_language", "en"), message,
+            ),
             "requirements_version": state.get("requirements_version", 0) + int(changes),
             "delivery_date_resolution": merged.get("delivery_date_resolution", {}),
             "decision": "",
@@ -440,7 +444,7 @@ def build_graph(atp_callable=call_atp, extractor_callable=extract_requirements, 
         if result.get('composer_reason'):
             event['reason'] = result['composer_reason']
         result['trace'] = state.get('trace', []) + [event]
-        return result
+        return with_customer_acknowledgment(state, result)
 
     builder = StateGraph(AdvisorState)
     builder.add_node("extract_and_merge_requirements", extract_and_merge_requirements)

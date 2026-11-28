@@ -3,6 +3,7 @@ from typing import Any, TypedDict
 
 class AdvisorState(TypedDict, total=False):
     customer_message: str
+    customer_acknowledgment: str
     requirements: dict[str, Any]
     requirements_version: int
     delivery_date_resolution: dict[str, Any]

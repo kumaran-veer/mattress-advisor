@@ -27,70 +27,6 @@ ASSETS = {"/": ("index.html", "text/html"), "/app.js": ("app.js", "text/javascri
           "/style.css": ("style.css", "text/css")}
 
 
-def acknowledge_update(previous, current, language, message):
-    """Reflect newly captured details without reinterpreting the customer's words."""
-    french = language == "fr"
-    preference_fields = ("attribute", "value", "operator", "constraint_type", "importance")
-
-    def signature(item):
-        return (tuple(item.get(key) for key in preference_fields),
-                item.get("raw_attribute") if not item.get("attribute") else None,
-                item.get("description") if item.get("value") is None else None)
-
-    message = " ".join(message.split()).casefold()
-    known = [signature(item) for item in previous.get("preferences", [])]
-    added = [
-        item for item in current.get("preferences", [])
-        if item.get("source_type") in {"explicit_preference", "explicit_constraint"}
-        and signature(item) not in known
-    ]
-    acknowledgments = []
-    for item in added[:2]:
-        firmness = {
-            "firm": ("a firmer feel", "un accueil plus ferme"),
-            "soft": ("a softer feel", "un accueil plus souple"),
-            "medium": ("a medium feel", "un accueil intermédiaire"),
-        }
-        excerpt = " ".join((item.get("evidence") or "").split())
-        stated_feel = {
-            "i prefer a firmer feel": "firm",
-            "i prefer a softer feel": "soft",
-        }.get(excerpt.casefold().rstrip(".!")) if excerpt.casefold() in message else None
-        if (item.get("attribute") == "firmness"
-                and item.get("source_type") == "explicit_preference"
-                and item.get("constraint_type") != "hard"):
-            exact = item.get("operator") == "eq" and not item.get("needs_clarification")
-            feel = firmness.get(stated_feel or (str(item.get("value")).casefold() if exact else ""))
-            if feel:
-                acknowledgments.append(f"Je note que vous préférez {feel[1]}." if french
-                                       else f"I’ll keep your preference for {feel[0]} in mind.")
-                continue
-        # Use the customer's own words for exclusions, nuance and unfamiliar preferences.
-        if 0 < len(excerpt) <= 110 and "?" not in excerpt and excerpt.casefold() in message:
-            excerpt = excerpt.rstrip(".!")
-            acknowledgments.append(f"J’ai bien noté « {excerpt} »." if french
-                                   else f"I’ve noted “{excerpt}.”")
-    if acknowledgments:
-        return " ".join(acknowledgments)
-    if added:
-        return "J’ai bien noté cette préférence." if french else "I’ll keep that preference in mind."
-
-    def changed(key):
-        return current.get(key) is not None and current.get(key) != previous.get(key)
-
-    if changed("budget") and isinstance(current["budget"], (int, float)):
-        amount = f"{current['budget']:,.2f}".removesuffix(".00")
-        return (f"Je note un budget maximal de {amount.replace(',', ' ').replace('.', ',')} $." if french
-                else f"Got it, up to ${amount}.")
-    if changed("size"):
-        return "Je note la taille souhaitée." if french else f"Got it, {current['size']} size."
-    if changed("postal_code"):
-        return "Merci, j’ai le code postal." if french else "Thanks, I have the ZIP code."
-    if changed("sleep_position") or changed("partner"):
-        return "Merci, je tiendrai compte de vos habitudes de sommeil." if french else "Thanks, I’ll keep how you sleep in mind."
-    return ""
-
-
 class Prototype:
     def __init__(self, live_budget=None, cart_writer=None):
         self.sessions = {}
@@ -260,21 +196,12 @@ class Prototype:
                                  "matched_attributes": matched_attributes,
                                  "reasons": reasons, "can_add": bool(self.cart_writer and entry["options"][sku])})
         turn = project_turn(result, mode)
-        if mode == "live":
-            current = result.get("requirements", {})
-            previous = entry.get("requirements", {})
-            entry["requirements"] = current
-            if not products and result.get("decision") in {
-                "ASK_QUESTION", "CLARIFY_REQUEST", "NEED_DELIVERY_CLARIFICATION",
-            }:
-                acknowledgment = acknowledge_update(previous, current, entry["language"],
-                                                    result.get("customer_message", ""))
-                if acknowledgment:
-                    turn["reply"] = f"{acknowledgment} {turn['reply']}"
         if products:
             french = entry["language"] == "fr"
-            turn["reply"] = ("Voici les options pour ce prototype. La livraison est simulée." if french
-                             else "Here are the options for this prototype. Delivery is simulated.")
+            card_intro = ("Voici les options pour ce prototype. La livraison est simulée." if french
+                          else "Here are the options for this prototype. Delivery is simulated.")
+            acknowledgment = result.get("customer_acknowledgment") if mode == "live" else None
+            turn["reply"] = f"{acknowledgment} {card_intro}" if acknowledgment else card_intro
         turn["products"] = products
         if (mode == "live" and result.get("decision") == "ASK_QUESTION"
                 and result.get("selected_question_target") in {"budget", "delivery_date"}

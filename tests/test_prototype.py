@@ -5,7 +5,8 @@ from types import SimpleNamespace
 from unittest.mock import AsyncMock, patch
 
 from agent.graph import build_graph
-from agent.prototype import Prototype, acknowledge_update, empty_catalog, unavailable
+from agent.prototype import Prototype, empty_catalog, unavailable
+from agent.conversational_composer import acknowledge_update, with_customer_acknowledgment
 from agent.prototype_contract import render_recommendation
 from agent.prototype_cart import CartError, add_cart_item
 from agent.recommendation_runtime import ApiBudget, EvaluationUsage
@@ -13,8 +14,7 @@ from agent.recommendation_runtime import ApiBudget, EvaluationUsage
 
 class PrototypeTests(unittest.IsolatedAsyncioTestCase):
     def test_next_question_acknowledges_new_firmness_and_corrections_once(self):
-        app = Prototype()
-        entry = app.sessions[app.new_session("en")]
+        previous = {}
         result = {
             "decision":"ASK_QUESTION", "response":"What mattress size are you shopping for?",
             "customer_message":"I prefer a firmer feel",
@@ -25,7 +25,13 @@ class PrototypeTests(unittest.IsolatedAsyncioTestCase):
         }
 
         def reply():
-            return app.project_turn(entry, result, "live")["reply"]
+            nonlocal previous
+            current = result["requirements"]
+            state = {**result, "customer_acknowledgment": acknowledge_update(
+                previous, current, "en", result["customer_message"],
+            )}
+            previous = current
+            return with_customer_acknowledgment(state, {})["response"] if state["customer_acknowledgment"] else result["response"]
 
         self.assertEqual(reply(), "I’ll keep your preference for a firmer feel in mind. "
                                   "What mattress size are you shopping for?")
@@ -48,6 +54,25 @@ class PrototypeTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(acknowledge_update(request, request, "fr", message), "")
         self.assertEqual(acknowledge_update({}, request, "en", "hello"),
                          "I’ll keep that preference in mind.")
+
+    async def test_shared_composer_acknowledges_preference_when_recommendation_withheld(self):
+        message = "I prefer a firm mattress"
+        graph = build_graph(
+            extractor_callable=AsyncMock(return_value={
+                "size":"queen", "budget":2500, "postal_code":"77479",
+                "requested_delivery_date":"2099-06-15",
+            }),
+            intent_callable=AsyncMock(return_value={"intent":"BROWSE"}),
+            recommendation_callable=AsyncMock(return_value={"status":"PARTIAL", "top_matches":[]}),
+            conversational_callable=unavailable, preview_catalog=True,
+        )
+        config = {"configurable":{"thread_id":"preference-before-recommendation"}}
+        first = await graph.ainvoke({"customer_message":message}, config)
+        self.assertEqual(first["decision"], "RECOMMEND")
+        self.assertTrue(first["response"].startswith("I’ll keep your preference for a firmer feel in mind. "))
+        self.assertEqual(first["recommendation_result"]["top_matches"], [])
+        second = await graph.ainvoke({"customer_message":message}, config)
+        self.assertNotIn("I’ll keep your preference", second["response"])
 
     async def test_explanation_uses_last_question_instead_of_earlier_firmness(self):
         followup = "I do not know what that means"

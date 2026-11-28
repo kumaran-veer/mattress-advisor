@@ -16,6 +16,102 @@ _HIGH_RISK = re.compile(r'\b(?:guarantee(?:d|s)?|clinically proven|in stock|ship
 _SOURCE_LEAK = re.compile(r'https?://|\[(?:source|chunk)|\b(?:chunk_id|source_id)\b', re.I)
 
 
+def acknowledge_update(previous, current, language, message):
+    """Reflect newly captured details without reinterpreting the customer's words."""
+    french = language == "fr"
+    preference_fields = ("attribute", "value", "operator", "constraint_type", "importance")
+
+    def signature(item):
+        return (tuple(item.get(key) for key in preference_fields),
+                item.get("raw_attribute") if not item.get("attribute") else None,
+                item.get("description") if item.get("value") is None else None)
+
+    message = " ".join(message.split()).casefold()
+    known = [signature(item) for item in previous.get("preferences", [])]
+    added = [
+        item for item in current.get("preferences", [])
+        if item.get("source_type") in {"explicit_preference", "explicit_constraint"}
+        and signature(item) not in known
+    ]
+    acknowledgments = []
+    for item in added[:2]:
+        firmness = {
+            "firm": ("a firmer feel", "un accueil plus ferme"),
+            "soft": ("a softer feel", "un accueil plus souple"),
+            "medium": ("a medium feel", "un accueil intermédiaire"),
+        }
+        excerpt = " ".join((item.get("evidence") or "").split())
+        stated = re.fullmatch(r"i prefer a (firm|soft)er (?:feel|mattress)",
+                              excerpt.casefold().rstrip(".!"))
+        stated_feel = stated.group(1) if stated and excerpt.casefold() in message else None
+        if (item.get("attribute") == "firmness"
+                and item.get("source_type") == "explicit_preference"
+                and item.get("constraint_type") != "hard"):
+            exact = item.get("operator") == "eq" and not item.get("needs_clarification")
+            feel = firmness.get(stated_feel or (str(item.get("value")).casefold() if exact else ""))
+            if feel:
+                acknowledgments.append(f"Je note que vous préférez {feel[1]}." if french
+                                       else f"I’ll keep your preference for {feel[0]} in mind.")
+                continue
+        # Use the customer's own words for exclusions, nuance and unfamiliar preferences.
+        if 0 < len(excerpt) <= 110 and "?" not in excerpt and excerpt.casefold() in message:
+            excerpt = excerpt.rstrip(".!")
+            acknowledgments.append(f"J’ai bien noté « {excerpt} »." if french
+                                   else f"I’ve noted “{excerpt}.”")
+    if acknowledgments:
+        return " ".join(acknowledgments)
+    if added:
+        return "J’ai bien noté cette préférence." if french else "I’ll keep that preference in mind."
+
+    def changed(key):
+        return current.get(key) is not None and current.get(key) != previous.get(key)
+
+    if changed("budget") and isinstance(current["budget"], (int, float)):
+        amount = f"{current['budget']:,.2f}".removesuffix(".00")
+        return (f"Je note un budget maximal de {amount.replace(',', ' ').replace('.', ',')} $." if french
+                else f"Got it, up to ${amount}.")
+    if changed("size"):
+        return "Je note la taille souhaitée." if french else f"Got it, {current['size']} size."
+    if changed("postal_code"):
+        return "Merci, j’ai le code postal." if french else "Thanks, I have the ZIP code."
+    if changed("requested_delivery_date") or changed("delivery_window"):
+        return "Je note votre délai de livraison." if french else "I’ll use that delivery timeframe when checking options."
+    if changed("partner"):
+        if current["partner"] is True:
+            return ("Je tiendrai compte du fait que vous dormez à deux." if french
+                    else "I’ll keep in mind that you’ll share the mattress.")
+        if current["partner"] is False:
+            return "Je note que le matelas est pour vous seul." if french else "Got it, the mattress is just for you."
+    if changed("sleep_position"):
+        positions = {
+            "back": ("your back", "le dos"),
+            "side": ("your side", "le côté"),
+            "stomach": ("your stomach", "le ventre"),
+        }
+        position = positions.get(current["sleep_position"])
+        if position:
+            return (f"Je note que vous dormez sur {position[1]}." if french
+                    else f"I’ll keep in mind that you sleep on {position[0]}.")
+    return ""
+
+
+def with_customer_acknowledgment(state: dict, result: dict) -> dict:
+    """Frame the approved reply with the newly captured context."""
+    decision = state.get("decision")
+    if decision == "PROVIDE_GUIDANCE" and state.get("guidance_status") == "GROUNDED":
+        return result
+    if decision not in {
+        "ASK_QUESTION", "CLARIFY_REQUEST", "NEED_DELIVERY_CLARIFICATION",
+        "PROVIDE_GUIDANCE", "RECOMMEND", "SHOW_PROVISIONAL",
+    }:
+        return result
+    acknowledgment = state.get("customer_acknowledgment")
+    response = result.get("response") or state.get("response")
+    if acknowledgment and response:
+        return {**result, "response": f"{acknowledgment} {response}"}
+    return result
+
+
 def _sentences(text: str) -> list[str]:
     return [s.strip() for s in _FACT_SPLIT.split(text.replace('\n', ' ').strip()) if s.strip()]
 
