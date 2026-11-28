@@ -24,6 +24,8 @@ def registry(evidence, rows, *, scoped_catalog=False):
         p=data.get('product',{})
         if isinstance(p,dict) and p.get('id') is not None:
             out[ref]={'source_type':'CATALOG_DETAIL','product_skus':[r.get('product_sku') for r in rows if str(r['candidate'].get('product_id'))==str(p['id'])],'tool_ref':ref}
+            if scoped_catalog:
+                out[ref]['content'] = data
     return out
 
 def reference_ok(ref,row,evidence,index,unknown=False):

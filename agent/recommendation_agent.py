@@ -171,7 +171,7 @@ def classify(c, atp, req, checks):
     category='UNSUITABLE' if blocked else 'UNVERIFIED_MATCH' if unknown else 'RECOMMENDED_ALTERNATIVE' if deviations else 'TOP_MATCH'
     return {'category':category,'deviations':deviations,'unknown':unknown,'blocked':blocked}
 
-async def advise(req, call, plan, max_steps=8, tool_schemas=None, comparative_enforcement=False, generalized=False):
+async def advise(req, call, plan, max_steps=8, tool_schemas=None, comparative_enforcement=False, generalized=False, *, verify_grounding=False):
     req=dict(req); req['size']=normalize_mattress_size(req.get('size'))
     missing=[k for k in ('size','postal_code','delivery_date') if not req.get(k)]
     if missing: return {'status':'NEEDS_INPUT','missing':missing}
@@ -378,7 +378,7 @@ async def advise(req, call, plan, max_steps=8, tool_schemas=None, comparative_en
     state['product_evidence_dossiers']=dossier(state['evidence_registry'],state['preference_obligations'],compact['T1'],eligible)
     accepted_stages={}; stage_status={}; omitted_alternatives=[]
     if eligible and generalized:
-        decision,accepted_stages,stage_status,omitted_alternatives=await gen.run(plan,state,eligible,requirements,compact,synthesis_attempts,synthesis_errors,synthesis_trace,correction_trace,validation_trace,planner_trace)
+        decision,accepted_stages,stage_status,omitted_alternatives=await gen.run(plan,state,eligible,requirements,compact,synthesis_attempts,synthesis_errors,synthesis_trace,correction_trace,validation_trace,planner_trace,verify_grounding=verify_grounding)
         if not decision: warnings.append('Generalized synthesis incomplete; commercial fallback suppressed for mandatory requirements')
     elif eligible and comparative_enforcement and req.get('preferences'):
         from agent.staged_reasoning import run
@@ -467,7 +467,8 @@ async def live(req, generalized=True, api_budget=None):
             else: data=json.loads(next(p.text for p in result.content if p.type=='text'))
             return json.loads(data) if isinstance(data,str) else data
         async def plan(prompt,state):
-            limit = 1024 if generalized and state.get('phase') == 'INVESTIGATION' else 8192
+            phase = state.get('phase', 'UNKNOWN')
+            limit = 1024 if generalized and (phase == 'INVESTIGATION' or phase.endswith('_GROUNDING')) else 8192
             kwargs=dict(model=os.getenv('RA02_MODEL','gpt-4o'),messages=[{'role':'system','content':prompt},{'role':'user','content':json.dumps(state,default=str,ensure_ascii=False)}],response_format=({'type':'json_schema','json_schema':{'name':'recommendation','strict':True,'schema':state['output_schema']}} if 'output_schema' in state else {'type':'json_object'}),temperature=0,max_completion_tokens=limit)
             response=await budget.request(client.chat.completions.create,kwargs,state.get('phase','UNKNOWN'),metrics)
             choice=response.choices[0]
@@ -478,7 +479,7 @@ async def live(req, generalized=True, api_budget=None):
         listed=await session.list_tools()
         schemas={t.name:t.inputSchema for t in listed.tools if t.name in OPTIONAL}
         try:
-            result=await advise(req,call,plan,tool_schemas=schemas,comparative_enforcement=True,generalized=generalized)
+            result=await advise(req,call,plan,tool_schemas=schemas,comparative_enforcement=True,generalized=generalized,verify_grounding=generalized)
             result['api_metrics']=metrics
             return result
         finally:

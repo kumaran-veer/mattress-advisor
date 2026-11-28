@@ -127,9 +127,12 @@ class Refinement(unittest.IsolatedAsyncioTestCase):
                 ]}
             if phase == 'COMPARISON':
                 self.assertEqual(context['required_pairs'][0]['required_alignment'], {'R1':'WORSE'})
+                feedback = context['validation_feedback']
+                if feedback:
+                    self.assertTrue(any('A has no known support' in error for error in feedback))
                 return {'comparisons':[{'sku':'A', 'comparison_sku':'B', 'preferred_sku':'B',
                         'overall_reason':'Only B has documented alignment', 'tradeoffs':[],
-                        'preference_comparisons':[{'requirement_id':'R1', 'relative_alignment':'WORSE',
+                        'preference_comparisons':[{'requirement_id':'R1', 'relative_alignment':'WORSE' if feedback else 'BETTER',
                                                    'reason':'Only B has documented firmness'}]}]}
             ranking_attempts.append(context['validation_feedback'])
             rationale = 'Equivalent performance' if len(ranking_attempts) == 1 else 'Documented firmness at a lower price'
@@ -142,6 +145,43 @@ class Refinement(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(comparison['comparison_evidence_refs'], ['ref-B'])
         self.assertIn('comparative performance', ranking_attempts[1][0])
         self.assertEqual(status['RANKING'], 'PASS')
+
+    async def test_grounding_review_correction_precedes_publication(self):
+        rows = [{'category':'TOP_MATCH', 'product_sku':'P', 'candidate':{'sku':'V', 'price':100}}]
+        requirements = [{'id':'R1', 'description':'Cooling', 'requirement_type':'PREFERENCE'}]
+        state = {'evidence_registry':{
+            'ref':{'product_skus':['P'], 'source_type':'MANUFACTURER', 'content':{'retrieval_text':'Mesh cover'}},
+            'outside':{'product_skus':['Q']},
+        }, 'preference_obligations':{}}
+        phases = []
+
+        async def plan(_, context):
+            phase = context['phase']
+            phases.append(phase)
+            if phase == 'ASSESSMENT':
+                corrected = bool(context['validation_feedback'])
+                return {'assessments':[{'sku':'V', 'requirement_id':'R1', 'knowledge_status':'KNOWN',
+                         'alignment':'MODERATE', 'confidence':'LOW', 'evidence_refs':['ref'],
+                         'reason':'A mesh cover may aid airflow' if corrected else 'Measured cooling all night',
+                         'limitations':['Manufacturer construction documentation']}]}
+            if phase == 'ASSESSMENT_GROUNDING':
+                self.assertEqual(set(context['evidence_registry']), {'ref'})
+                if 'Measured' in context['proposed_output']['assessments'][0]['reason']:
+                    return {'issues':[{'sku':'V', 'issue':'Mesh cover is documented; measurements are unavailable'}]}
+                return {'issues':[]}
+            if phase == 'RANKING':
+                return {'ranked_skus':['V'], 'ranking_rationale':{'V':'Documented mesh cover may aid airflow'}}
+            self.assertEqual(phase, 'RANKING_GROUNDING')
+            return {'issues':[]}
+
+        result, accepted, stages, _ = await run(
+            plan, state, rows, requirements, {}, [], [], [], [], [], [], verify_grounding=True,
+        )
+        self.assertEqual(result['ranked_skus'], ['V'])
+        self.assertEqual(accepted['assessments'][0]['reason'], 'A mesh cover may aid airflow')
+        self.assertEqual(stages['RANKING'], 'PASS')
+        self.assertEqual(phases, ['ASSESSMENT','ASSESSMENT_GROUNDING','ASSESSMENT','ASSESSMENT_GROUNDING',
+                                  'RANKING','RANKING_GROUNDING'])
 
     async def test_unknown_mandatory_evidence_does_not_complete_empty_ranking(self):
         cases = json.loads(Path('docs/baseline_requests.json').read_text())

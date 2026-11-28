@@ -32,3 +32,21 @@ Use the captured recommendation runs if network, spending, or delivery-date cons
 | S10 | French compound input decomposed into two assessable needs. Verify the live result before presenting a completed bilingual recommendation. |
 
 Rehearse the regression command above, then review the suite summaries and selected traces. Use the latest semantic findings in the development log to choose which claims to show.
+
+This read-only example displays the captured S06 eligibility and ranking evidence without calling providers:
+
+```bash
+.venv/bin/python - <<'PY'
+import json
+from pathlib import Path
+
+trace = json.loads(Path("runs/ra025_live_20261128_cycle2/S06.json").read_text())
+print("Captured replay, simulated fulfillment")
+print(trace["status"], trace["stage_status"])
+for match in trace["top_matches"]:
+    candidate = match["candidate"]
+    print(candidate["name"], candidate["sku"], candidate["price"])
+    for assessment in match["preference_assessments"]:
+        print(" ", assessment["preference"], assessment["alignment"], assessment["evidence_refs"])
+PY
+```
