@@ -5,4 +5,4 @@ RA-03: comprehensive acceptance (~20 scenarios plus permutations), semantic revi
 
 RA-04: integrate Decision Agent and bilingual Composer with recommendation agent; validate dynamic next question, state, transitions, tool failures, clarification, response attribution, end-to-end demo. Prepare CMU evidence: architecture, autonomy, retrieval impact, evaluation metrics, safety/intervention plan and recorded demo. Confirm course rubric and submission deadline with owner; not known here.
 
-Each milestone: implement bundle -> regression -> multiple live scenarios -> collective review -> report progress and remaining defects -> owner acceptance. Only small hotfixes for blockers. Keep architecture changes approval-gated.
+Each milestone: checkpoint, implement a bundle, run regression and multi-scenario live tests, review evidence and semantic quality, and report progress and defects. Advance autonomously when the documented acceptance criteria are met. Use at most five bundled correction cycles per milestone and initial live concurrency at most two. Keep the original RA-02.5 comparison serial. Escalate material architecture or policy changes and unresolved blockers.
