@@ -1,10 +1,18 @@
 """Resolve evidence references without confusing retrieval scope with evidence ownership."""
-def registry(evidence, rows):
+def registry(evidence, rows, *, scoped_catalog=False):
     out={}
     for ref,data in evidence.items():
         if not isinstance(data,dict): continue
         if ref=='T1':
-            out[ref]={'source_type':'CATALOG','product_skus':[r.get('product_sku') for r in rows if str(r['candidate'].get('product_id')) in data], 'tool_ref':ref}
+            if scoped_catalog:
+                for row in rows:
+                    sku = row.get('product_sku')
+                    product_id = str(row['candidate'].get('product_id'))
+                    if sku and product_id in data:
+                        out[f'{ref}:{sku}'] = {'source_type':'CATALOG','product_skus':[sku],
+                                               'tool_ref':ref,'content':data[product_id]}
+            else:
+                out[ref]={'source_type':'CATALOG','product_skus':[r.get('product_sku') for r in rows if str(r['candidate'].get('product_id')) in data], 'tool_ref':ref}
         for p in data.get('products',[]):
             if isinstance(p,dict) and p.get('product_sku'):
                 key=ref+':'+p['product_sku']; out[key]={'source_type':'STRUCTURED','product_skus':[p['product_sku']],'tool_ref':ref,'content':p}

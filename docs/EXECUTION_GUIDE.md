@@ -18,3 +18,17 @@ python -m evaluation.run_recommendation_suite \
 Use fresh output directory if runs/ra025 already exists. If exact requests missing, use docs/baseline_requests.json after verifying no sensitive fields and compatibility. Base request required by CLI even with suite. Check dates/availability before interpreting results. API pacing default 180k TPM is not a monetary cap; confirm spending limit separately. Historical reported GPT-4o quota 450k TPM, may change. Record actual model and configuration. Inspect summary.json and each S01–S10.json; api_metrics includes chat attempts/tokens, not MCP embeddings. No need to rerun old baselines unless owner approves a controlled comparison. Use Git checkpoints and report diffs; do not push without approval.
 
 The approved-budget mode requires the generalized path, concurrency of at most two, the approved default models and a fresh output directory. Run the historical comparison serially. It reserves estimated chat input and the output cap before every attempt, then records provider-reported chat usage when available. Each MCP embedding call reserves a byte-based upper bound for the query and up to two SDK retries. `usage.json` records conservative reservations and their estimated cost. Provider billing is the source for actual dollar charges. Track the aggregate limit across suites separately.
+
+## Demo rehearsal from captured evidence
+
+Use the captured recommendation runs if network, spending, or delivery-date constraints make a live demo impractical. Show the request, evidence, product and variant identifiers, and stage outcome together. Label captured traces as a replay and label fulfillment as simulated. The recommendation CLI can be demonstrated independently of the conversational integration while the end-to-end gate is pending.
+
+| Case | What to show |
+| --- | --- |
+| S03 | Side-sleep and shoulder-pressure intent, variant eligibility, and the distinction between documented construction and inferred comfort. |
+| S05 | Memory-foam exclusion, product-specific evidence, and withholding when composition remains unknown. Use the corrected run for the partial status if verified. |
+| S06 | Adjustable-base evidence and medium-firmness preference. Show the difference between a mandatory attribute and a preference. |
+| S07 and S08 | Explicit priority reversal. Explain the documented evidence tradeoff before interpreting a ranking change. |
+| S10 | French compound input decomposed into two assessable needs. Verify the live result before presenting a completed bilingual recommendation. |
+
+Rehearse the regression command above, then review the suite summaries and selected traces. Use the latest semantic findings in the development log to choose which claims to show.

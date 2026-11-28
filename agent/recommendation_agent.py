@@ -237,7 +237,12 @@ async def advise(req, call, plan, max_steps=8, tool_schemas=None, comparative_en
     compact={'T1':{pid: {k:v for k,v in q.items() if k!='raw_custom_fields'} for pid,q in cat.get('product_evidence',{}).items() if pid in eligible_ids}}
     investigation_trace=[]; synthesis_errors=[]; synthesis_attempts=[]; synthesis_trace=[]; correction_trace=[]; investigation_errors=[]; stop_reason='STEP_LIMIT'; consecutive_errors=0; pending_tool_failure=False
     state={'request':req,'candidates':eligible,'evidence':compact,'tools':{'get_product_attributes':'product_skus, attribute_codes(optional), size','filter_products':'constraints, candidate_product_skus, size','search_manufacturer_knowledge':'query, product_skus, top_k','search_mattress_knowledge':'query, top_k','get_product_details':'product_id','get_product_variants':'product_id'},'manufacturer_attribute_codes':ATTRIBUTE_CODES,'mcp_tool_schemas':tool_schemas or {}}
-    if generalized: state['requirements']=requirements
+    if generalized:
+        state['requirements']=requirements
+        # The host evaluates explicit constraints before investigation.
+        state['tools'].pop('filter_products')
+        state['mcp_tool_schemas'] = {name:schema for name,schema in state['mcp_tool_schemas'].items()
+                                     if name in state['tools']}
     if not eligible: max_steps=0; stop_reason='NOT_REQUIRED'
     investigation_prompt = INVESTIGATION
     if generalized:
@@ -255,7 +260,7 @@ async def advise(req, call, plan, max_steps=8, tool_schemas=None, comparative_en
     for _ in range(max_steps):
         state['evidence_coverage']=coverage(compact,eligible,trace)
         state['investigation_gaps']={} if generalized else investigation_gaps(compact,eligible,trace,req.get('preferences',[]))
-        state['evidence_registry']=registry(compact,eligible)
+        state['evidence_registry']=registry(compact,eligible,scoped_catalog=generalized)
         state['preference_obligations']=(gen.obligations(compact,eligible,trace,requirements,tool_schemas) if generalized else preference_obligations(compact,eligible,trace,req.get('preferences',[]),tool_schemas))
         options=recovery_options(state['preference_obligations'],state['investigation_gaps'],tool_schemas)
         recovery=recovery and bool(options['product_skus']) and not generalized
@@ -317,14 +322,21 @@ async def advise(req, call, plan, max_steps=8, tool_schemas=None, comparative_en
                 stop_reason='TOOL_ERROR' if pending_tool_failure else 'PLANNER_FINISHED'; break
             feedback=['Return a tool action or finish with reason and unresolved_gaps']; continue
         name=action['tool']; original=action.get('arguments',{})
+        duplicate = False
         try:
+            if generalized and name == 'filter_products':
+                raise ValueError('Use get_product_attributes to investigate requirements. The host evaluates explicit filters.')
             if tool_schemas is not None and name not in tool_schemas: raise ValueError('Tool not available: '+str(name))
             args=normalize_tool(name,original,eligible,req['size'])
             signature=json.dumps([name,args],sort_keys=True)
-            if signature in seen: raise ValueError('Duplicate tool call; use existing evidence or choose another action')
+            duplicate = signature in seen
+            if duplicate: raise ValueError('Duplicate tool call; use existing evidence or choose another action')
         except ValueError as exc:
             feedback=[str(exc)]; warnings.extend(feedback)
             tool_validation_trace.append({'iteration':len(planner_trace),'tool':name,'original_arguments':original,'status':'REJECTED','errors':feedback[:]})
+            if generalized and duplicate and not pending_tool_failure and not options['product_skus']:
+                stop_reason='COVERAGE_COMPLETE'
+                break
             sig=json.dumps(action,sort_keys=True)
             if sig in rejected:
                 if generalized:
@@ -341,7 +353,7 @@ async def advise(req, call, plan, max_steps=8, tool_schemas=None, comparative_en
             pending_tool_failure=True
             feedback=['Optional tool failed: '+name+': '+type(exc).__name__]; warnings.extend(feedback)
     state['evidence_coverage']=coverage(compact,eligible,trace)
-    state['evidence_registry']=registry(compact,eligible)
+    state['evidence_registry']=registry(compact,eligible,scoped_catalog=generalized)
     state['investigation_gaps']={} if generalized else investigation_gaps(compact,eligible,trace,req.get('preferences',[]))
     state['preference_obligations']=(gen.obligations(compact,eligible,trace,requirements,tool_schemas) if generalized else preference_obligations(compact,eligible,trace,req.get('preferences',[]),tool_schemas))
     state['product_evidence_dossiers']=dossier(state['evidence_registry'],state['preference_obligations'],compact['T1'],eligible)
@@ -401,8 +413,9 @@ async def advise(req, call, plan, max_steps=8, tool_schemas=None, comparative_en
     # Only host-classified rows can enter primary results. Model cannot invent SKUs.
     order=decision.get('ranked_skus',[]); order=order if isinstance(order,list) else []
     top=[r for r in rows if r['category']=='TOP_MATCH']; top.sort(key=lambda r:(order.index(r['candidate']['sku']) if r['candidate']['sku'] in order else len(order),parse_price(r['candidate']['price'])))
+    investigation_complete = stop_reason in ('PLANNER_FINISHED', 'COVERAGE_COMPLETE')
     if generalized:
-        if decision and stop_reason=='PLANNER_FINISHED': top=[r for r in top if r['candidate']['sku'] in order]
+        if decision and investigation_complete: top=[r for r in top if r['candidate']['sku'] in order]
         else: top=[]
     rank_meta=ranking_metadata(top)
     unresolved_mandatory = generalized and not top and any(
@@ -416,7 +429,7 @@ async def advise(req, call, plan, max_steps=8, tool_schemas=None, comparative_en
         refs=a.get('evidence_refs',[])
         if r and isinstance(refs,list) and refs and all(isinstance(x,str) and (x in compact or x in state['evidence_registry']) for x in refs) and isinstance(a.get('benefit'),str) and a['benefit'].strip() and a.get('comparison_sku') in {x['candidate']['sku'] for x in top} and not any(x["candidate"]["sku"]==r["candidate"]["sku"] for x in alternatives):
             alternatives.append({**r,'evidence_refs':refs,'preference_assessments':decision.get('assessments',{}).get(r['candidate']['sku'],[]),'benefit':a['benefit'],'comparison_sku':a['comparison_sku'],'benefit_requires_review':True})
-    return {'status':'COMPLETE' if (not eligible and not any(r['category']=='UNVERIFIED_MATCH' for r in rows)) or (decision and stop_reason=='PLANNER_FINISHED' and not unresolved_mandatory) else 'PARTIAL','top_matches':[{**r,'ranking_metadata':rank_meta[r['candidate']['sku']],'preference_assessments':decision.get('assessments',{}).get(r['candidate']['sku'],[]),'ranking_rationale':decision.get('ranking_rationale',{}).get(r['candidate']['sku'])} for r in top[:3]],'recommended_alternatives':alternatives[:2],'unverified_matches':[r for r in rows if r['category']=='UNVERIFIED_MATCH'],'evaluations':[{**r,'preference_assessments':decision.get('assessments',{}).get(r['candidate']['sku'],[]),'ranking_rationale':decision.get('ranking_rationale',{}).get(r['candidate']['sku'])} for r in rows],'trace':trace,'evidence':evidence,'warnings':warnings,'planner_trace':planner_trace,'validation_trace':validation_trace,'tool_validation_trace':tool_validation_trace,'investigation_trace':investigation_trace,'investigation_stop':stop_reason,'investigation_errors':investigation_errors,'evidence_registry':state['evidence_registry'],'evidence_coverage':state['evidence_coverage'],'structural_corrections':structural_corrections,'investigation_gaps':state['investigation_gaps'],'finish_feedback':finish_feedback,'recovery_trace':recovery_trace,'ranking_metadata':rank_meta,'premium_comparisons':comparative.output_comparisons(decision,eligible) if comparative_enforcement else [],'comparative_policy_status':('PASS' if decision else 'NOT_VALIDATED') if comparative_enforcement and req.get('preferences') else 'NOT_APPLICABLE','preference_obligations':state['preference_obligations'],'stage_status':stage_status,'requirements':requirements,'generalized_reasoning':generalized,'validated_intermediate_results':accepted_stages,'omitted_alternatives':omitted_alternatives,'synthesis_errors':synthesis_errors,'synthesis_attempts':synthesis_attempts,'synthesis_trace':synthesis_trace,'correction_trace':correction_trace,'personalization_complete':bool(decision) and all(x.get('status')!='UNKNOWN' for entries in decision.get('assessments',{}).values() for x in entries),'ranking_mode':'LLM' if decision else 'NO_VALIDATED_RECOMMENDATION' if generalized else 'COMMERCIAL_FALLBACK'}
+    return {'status':'COMPLETE' if (not eligible and not any(r['category']=='UNVERIFIED_MATCH' for r in rows)) or (decision and investigation_complete and not unresolved_mandatory) else 'PARTIAL','top_matches':[{**r,'ranking_metadata':rank_meta[r['candidate']['sku']],'preference_assessments':decision.get('assessments',{}).get(r['candidate']['sku'],[]),'ranking_rationale':decision.get('ranking_rationale',{}).get(r['candidate']['sku'])} for r in top[:3]],'recommended_alternatives':alternatives[:2],'unverified_matches':[r for r in rows if r['category']=='UNVERIFIED_MATCH'],'evaluations':[{**r,'preference_assessments':decision.get('assessments',{}).get(r['candidate']['sku'],[]),'ranking_rationale':decision.get('ranking_rationale',{}).get(r['candidate']['sku'])} for r in rows],'trace':trace,'evidence':evidence,'warnings':warnings,'planner_trace':planner_trace,'validation_trace':validation_trace,'tool_validation_trace':tool_validation_trace,'investigation_trace':investigation_trace,'investigation_stop':stop_reason,'investigation_errors':investigation_errors,'evidence_registry':state['evidence_registry'],'evidence_coverage':state['evidence_coverage'],'structural_corrections':structural_corrections,'investigation_gaps':state['investigation_gaps'],'finish_feedback':finish_feedback,'recovery_trace':recovery_trace,'ranking_metadata':rank_meta,'premium_comparisons':comparative.output_comparisons(decision,eligible) if comparative_enforcement else [],'comparative_policy_status':('PASS' if decision else 'NOT_VALIDATED') if comparative_enforcement and req.get('preferences') else 'NOT_APPLICABLE','preference_obligations':state['preference_obligations'],'stage_status':stage_status,'requirements':requirements,'generalized_reasoning':generalized,'validated_intermediate_results':accepted_stages,'omitted_alternatives':omitted_alternatives,'synthesis_errors':synthesis_errors,'synthesis_attempts':synthesis_attempts,'synthesis_trace':synthesis_trace,'correction_trace':correction_trace,'personalization_complete':bool(decision) and all(x.get('status')!='UNKNOWN' for entries in decision.get('assessments',{}).values() for x in entries),'ranking_mode':'LLM' if decision else 'NO_VALIDATED_RECOMMENDATION' if generalized else 'COMMERCIAL_FALLBACK'}
 
 async def live(req, generalized=True, api_budget=None):
     from agent.mcp_client import local_mcp_session

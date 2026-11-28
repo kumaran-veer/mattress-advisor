@@ -2,6 +2,7 @@ import unittest
 import json
 from pathlib import Path
 from types import SimpleNamespace
+from agent.evidence_registry import reference_ok, registry
 from agent.recommendation_agent import advise
 from agent.recommendation_runtime import (
     ApiBudget, EvaluationLimitReached, EvaluationUsage, investigation_context,
@@ -75,6 +76,57 @@ class Refinement(unittest.IsolatedAsyncioTestCase):
         results = obligations(evidence, rows, trace, requirements, {'search_manufacturer_knowledge':{}})
         self.assertTrue(results['P'][0]['requires_followup'])
 
+    def test_catalog_reference_cannot_cite_another_product(self):
+        rows = [
+            {'product_sku':sku, 'candidate':{'product_id':product_id}}
+            for sku, product_id in [('A', '1'), ('B', '2')]
+        ]
+        evidence = {'T1':{'1':{'firmness':'Firm'}, '2':{'firmness':'Medium'}}}
+        index = registry(evidence, rows, scoped_catalog=True)
+        self.assertEqual(index['T1:A']['content'], {'firmness':'Firm'})
+        self.assertEqual(index['T1:B']['content'], {'firmness':'Medium'})
+        self.assertTrue(reference_ok('T1:A', rows[0], evidence, index))
+        self.assertFalse(reference_ok('T1:B', rows[0], evidence, index))
+
+    async def test_comparison_attaches_validated_side_references_and_checks_rationale(self):
+        rows = [
+            {'category':'TOP_MATCH', 'product_sku':sku, 'candidate':{'sku':sku, 'price':price}}
+            for sku, price in [('A', 200), ('B', 100)]
+        ]
+        requirements = [{'id':'R1', 'description':'firmness', 'requirement_type':'PREFERENCE'}]
+        state = {'evidence_registry':{'ref-B':{'product_skus':['B']}}, 'preference_obligations':{}}
+        ranking_attempts = []
+
+        async def plan(_, context):
+            phase = context['phase']
+            if phase == 'ASSESSMENT':
+                return {'assessments':[
+                    {'sku':sku, 'requirement_id':'R1', 'knowledge_status':knowledge,
+                     'alignment':alignment, 'confidence':confidence, 'evidence_refs':refs,
+                     'reason':'Evidence status', 'limitations':['Manufacturer documentation']}
+                    for sku, knowledge, alignment, confidence, refs in [
+                        ('A', 'UNKNOWN', 'UNKNOWN', 'INSUFFICIENT', []),
+                        ('B', 'KNOWN', 'STRONG', 'MODERATE', ['ref-B']),
+                    ]
+                ]}
+            if phase == 'COMPARISON':
+                self.assertEqual(context['required_pairs'][0]['required_alignment'], {'R1':'WORSE'})
+                return {'comparisons':[{'sku':'A', 'comparison_sku':'B', 'preferred_sku':'B',
+                        'overall_reason':'Only B has documented alignment', 'tradeoffs':[],
+                        'preference_comparisons':[{'requirement_id':'R1', 'relative_alignment':'WORSE',
+                                                   'reason':'Only B has documented firmness'}]}]}
+            ranking_attempts.append(context['validation_feedback'])
+            rationale = 'Equivalent performance' if len(ranking_attempts) == 1 else 'Documented firmness at a lower price'
+            return {'ranked_skus':['B','A'], 'ranking_rationale':{'B':rationale,'A':'Firmness unknown'}}
+
+        result, stages, status, _ = await run(plan, state, rows, requirements, {}, [], [], [], [], [], [])
+        self.assertEqual(result['ranked_skus'], ['B','A'])
+        comparison = stages['comparisons'][0]['preference_comparisons'][0]
+        self.assertEqual(comparison['evidence_refs'], [])
+        self.assertEqual(comparison['comparison_evidence_refs'], ['ref-B'])
+        self.assertIn('comparative performance', ranking_attempts[1][0])
+        self.assertEqual(status['RANKING'], 'PASS')
+
     async def test_unknown_mandatory_evidence_does_not_complete_empty_ranking(self):
         cases = json.loads(Path('docs/baseline_requests.json').read_text())
         for case in (cases[4], cases[5]):
@@ -114,3 +166,48 @@ class Refinement(unittest.IsolatedAsyncioTestCase):
                 self.assertEqual(result['status'], 'PARTIAL')
                 self.assertEqual(result['top_matches'], [])
                 self.assertEqual(result['validated_intermediate_results']['excluded_primary_skus'], ['V'])
+
+    async def test_duplicate_retrieval_can_finish_only_after_required_coverage(self):
+        req = {'size':'queen', 'postal_code':'77479', 'delivery_date':'2026-12-04',
+               'budget':3000, 'preferences':['Prefer firm']}
+        dispatched = []
+
+        async def call(name, args):
+            dispatched.append(name)
+            if name == 'search_products':
+                return {'source':'BIGCOMMERCE', 'size':'queen', 'postal_code':'77479',
+                        'candidates':[{'sku':'V', 'product_id':'1', 'product_sku':'P',
+                                       'size':'queen', 'price':'1000', 'currency':'USD'}]}
+            if name == 'check_fulfillment_feasibility':
+                return {'status':'SUCCESS', 'results':[{'sku':'V', 'status':'AVAILABLE',
+                        'reason_code':'REQUESTED_DATE_FEASIBLE', 'promise_source':'SIMULATED_ATP',
+                        'requested_quantity':1, 'available_quantity':1,
+                        'requested_delivery_date':req['delivery_date'],
+                        'earliest_delivery_date':req['delivery_date']}]}
+            self.assertEqual(name, 'get_product_details')
+            return {'product':{'id':1, 'description':'Firm'}}
+
+        async def plan(_, context):
+            phase = context['phase']
+            if phase == 'INTERPRETATION':
+                return {'requirements':[{'id':'R1', 'desired_outcome':'Firm', 'requirement_type':'PREFERENCE',
+                        'priority':'UNSPECIFIED', 'priority_reason':'Unspecified',
+                        'attribute_codes':[], 'semantic_query':'Firmness'}]}
+            if phase == 'INVESTIGATION':
+                return {'tool':'get_product_details', 'arguments':{'product_id':1},'reason':'Check firmness'}
+            if phase == 'ASSESSMENT':
+                return {'assessments':[{'sku':'V', 'requirement_id':'R1', 'knowledge_status':'KNOWN',
+                        'alignment':'STRONG', 'confidence':'MODERATE', 'evidence_refs':['T3'],
+                        'reason':'Catalog describes a firm surface', 'limitations':['Retailer description']}]}
+            return {'ranked_skus':['V'], 'ranking_rationale':{'V':'Catalog describes a firm surface'}}
+
+        for search_available, expected_stop in [(False, 'COVERAGE_COMPLETE'), (True, 'STEP_LIMIT')]:
+            with self.subTest(search_available=search_available):
+                dispatched.clear()
+                tools = {'get_product_details':{}}
+                if search_available:
+                    tools['search_manufacturer_knowledge'] = {}
+                result = await advise(req, call, plan, generalized=True, tool_schemas=tools)
+                self.assertEqual(result['investigation_stop'], expected_stop)
+                self.assertEqual(bool(result['top_matches']), not search_available)
+                self.assertEqual(dispatched.count('get_product_details'), 1)

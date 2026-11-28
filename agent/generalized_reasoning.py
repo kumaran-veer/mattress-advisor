@@ -12,6 +12,10 @@ def arr(v): return {'type':'array','items':v}
 def obj(p): return {'type':'object','properties':p,'required':list(p),'additionalProperties':False}
 PRIORITIES=('CRITICAL','HIGH','MEDIUM','LOW','UNSPECIFIED')
 POS={'STRONG','MODERATE','WEAK'}
+COMPARATIVE_PERFORMANCE = re.compile(
+    r'\b(?:comparable|equivalent|same|similar|better|superior|worse|inferior)\s+performance\b',
+    re.IGNORECASE,
+)
 
 async def interpret(req,plan,codes,metadata=None):
     raw=req.get('requirements',req.get('preferences',[]))
@@ -87,7 +91,7 @@ async def run(plan,state,rows,requirements,evidence,attempts,errors,initial,corr
         for i in range(3):
             rec={'phase':name,'attempt':i+1,'status':'STARTED'}; attempts.append(rec)
             try:
-                a=await plan(prompt+'\n'+EVIDENCE_POLICY,{'phase':name,'requirements':requirements,'candidates':candidates(rows),**({'evidence_registry':evidence_view(idx),'catalog_evidence':evidence.get('T1',{}),'preference_obligations':state['preference_obligations']} if name=='ASSESSMENT' else {}),**extra,'output_schema':schema,'previous_response':prev,'validation_feedback':feedback})
+                a=await plan(prompt+'\n'+EVIDENCE_POLICY,{'phase':name,'requirements':requirements,'candidates':candidates(rows),**({'evidence_registry':evidence_view(idx),'preference_obligations':state['preference_obligations']} if name=='ASSESSMENT' else {}),**extra,'output_schema':schema,'previous_response':prev,'validation_feedback':feedback})
                 rec['status']='RESPONSE_RECEIVED'; planner.append(a); (initial if i==0 else corrections).append({'phase':name,'response':a}); feedback=check(a)
             except Exception as exc:
                 rec['status']='ERROR'; errors.append({'phase':name,'error_type':type(exc).__name__,'message':re.sub(r'sk-[A-Za-z0-9_-]+','[REDACTED]',str(exc))[:500]}); break
@@ -95,7 +99,7 @@ async def run(plan,state,rows,requirements,evidence,attempts,errors,initial,corr
             validation.append({'phase':name,'iteration':i+1,'errors':feedback}); prev=a
         stages[name]='FAILED'; return None
     reference = enum(*sorted(idx)) if idx else S
-    entry=obj({'sku':enum(*ids),'requirement_id':enum(*rid),'knowledge_status':enum('KNOWN','UNKNOWN','CONFLICTING','NOT_INVESTIGATED'),'alignment':enum('STRONG','MODERATE','WEAK','CONTRARY','UNKNOWN'),'confidence':enum('HIGH','MODERATE','LOW','INSUFFICIENT'),'reason':S,'evidence_refs':arr(reference),'limitations':arr(S)})
+    entry=obj({'sku':enum(*ids),'requirement_id':enum(*rid) if rid else S,'knowledge_status':enum('KNOWN','UNKNOWN','CONFLICTING','NOT_INVESTIGATED'),'alignment':enum('STRONG','MODERATE','WEAK','CONTRARY','UNKNOWN'),'confidence':enum('HIGH','MODERATE','LOW','INSUFFICIENT'),'reason':S,'evidence_refs':arr(reference),'limitations':arr(S)})
     expected={(s,k) for s in ids for k in rid}
     # The host derives applicability and satisfaction from the semantic alignment.
     def normalize_assessment(x):
@@ -127,13 +131,14 @@ async def run(plan,state,rows,requirements,evidence,attempts,errors,initial,corr
             if mandatory==(x['mandatory_satisfied']=='NOT_APPLICABLE'): e.append('Invalid mandatory status '+str(pair))
             if mandatory and x['mandatory_satisfied']=='YES' and x['alignment'] not in POS: e.append('Mandatory satisfaction inconsistent '+str(pair))
         return e+['Missing assessment '+str(p) for p in sorted(expected-seen)]
-    a=await stage('ASSESSMENT','Assess every SKU and requirement. KNOWN means relevant documented facts, not proof of measured performance. Use UNKNOWN only after relevant source attempts, NOT_INVESTIGATED otherwise. Do not infer absence. For mandatory requirements and exclusions, STRONG means affirmative evidence establishes the entire requirement; use MODERATE or WEAK for incomplete evidence, UNKNOWN for unresolved facts. Do not infer absence. Use only candidate sku, not product_sku. Distinguish alignment and confidence. Cite exact registry refs; no ranking.',obj({'assessments':arr(entry)}),check_a,{})
+    a=await stage('ASSESSMENT','Assess every SKU and requirement. KNOWN means relevant documented facts, not proof of measured performance. Use UNKNOWN only after relevant source attempts, NOT_INVESTIGATED otherwise. Do not infer absence. For mandatory requirements and exclusions, STRONG means affirmative evidence establishes the entire requirement; use MODERATE or WEAK for incomplete evidence, UNKNOWN for unresolved facts. Do not infer absence. Use only candidate sku, not product_sku. Calibrate the same documented degree of suitability consistently across candidates, regardless of brand or retrieval format. Distinguish alignment and confidence. Cite exact registry refs; no ranking.',obj({'assessments':arr(entry)}),check_a,{}) if rid else {'assessments':[]}
     if not a: return {},accepted,stages,omitted
+    stages['ASSESSMENT']='PASS'
     matrix={(x['sku'],x['requirement_id']):x for x in a['assessments']}; accepted['assessments']=a['assessments']
     top=[r for r in rows if r['category']=='TOP_MATCH' and all(matrix[r['candidate']['sku'],k]['mandatory_satisfied']=='YES' for k in rid if rid[k]['requirement_type'] in ('MANDATORY','EXCLUSION'))]; topids={r['candidate']['sku'] for r in top}; accepted['excluded_primary_skus']=sorted({r['candidate']['sku'] for r in rows if r['category']=='TOP_MATCH'}-topids)
     pairs=pairs_for(top)
     if len(pairs)>120: stages['COMPARISON']='SCOPE_LIMIT'; return {},accepted,stages,omitted
-    detail=obj({'requirement_id':S,'relative_alignment':enum('BETTER','WORSE','COMPARABLE','UNCERTAIN'),'reason':S,'evidence_refs':arr(S),'comparison_evidence_refs':arr(S)})
+    detail=obj({'requirement_id':enum(*rid) if rid else S,'relative_alignment':enum('BETTER','WORSE','COMPARABLE','UNCERTAIN'),'reason':S})
     comparison=obj({'sku':enum(*sorted(topids)),'comparison_sku':enum(*sorted(topids)),'preference_comparisons':arr(detail),'preferred_sku':enum(*sorted(topids),'TIE','UNCERTAIN'),'overall_reason':S,'tradeoffs':arr(S)})
     def check_c(c):
         seen=set(); e=[]
@@ -145,6 +150,9 @@ async def run(plan,state,rows,requirements,evidence,attempts,errors,initial,corr
                 k=d['requirement_id']
                 if k not in rid or k in seen_r: e.append('Invalid requirement '+k); continue
                 seen_r.add(k); l,r=(matrix[s,k] for s in pair)
+                # References come from the already validated assessment on each side.
+                d.setdefault('evidence_refs', l['evidence_refs'])
+                d.setdefault('comparison_evidence_refs', r['evidence_refs'])
                 if not set(d['evidence_refs'])<=set(l['evidence_refs']) or not set(d['comparison_evidence_refs'])<=set(r['evidence_refs']):
                     e.append(f"Invalid comparison references {pair} {k}: evidence_refs from {l['evidence_refs']}; comparison_evidence_refs from {r['evidence_refs']}")
                 if known_advantage(l,r) and d['relative_alignment']!='BETTER' or known_advantage(r,l) and d['relative_alignment']!='WORSE': e.append('Known positive evidence must receive preference '+str(pair)+k)
@@ -159,13 +167,34 @@ async def run(plan,state,rows,requirements,evidence,attempts,errors,initial,corr
             for s,o in (pair,pair[::-1]):
                 if any(known_advantage(matrix[s,k],matrix[o,k]) for k in rid) and not advantages[o] and winner!=s: e.append('Unopposed known-positive advantage '+s+' over '+o)
         return e+['Missing pair '+str(p) for p in sorted(set(pairs)-seen)]
-    c=await stage('COMPARISON','Compare every pair across EVERY requirement. BETTER/WORSE describes documented customer alignment, not proven performance. Known positive versus unknown is a documented advantage. For each pair and requirement, copy evidence_refs only from the validated assessment for sku and comparison_evidence_refs only from the validated assessment for comparison_sku. Use an empty array if that assessment has no refs. Weigh customer priorities and price; do not invent weights. A confidence label alone does not establish a premium benefit: explain the specific source quality, applicability, or documented difference. Structured and semantic presentations of manufacturer claims have the same evidence standard. Never convert stronger documentation into a claim of greater measured performance. Prefer lower price for equivalent alignment. Explain all material tradeoffs. Choose preferred_sku or TIE/UNCERTAIN.',obj({'comparisons':arr(comparison)}),check_c,{'validated_assessments':a['assessments'],'required_pairs':[{'sku':s,'comparison_sku':t,'incremental_cost':v} for (s,t),v in pairs.items()]}) if pairs else {'comparisons':[]}
+    required_pairs = []
+    for (sku, other_sku), cost in pairs.items():
+        required_alignment, allowed_alignment = {}, {}
+        for k in rid:
+            left, right = matrix[sku, k], matrix[other_sku, k]
+            if known_advantage(left, right):
+                required_alignment[k] = 'BETTER'
+            elif known_advantage(right, left):
+                required_alignment[k] = 'WORSE'
+            else:
+                allowed = ['COMPARABLE', 'UNCERTAIN']
+                if left['knowledge_status'] == 'KNOWN' and left['evidence_refs']:
+                    allowed.append('BETTER')
+                if right['knowledge_status'] == 'KNOWN' and right['evidence_refs']:
+                    allowed.append('WORSE')
+                allowed_alignment[k] = allowed
+        required_pairs.append({'sku':sku, 'comparison_sku':other_sku, 'incremental_cost':cost,
+                               'required_alignment':required_alignment, 'allowed_alignment':allowed_alignment})
+    c=await stage('COMPARISON','Compare every pair across EVERY requirement. Report relative alignment from the perspective of sku: BETTER favors sku and WORSE favors comparison_sku. Follow required_alignment for known-positive versus unknown evidence. For other requirements, use only the choices in allowed_alignment. Base each reason on the matching validated assessments; the application attaches their evidence references. Weigh customer priorities and price; do not invent weights. A confidence label alone does not establish a premium benefit: explain the specific source quality, applicability, or documented difference. Structured and semantic presentations of manufacturer claims have the same evidence standard. Never convert stronger documentation into a claim of greater measured performance. Prefer lower price for equivalent alignment. Explain all material tradeoffs. Choose preferred_sku or TIE/UNCERTAIN.',obj({'comparisons':arr(comparison)}),check_c,{'validated_assessments':a['assessments'],'required_pairs':required_pairs}) if pairs else {'comparisons':[]}
     if not c: return {},accepted,stages,omitted
     stages['COMPARISON']='PASS'; accepted['comparisons']=[{**x,'incremental_cost':pairs[x['sku'],x['comparison_sku']]} for x in c['comparisons']]
     def check_r(r):
         order=r['ranked_skus']; e=[]
         if len(order)!=len(topids) or set(order)!=topids: return ['Rank exactly '+str(sorted(topids))]
         if set(r['ranking_rationale'])!=topids or any(not v.strip() for v in r['ranking_rationale'].values()): e.append('Missing rationale')
+        for sku, rationale in r['ranking_rationale'].items():
+            if COMPARATIVE_PERFORMANCE.search(rationale):
+                e.append(f'{sku}: describe documented alignment and value without asserting a comparative performance result.')
         for x in accepted['comparisons']:
             s,t=x['sku'],x['comparison_sku']; w=x['preferred_sku']
             if order.index(s)<order.index(t) and Decimal(x['incremental_cost'])>0 and w!=s: e.append('Unjustified premium '+s+' over '+t)
