@@ -165,18 +165,28 @@ class Refinement(unittest.IsolatedAsyncioTestCase):
             'outside':{'product_skus':['Q']},
         }, 'preference_obligations':{}}
         phases = []
+        challenged = False
 
         async def plan(_, context):
+            nonlocal challenged
             phase = context['phase']
             phases.append(phase)
             if phase == 'ASSESSMENT':
                 corrected = bool(context['validation_feedback'])
+                if corrected:
+                    self.assertIn('no valid product-scoped contradiction', context['validation_feedback'][0])
+                    self.assertNotIn('wool cover', context['validation_feedback'][0])
                 return {'assessments':[{'sku':'V', 'requirement_id':'R1', 'knowledge_status':'KNOWN',
                          'alignment':'MODERATE', 'confidence':'LOW', 'evidence_refs':['ref'],
                          'reason':'A mesh cover may aid airflow' if corrected else 'Measured cooling all night',
                          'limitations':['Manufacturer construction documentation']}]}
             if phase == 'ASSESSMENT_GROUNDING':
                 self.assertEqual(set(context['evidence_registry']), {'ref'})
+                if not challenged:
+                    challenged = True
+                    return {'issues':[{'sku':'V', 'category':'INCORRECT_FACT', 'claim':'Measured cooling all night',
+                                       'issue':'The other product has a wool cover', 'source_ref':'outside',
+                                       'source_quote':'wool cover'}]}
                 if 'Measured' in context['proposed_output']['assessments'][0]['reason']:
                     return {'issues':[{'sku':'V', 'category':'SOURCE_SCOPE', 'claim':'Measured cooling all night',
                                        'issue':'Mesh cover is documented; measurements are unavailable'}]}
@@ -226,13 +236,16 @@ class Refinement(unittest.IsolatedAsyncioTestCase):
             if phase == 'COMPARISON_GROUNDING':
                 premiums.append(context['premium_pairs'])
                 if context['premium_pairs']:
-                    return {'issues': [], 'premium_verdicts': [{
-                        'higher_sku':'A', 'lower_sku':'B', 'verdict':'SUPPORTED',
+                    self.assertEqual(
+                        context['output_schema']['properties']['premium_verdicts']['required'], ['P1']
+                    )
+                    return {'issues': [], 'premium_verdicts': {'P1': {
+                        'verdict':'SUPPORTED',
                         'requirement_id':'R1', 'basis':'COMPARATIVE_EVIDENCE',
                         'higher_quote':'Measured 5 degree improvement',
                         'lower_quote':'Measured 2 degree improvement' if measured else 'Graphite layer designed to pull heat away',
                         'evidence_difference':'A cools better',
-                    }]}
+                    }}}
             if phase.endswith('_GROUNDING'):
                 return {'issues':[]}
             self.assertEqual(phase, 'RANKING')
@@ -249,10 +262,10 @@ class Refinement(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(accepted['comparisons'][0]['preferred_sku'], 'B')
         self.assertEqual(len(premiums), 2)
         first, second = premiums
-        self.assertEqual(second, [])
-        self.assertEqual(first[0]['extra_cost'], '1600')
-        self.assertEqual(first[0]['advantages'][0]['evidence_refs'], ['a'])
-        self.assertEqual(first[0]['advantages'][0]['comparison_evidence_refs'], ['b'])
+        self.assertEqual(second, {})
+        self.assertEqual(first['P1']['extra_cost'], '1600')
+        self.assertEqual(first['P1']['advantages'][0]['evidence_refs'], ['a'])
+        self.assertEqual(first['P1']['advantages'][0]['comparison_evidence_refs'], ['b'])
         measured = True
         state['evidence_registry']['a']['content'] = 'Measured 5 degree improvement under protocol Q'
         state['evidence_registry']['b']['content'] = 'Measured 2 degree improvement under protocol Q'
