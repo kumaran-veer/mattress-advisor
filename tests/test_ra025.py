@@ -11,6 +11,56 @@ from agent.recommendation_runtime import (
 from agent.generalized_reasoning import comparison_order, evidence_contains_quote, interpret, obligations, run, same_blend_different_weight
 
 class Refinement(unittest.IsolatedAsyncioTestCase):
+    async def test_findings_keep_shoulder_scope_and_model_owned_memory_foam_separate(self):
+        rows = [
+            {'category':'TOP_MATCH', 'product_sku':sku, 'candidate':{'sku':sku, 'price':price}}
+            for sku, price in [('X1', 100), ('X2', 200)]
+        ]
+        registry = {
+            'x1':{'source_type':'MANUFACTURER','product_skus':['X1'],
+                  'content':{'retrieval_text': 'Our premier layer of advanced memory foam provides\nadditional pressure relief'}},
+            'x2':{'source_type':'MANUFACTURER','product_skus':['X2'],
+                  'content':{'retrieval_text':'Convoluted comfort foam'}},
+            'side':{'source_type':'CATALOG','product_skus':['X2'],
+                    'content':{'field':'Sleep Position (Suits)','value':'Side Sleeper'}},
+        }
+        requirements = [
+            {'id':'R1','description':'Less shoulder pressure','requirement_type':'PREFERENCE','evidence_focus':'shoulder'},
+            {'id':'R2','description':'No memory foam','requirement_type':'EXCLUSION','attribute_codes':['contains_memory_foam']},
+        ]
+        review_calls = []
+
+        async def plan(_, context):
+            phase = context['phase']
+            if phase == 'ASSESSMENT':
+                return {'assessments':[
+                    {'sku':sku,'requirement_id':requirement,'knowledge_status':status,
+                     'alignment':alignment,'confidence':confidence,'evidence_refs':[ref],
+                     'reason':'Unverified draft','limitations':[],'mandatory_quote':'','outcome_quote':quote}
+                    for sku,requirement,status,alignment,confidence,ref,quote in [
+                        ('X1','R1','UNKNOWN','UNKNOWN','INSUFFICIENT','x1',''),
+                        ('X2','R1','KNOWN','STRONG','HIGH','side','Side Sleeper'),
+                        ('X1','R2','UNKNOWN','UNKNOWN','INSUFFICIENT','x1',''),
+                        ('X2','R2','UNKNOWN','UNKNOWN','INSUFFICIENT','x2',''),
+                    ]
+                ]}
+            self.assertEqual(phase, 'ASSESSMENT_GROUNDING')
+            review_calls.extend(context['proposed_output']['assessments'])
+            return {'issues':[]}
+
+        result, accepted, stages, _ = await run(
+            plan, {'evidence_registry':registry,'preference_obligations':{}},
+            rows, requirements, {}, [], [], [], [], [], [], verify_grounding=True,
+        )
+        findings = {(a['sku'],a['requirement_id']):a for a in accepted['assessments']}
+        self.assertEqual(findings['X2','R1']['knowledge_status'],'UNKNOWN')
+        self.assertEqual(findings['X1','R2']['mandatory_satisfied'],'NO')
+        self.assertEqual(findings['X1','R2']['evidence_refs'],['x1'])
+        self.assertEqual(findings['X2','R2']['mandatory_satisfied'],'UNKNOWN')
+        self.assertEqual({a['requirement_id'] for a in review_calls},{'R1'})
+        self.assertEqual(result['ranked_skus'],[])
+        self.assertEqual(stages['ASSESSMENT'],'PASS')
+
     def test_pdf_quote_accepts_added_sentence_period_without_allowing_paraphrase(self):
         source = {"retrieval_text": "Our premier layer of advanced memory foam provides\nadditional pressure relief\n"}
         self.assertTrue(evidence_contains_quote(

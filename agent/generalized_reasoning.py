@@ -5,6 +5,7 @@ from itertools import combinations
 from agent.evidence_registry import registry, reference_ok
 from agent.recommendation_policies import EVIDENCE_POLICY
 from agent.recommendation_runtime import candidates, evidence_view
+from agent.verified_findings import documented_memory_foam, excerpt_covers_focus
 
 S={'type':'string'}
 def enum(*v): return {'type':'string','enum':list(v)}
@@ -42,10 +43,10 @@ async def interpret(req,plan,codes,metadata=None):
         if priority not in PRIORITIES or kind not in ('UNSPECIFIED','PREFERENCE','MANDATORY','EXCLUSION'): raise ValueError('Invalid priority or requirement type')
         inputs.append({**x,'id':f'R{i+1}','priority':priority,'requirement_type':kind})
     if not inputs: return []
-    schema=obj({'requirements':arr(obj({'id':S,'desired_outcome':S,'requirement_type':enum('PREFERENCE','MANDATORY','EXCLUSION','AMBIGUOUS'),'priority':enum(*PRIORITIES),'priority_reason':S,'attribute_codes':arr(enum(*codes)),'semantic_query':S}))})
+    schema=obj({'requirements':arr(obj({'id':S,'desired_outcome':S,'requirement_type':enum('PREFERENCE','MANDATORY','EXCLUSION','AMBIGUOUS'),'priority':enum(*PRIORITIES),'priority_reason':S,'attribute_codes':arr(enum(*codes)),'semantic_query':S,'evidence_focus':S}))})
     feedback=[]
     for _ in range(3):
-        a=await plan('Interpret each customer statement in any language. Preserve negation and explicit priorities. Infer priority only when wording clearly establishes it; otherwise UNSPECIFIED. Use registry codes only, possibly none. Split distinct independently assessable needs in compound statements into separate entries sharing the input id, including sleep position. Preserve explicit priority and requirement type for each. Generate neutral evidence-seeking queries, including for exclusions (investigate actual composition, not desired absence), without product names. Mark ambiguous mandatory intent AMBIGUOUS. Do not invent needs. Return JSON.',{'phase':'INTERPRETATION','requirements':inputs,'attribute_codes':codes,'registry_metadata':metadata or {},'output_schema':schema,'validation_feedback':feedback})
+        a=await plan('Interpret each customer statement in any language. Preserve negation and explicit priorities. Infer priority only when wording clearly establishes it; otherwise UNSPECIFIED. Use registry codes only, possibly none. Split distinct independently assessable needs into separate entries with the same input id. For example, side sleeping and reduced shoulder pressure are two outcomes. Set evidence_focus to the singular named body region in English for a body-region-specific benefit (for example shoulder), otherwise use an empty string. A sleeping position by itself has no body-region focus. Preserve explicit priority and requirement type for each. Generate neutral evidence-seeking queries, including for exclusions (investigate actual composition, not desired absence), without product names. Mark ambiguous mandatory intent AMBIGUOUS. Do not invent needs. Return JSON.',{'phase':'INTERPRETATION','requirements':inputs,'attribute_codes':codes,'registry_metadata':metadata or {},'output_schema':schema,'validation_feedback':feedback})
         entries=a.get('requirements',[]); by={x['id']:x for x in inputs}; feedback=[]
         if {x.get('id') for x in entries}!=set(by) or len(entries)>max(22,len(by)): feedback.append('Cover every input ID; at most 22 interpreted requirements (or input count if larger)')
         for x in entries:
@@ -149,6 +150,10 @@ async def run(plan,state,rows,requirements,evidence,attempts,errors,initial,corr
 
     async def grounding_errors(name, response, extra):
         assessments = response['assessments'] if name == 'ASSESSMENT' else extra['validated_assessments']
+        if name == 'ASSESSMENT':
+            assessments = [item for item in assessments if not item.get('verified_finding')]
+            if not assessments:
+                return []
         refs = {ref for item in assessments for ref in item['evidence_refs']}
         scoped_evidence = evidence_view({ref:idx[ref] for ref in sorted(refs)})
         by_assessment = {(item['sku'], item['requirement_id']): item for item in assessments}
@@ -248,13 +253,17 @@ async def run(plan,state,rows,requirements,evidence,attempts,errors,initial,corr
             'During assessment review, use the cited records for that exact SKU. In particular, '
             'do not use another product’s excerpt to overturn a mandatory UNKNOWN finding.'),
             {'phase':f'{name}_GROUNDING', 'requirements':requirements, 'candidates':candidates(rows),
-             'proposed_output':response, 'evidence_registry':scoped_evidence,
+             'proposed_output':({'assessments':assessments} if name == 'ASSESSMENT' else response),
+             'evidence_registry':scoped_evidence,
              'premium_pairs':keyed_premiums, **extra,
              'output_schema':obj(review_fields)},
         )
         planner.append({'phase':f'{name}_GROUNDING','response':review})
         errors = []
         for item in review['issues']:
+            if name == 'ASSESSMENT' and not any(a['sku'] == item['sku'] for a in assessments):
+                # Keep reviewer output in the trace; it cannot edit an excluded finding.
+                continue
             if item['category'] == 'INCORRECT_FACT':
                 ref = item.get('source_ref')
                 quote = item.get('source_quote', '').strip()
@@ -288,6 +297,11 @@ async def run(plan,state,rows,requirements,evidence,attempts,errors,initial,corr
             lower_supported = lower_quote and any(
                 evidence_contains_quote(idx[ref].get('content'), lower_quote) for ref in advantage['comparison_evidence_refs']
             )
+            focus = rid[requirement].get('evidence_focus')
+            if focus and (not excerpt_covers_focus(higher_quote, focus)
+                          or (lower_quote and not excerpt_covers_focus(lower_quote, focus))):
+                errors.append(f'Premium for {higher} over {lower} lacks evidence for the named outcome scope of {requirement}.')
+                continue
             if same_blend_different_weight(higher_quote, lower_quote):
                 errors.append(
                     f'Premium for {higher} over {lower} cites two weights for the same blend. '
@@ -356,9 +370,25 @@ async def run(plan,state,rows,requirements,evidence,attempts,errors,initial,corr
     )
     if require_mandatory_quote:
         entry_fields['mandatory_quote'] = S
+    scoped_outcomes = {k: item['evidence_focus'] for k, item in rid.items() if item.get('evidence_focus')}
+    if verify_grounding and scoped_outcomes:
+        entry_fields['outcome_quote'] = S
     entry=obj(entry_fields)
     expected={(s,k) for s in ids for k in rid}
     # The host derives applicability and satisfaction from the semantic alignment.
+    material_exclusions = {
+        k for k, item in rid.items()
+        if item['requirement_type'] == 'EXCLUSION' and item.get('attribute_codes') == ['contains_memory_foam']
+    }
+    refs_by_sku = {
+        sku: [ref for ref in idx if reference_ok(ref, row, evidence, idx)]
+        for sku, row in ids.items()
+    }
+    material_facts = {
+        sku: documented_memory_foam({ref: idx[ref] for ref in refs})
+        for sku, refs in refs_by_sku.items()
+    } if verify_grounding and material_exclusions else {}
+
     def normalize_assessment(x):
         k=x['requirement_id']; s=x['sku']
         if s not in ids:
@@ -366,6 +396,28 @@ async def run(plan,state,rows,requirements,evidence,attempts,errors,initial,corr
             if len(matches)==1: x['sku']=s=matches[0]
         if k not in rid or s not in ids: return
         mandatory=rid[k]['requirement_type'] in ('MANDATORY','EXCLUSION')
+        x.pop('verified_finding', None)
+        if verify_grounding and k in material_exclusions:
+            fact = material_facts.get(s)
+            if fact:
+                ref, quote = fact
+                x.update(knowledge_status='KNOWN', alignment='CONTRARY', confidence='HIGH',
+                         reason='The manufacturer specifies a memory-foam layer for this product.',
+                         evidence_refs=[ref], mandatory_quote=quote,
+                         limitations=['Manufacturer construction documentation.'],
+                         verified_finding='DOCUMENTED_EXCLUDED_MATERIAL')
+            elif x['knowledge_status'] in ('UNKNOWN', 'NOT_INVESTIGATED'):
+                x.update(reason='The product-specific evidence does not resolve the material exclusion.',
+                         verified_finding='EXCLUSION_UNRESOLVED')
+        if verify_grounding and k in scoped_outcomes:
+            quote = x.get('outcome_quote', '')
+            if not excerpt_covers_focus(quote, scoped_outcomes[k]) or not any(
+                ref in refs_by_sku[s] and evidence_contains_quote(idx[ref].get('content'), quote)
+                for ref in x['evidence_refs']
+            ):
+                x.update(knowledge_status='UNKNOWN', alignment='UNKNOWN', confidence='INSUFFICIENT',
+                         reason='The cited evidence does not establish the requested outcome.',
+                         limitations=['Evidence for a related feature does not establish this outcome.'])
         known=x['knowledge_status']=='KNOWN'
         x['mandatory_satisfied']=('YES' if known and x['alignment']=='STRONG' and x['confidence'] in ('HIGH','MODERATE') else 'NO' if known and x['alignment']=='CONTRARY' else 'UNKNOWN') if mandatory else 'NOT_APPLICABLE'
         if x['knowledge_status']=='UNKNOWN' and any(o['requirement_id']==k and o['requires_followup'] for o in state['preference_obligations'].get(ids[s].get('product_sku'),[])): x['knowledge_status']='NOT_INVESTIGATED'
@@ -393,11 +445,7 @@ async def run(plan,state,rows,requirements,evidence,attempts,errors,initial,corr
                                         for ref in refs):
                     e.append(f'{pair}: copy a literal supporting excerpt from a cited source for this SKU or report the requirement unresolved.')
         return e+['Missing assessment '+str(p) for p in sorted(expected-seen)]
-    refs_by_sku = {
-        sku: [ref for ref in idx if reference_ok(ref, row, evidence, idx)]
-        for sku, row in ids.items()
-    }
-    a=await stage('ASSESSMENT','Use evidence_refs_by_sku to inspect each product’s allowed sources before assigning status. Assess every SKU and requirement. KNOWN means relevant documented facts, not proof of measured performance. Use UNKNOWN only after relevant source attempts, NOT_INVESTIGATED otherwise. Do not infer absence. For mandatory requirements and exclusions, STRONG means affirmative evidence establishes the entire requirement; use MODERATE or WEAK for incomplete evidence, UNKNOWN for unresolved facts. Do not infer absence. Use only candidate sku, not product_sku. Calibrate the same documented degree of suitability consistently across candidates, regardless of brand or retrieval format. Preserve the source scope of quantities. A stated weight for a blend does not establish the weight or proportion of any constituent. Keep all source qualifiers. Separate documented design or material from inferred benefit. A feature documented for one body region or use case does not establish suitability for another. For specific outcomes, such as shoulder-pressure relief, generic pressure relief, lumbar design, firmness, and a side-sleeper listing do not establish the requested outcome. First decide whether the cited evidence answers the exact requirement, then write one short sentence about that finding. If the sources only document proxies, use UNKNOWN with alignment UNKNOWN after relevant source attempts. For an unresolved specific outcome, describe the evidence gap in one short sentence and omit proxy features from that assessment. State any other directly assessed requirement separately. When a feature is unverified, say the cited evidence does not establish the feature. Never say the product lacks it or is primarily intended for another use when the source does not say so. Distinguish alignment and confidence. Cite exact registry refs; no ranking. If the schema includes mandatory_quote, copy one short contiguous phrase for each KNOWN mandatory or exclusion assessment from that SKU’s cited evidence, without paraphrasing or stitching multiple fields. Generic foam does not establish memory foam and silence about a material does not establish its absence. Otherwise use an empty string for mandatory_quote.',obj({'assessments':arr(entry)}),check_a,{'evidence_refs_by_sku':refs_by_sku}) if rid else {'assessments':[]}
+    a=await stage('ASSESSMENT','Use evidence_refs_by_sku to inspect each product’s allowed sources before assigning status. For requirements with evidence_focus copy a literal outcome_quote addressing that exact scope from a cited record, or leave it empty if no such source exists. Other requirements should use an empty outcome_quote. Assess every SKU and requirement. KNOWN means relevant documented facts, not proof of measured performance. Use UNKNOWN only after relevant source attempts, NOT_INVESTIGATED otherwise. Do not infer absence. For mandatory requirements and exclusions, STRONG means affirmative evidence establishes the entire requirement; use MODERATE or WEAK for incomplete evidence, UNKNOWN for unresolved facts. Do not infer absence. Use only candidate sku, not product_sku. Calibrate the same documented degree of suitability consistently across candidates, regardless of brand or retrieval format. Preserve the source scope of quantities. A stated weight for a blend does not establish the weight or proportion of any constituent. Keep all source qualifiers. Separate documented design or material from inferred benefit. A feature documented for one body region or use case does not establish suitability for another. For specific outcomes, such as shoulder-pressure relief, generic pressure relief, lumbar design, firmness, and a side-sleeper listing do not establish the requested outcome. First decide whether the cited evidence answers the exact requirement, then write one short sentence about that finding. If the sources only document proxies, use UNKNOWN with alignment UNKNOWN after relevant source attempts. For an unresolved specific outcome, describe the evidence gap in one short sentence and omit proxy features from that assessment. State any other directly assessed requirement separately. When a feature is unverified, say the cited evidence does not establish the feature. Never say the product lacks it or is primarily intended for another use when the source does not say so. Distinguish alignment and confidence. Cite exact registry refs; no ranking. If the schema includes mandatory_quote, copy one short contiguous phrase for each KNOWN mandatory or exclusion assessment from that SKU’s cited evidence, without paraphrasing or stitching multiple fields. Generic foam does not establish memory foam and silence about a material does not establish its absence. Otherwise use an empty string for mandatory_quote.',obj({'assessments':arr(entry)}),check_a,{'evidence_refs_by_sku':refs_by_sku}) if rid else {'assessments':[]}
     if not a: return {},accepted,stages,omitted
     stages['ASSESSMENT']='PASS'
     matrix={(x['sku'],x['requirement_id']):x for x in a['assessments']}; accepted['assessments']=a['assessments']
