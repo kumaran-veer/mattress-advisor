@@ -262,8 +262,8 @@ class Refinement(unittest.IsolatedAsyncioTestCase):
                 ]}
             if phase == 'COMPARISON':
                 corrected = bool(context['validation_feedback'])
-                return {'comparisons':{'P1':{'preferred_sku':'B' if corrected else 'A',
-                        'overall_reason':'No documented advantage for the premium' if corrected else 'A cools better',
+                return {'comparisons':{'P1':{'preferred_sku':'A',
+                        'overall_reason':'A costs less' if corrected else 'A cools better',
                         'tradeoffs':[], 'preference_comparisons':{
                             'R1':{'alignment_outcome':'COMPARABLE' if corrected else 'A',
                                   'reason':'Both manufacturers claim cooling benefits' if corrected else 'A cools better'}
@@ -296,6 +296,7 @@ class Refinement(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(result['ranked_skus'], ['B','A'])
         self.assertEqual(status['COMPARISON'], 'PASS')
         self.assertEqual(accepted['comparisons'][0]['preferred_sku'], 'B')
+        self.assertIn('B costs $1600 less', accepted['comparisons'][0]['overall_reason'])
         self.assertEqual(len(premiums), 2)
         first, second = premiums
         self.assertEqual(second, {})

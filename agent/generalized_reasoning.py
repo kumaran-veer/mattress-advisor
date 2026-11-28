@@ -234,6 +234,12 @@ async def run(plan,state,rows,requirements,evidence,attempts,errors,initial,corr
             'criterion that the higher model demonstrably satisfies more directly, such as '
             'requested firmness or compatibility. Cooling or motion-isolation mechanisms '
             'are not comparative evidence that one model achieves the outcome better. '
+            'For a specific outcome, the winning evidence must address that outcome in the requested '
+            'location or use case. For example, side-sleep suitability, medium firmness, and '
+            'zoned lumbar support do not establish better shoulder-pressure relief. Reject a premium '
+            'based on those proxies even if the styling or general comfort features differ. '
+            'DOCUMENTED_POSITIVE_VS_UNKNOWN still requires the positive excerpt to address the '
+            'actual outcome rather than a proxy. Quote one intact passage or one field/value pair per side. '
             'For COMPARATIVE_EVIDENCE the excerpts must document a comparable, relevant '
             'test or measured specification. Use UNCERTAIN when either comparison is unavailable. '
             'During assessment review, use the cited records for that exact SKU. In particular, '
@@ -293,7 +299,7 @@ async def run(plan,state,rows,requirements,evidence,attempts,errors,initial,corr
                                    and lower_supported
                                    and ' '.join(higher_quote.split()).casefold() != ' '.join(lower_quote.split()).casefold())
             if not higher_supported or not basis_supported:
-                errors.append(f'Premium for {higher} over {lower} lacks distinct, product-scoped evidence for {requirement}. Correct the evidence or revise the comparison.')
+                errors.append(f'Premium for {higher} over {lower} lacks distinct, product-scoped evidence for {requirement}. Use a source that addresses the exact requirement. If only indirect design cues are documented and there is no established prevailing SKU, use UNCERTAIN for that requirement and remove the unsupported premium.')
         return errors
 
     async def stage(name,prompt,schema,check,extra):
@@ -414,6 +420,14 @@ async def run(plan,state,rows,requirements,evidence,attempts,errors,initial,corr
                 if d['relative_alignment']=='WORSE' and (r['knowledge_status']!='KNOWN' or not d['comparison_evidence_refs']):
                     e.append(f'Advantage needs known evidence {pair} {k}: {pair[1]} has no known support. Use UNCERTAIN if the evidence cannot establish a difference.')
             if seen_r!=set(rid): e.append('Missing requirement comparisons '+str(pair))
+            if seen_r == set(rid) and not any(advantages.values()) and Decimal(pairs[pair]) > 0:
+                # Neutral comparisons have no evidenced basis for a premium.
+                x['preferred_sku'] = pair[1]
+                x['overall_reason'] = (
+                    f'{pair[1]} costs ${pairs[pair]} less. '
+                    'The requirement comparisons establish no documented advantage for the higher price.'
+                )
+                x['tradeoffs'] = []
             winner=x['preferred_sku']
             if winner not in (*pair,'TIE','UNCERTAIN') or not x['overall_reason'].strip(): e.append('Invalid overall conclusion '+str(pair))
             if winner==pair[0] and Decimal(pairs[pair])>0 and not advantages[pair[0]]: e.append('Premium needs documented advantage '+str(pair))
@@ -438,6 +452,8 @@ async def run(plan,state,rows,requirements,evidence,attempts,errors,initial,corr
                     allowed.append('WORSE')
                 allowed_alignment[k] = allowed
         required_pairs.append({'key':key, 'sku':sku, 'comparison_sku':other_sku, 'incremental_cost':pairs[sku,other_sku],
+                               'higher_priced_sku':sku if Decimal(pairs[sku,other_sku]) > 0 else None,
+                               'lower_priced_sku':other_sku if Decimal(pairs[sku,other_sku]) > 0 else None,
                                'required_alignment':required_alignment, 'allowed_alignment':allowed_alignment})
     comparison_schema = arr(comparison)
     if rid and 0 < len(pairs) * len(rid) <= 80:
@@ -458,7 +474,7 @@ async def run(plan,state,rows,requirements,evidence,attempts,errors,initial,corr
                                 'preferred_sku':enum(sku,other_sku,'TIE','UNCERTAIN'),
                                 'overall_reason':S, 'tradeoffs':arr(S)})
         comparison_schema = obj(schemas)
-    c=await stage('COMPARISON','Compare every pair across EVERY requirement. Follow the output schema; if comparisons is an object, use each pair key from required_pairs and its requirement IDs. For keyed comparisons, set alignment_outcome to the exact SKU with better documented alignment, COMPARABLE, or UNCERTAIN. For array comparisons, BETTER favors sku and WORSE favors comparison_sku. The reason must name the same winner and must agree with both validated assessments. Follow required_alignment for known-positive versus unknown evidence. For other requirements, use only the choices in allowed_alignment. When an assessment is contrary and the other is unknown, use UNCERTAIN rather than giving the unknown side a positive advantage. You may prefer a lower price overall while noting unresolved alignment. Base each reason on the matching validated assessments; the application attaches their evidence references. Weigh customer priorities and price; do not invent weights. When the customer asks for a documented feature without specifying an amount, do not assume that more is better. A confidence label alone does not establish a premium benefit: explain the specific source quality, applicability, or documented difference. Structured and semantic presentations of manufacturer claims have the same evidence standard. Never convert stronger documentation into a claim of greater measured performance. Prefer lower price for equivalent alignment. Explain all material tradeoffs. Choose preferred_sku or TIE/UNCERTAIN.',obj({'comparisons':comparison_schema}),check_c,{'validated_assessments':a['assessments'],'required_pairs':required_pairs}) if pairs else {'comparisons':[]}
+    c=await stage('COMPARISON','Compare every pair across EVERY requirement. Follow the output schema; if comparisons is an object, use each pair key from required_pairs and its requirement IDs. For keyed comparisons, set alignment_outcome to the exact SKU with better documented alignment, COMPARABLE, or UNCERTAIN. For array comparisons, BETTER favors sku and WORSE favors comparison_sku. The reason must name the same winner and must agree with both validated assessments. Follow required_alignment for known-positive versus unknown evidence. For other requirements, use only the choices in allowed_alignment. When an assessment is contrary and the other is unknown, use UNCERTAIN rather than giving the unknown side a positive advantage. You may prefer a lower price overall while noting unresolved alignment. Base each reason on the matching validated assessments; the application attaches their evidence references. Weigh customer priorities and price; do not invent weights. When the customer asks for a documented feature without specifying an amount, do not assume that more is better. A general design feature cannot establish a benefit for a specific body region or use case. For example, lumbar zoning, medium firmness, and side-sleeper suitability do not establish better shoulder-pressure relief. Keep that outcome uncertain when the sources lack it, even if general fit is documented as a separate requirement. A confidence label alone does not establish a premium benefit: explain the specific source quality, applicability, or documented difference. Structured and semantic presentations of manufacturer claims have the same evidence standard. Never convert stronger documentation into a claim of greater measured performance. Prefer lower price for equivalent alignment. Explain all material tradeoffs. Choose preferred_sku or TIE/UNCERTAIN.',obj({'comparisons':comparison_schema}),check_c,{'validated_assessments':a['assessments'],'required_pairs':required_pairs}) if pairs else {'comparisons':[]}
     if not c: return {},accepted,stages,omitted
     stages['COMPARISON']='PASS'; accepted['comparisons']=[{**x,'incremental_cost':pairs[x['sku'],x['comparison_sku']]} for x in c['comparisons']]
     order = comparison_order(topids, accepted['comparisons'])
