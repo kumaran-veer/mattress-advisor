@@ -8,9 +8,16 @@ from agent.recommendation_agent import advise
 from agent.recommendation_runtime import (
     ApiBudget, EvaluationLimitReached, EvaluationUsage, investigation_context,
 )
-from agent.generalized_reasoning import comparison_order, evidence_contains_quote, interpret, obligations, run
+from agent.generalized_reasoning import comparison_order, evidence_contains_quote, interpret, obligations, run, same_blend_different_weight
 
 class Refinement(unittest.IsolatedAsyncioTestCase):
+    def test_weight_difference_in_shared_blend_does_not_measure_a_constituent(self):
+        self.assertTrue(same_blend_different_weight("22oz SILK & HOLLO FIBRE", "10 oz silk & hollo fibre"))
+        self.assertTrue(same_blend_different_weight("450 g wool and cotton", "200 g wool and cotton"))
+        self.assertFalse(same_blend_different_weight("450 g certified wool", "200 g certified wool"))
+        self.assertFalse(same_blend_different_weight("Firm", "Medium"))
+        self.assertFalse(same_blend_different_weight("22 oz silk and cotton", "10 oz silk and foam"))
+
     def test_ranking_order_keeps_validated_premium_and_rejects_cycle(self):
         comparisons = [
             {'sku':'A', 'comparison_sku':'B', 'preferred_sku':'A', 'incremental_cost':'200'},
@@ -242,6 +249,7 @@ class Refinement(unittest.IsolatedAsyncioTestCase):
         }, 'preference_obligations':{}}
         premiums = []
         measured = False
+        blend = False
 
         async def plan(_, context):
             phase = context['phase']
@@ -269,8 +277,9 @@ class Refinement(unittest.IsolatedAsyncioTestCase):
                     return {'issues': [], 'premium_verdicts': {'P1': {
                         'verdict':'SUPPORTED',
                         'requirement_id':'R1', 'basis':'COMPARATIVE_EVIDENCE',
-                        'higher_quote':'Measured 5 degree improvement',
-                        'lower_quote':'Measured 2 degree improvement' if measured else 'Graphite layer designed to pull heat away',
+                        'higher_quote':'22oz SILK & HOLLO FIBRE' if blend else 'Measured 5 degree improvement',
+                        'lower_quote':('10oz SILK & HOLLO FIBRE' if blend else
+                                       'Measured 2 degree improvement' if measured else 'Graphite layer designed to pull heat away'),
                         'evidence_difference':'A cools better',
                     }}}
             if phase.endswith('_GROUNDING'):
@@ -301,6 +310,18 @@ class Refinement(unittest.IsolatedAsyncioTestCase):
         )
         self.assertEqual(result['ranked_skus'], ['A','B'])
         self.assertEqual(accepted['comparisons'][0]['preferred_sku'], 'A')
+
+        measured = False
+        blend = True
+        requirements[0]['description'] = 'Documented natural materials'
+        state['evidence_registry']['a']['content'] = '22oz SILK & HOLLO FIBRE'
+        state['evidence_registry']['b']['content'] = '10oz SILK & HOLLO FIBRE'
+        validation = []
+        result, accepted, _, _ = await run(
+            plan, state, rows, requirements, {}, [], [], [], [], validation, [], verify_grounding=True,
+        )
+        self.assertEqual(result['ranked_skus'], ['B','A'])
+        self.assertIn('two weights for the same blend', validation[0]['errors'][0])
 
     async def test_mandatory_findings_reject_quote_from_different_product(self):
         rows = [{'category':'TOP_MATCH', 'product_sku':'X2', 'candidate':{'sku':'V', 'price':100}}]
