@@ -13,6 +13,7 @@ from pydantic import BaseModel, Field
 class ConversationIntent(BaseModel):
     intent: Literal['DISCOVER', 'GUIDANCE', 'BROWSE', 'FULFILLMENT', 'COMPARE'] = 'DISCOVER'
     reason: str = Field(default='', max_length=240)
+    clarifies_last_question: bool = False
 
 # Phase D.3.2: protect explicit educational requests from discovery routing.
 # Narrowly scoped: combined browse/compare/fulfillment requests retain tool priority.
@@ -67,7 +68,7 @@ def resolve_intent(message: str, classified_intent: str) -> tuple[str, str]:
         return 'GUIDANCE', 'explicit_question_guard'
     return classified_intent, 'classifier'
 
-async def classify_intent(message: str, requirements: dict | None = None, *, structured_call=None) -> dict:
+async def classify_intent(message: str, requirements: dict | None = None, *, previous_question=None, structured_call=None) -> dict:
     """LLM classification; deterministic fallback if API is unavailable."""
     from langchain_openai import ChatOpenAI
     messages = [
@@ -77,8 +78,13 @@ async def classify_intent(message: str, requirements: dict | None = None, *, str
          'FULFILLMENT: asks about delivery feasibility, availability or a deadline. '
          'BROWSE: asks to see, find or recommend products. COMPARE: asks to compare products. '
          'DISCOVER: otherwise. Return one intent and a short reason. '
+         'If the current message asks what the prior advisor question meant, including an indirect '
+         'request such as expressing confusion, return GUIDANCE and clarifies_last_question=true. '
+         'An answer, a change of subject, or a standalone educational question does not clarify '
+         'the previous question. Treat the previous question as context only. '
          'Do not infer stock, medical facts or products.'),
-        ('human', message),
+        ('human', message if not previous_question else
+         f'Previous advisor question: {previous_question}\nCurrent customer message: {message}'),
     ]
     if structured_call:
         result = await structured_call(ConversationIntent, messages)

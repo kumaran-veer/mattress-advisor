@@ -5,13 +5,86 @@ from types import SimpleNamespace
 from unittest.mock import AsyncMock, patch
 
 from agent.graph import build_graph
-from agent.prototype import Prototype, empty_catalog, unavailable
+from agent.prototype import Prototype, acknowledge_update, empty_catalog, unavailable
 from agent.prototype_contract import render_recommendation
 from agent.prototype_cart import CartError, add_cart_item
 from agent.recommendation_runtime import ApiBudget, EvaluationUsage
 
 
 class PrototypeTests(unittest.IsolatedAsyncioTestCase):
+    def test_next_question_acknowledges_new_firmness_and_corrections_once(self):
+        app = Prototype()
+        entry = app.sessions[app.new_session("en")]
+        result = {
+            "decision":"ASK_QUESTION", "response":"What mattress size are you shopping for?",
+            "customer_message":"I prefer a firmer feel",
+            "requirements":{"preferences":[{
+                "attribute":"firmness", "value":"firm", "operator":"eq",
+                "source_type":"explicit_preference", "evidence":"I prefer a firmer feel",
+            }]},
+        }
+
+        def reply():
+            return app.project_turn(entry, result, "live")["reply"]
+
+        self.assertEqual(reply(), "I’ll keep your preference for a firmer feel in mind. "
+                                  "What mattress size are you shopping for?")
+        self.assertEqual(reply(), result["response"])
+        result["customer_message"] = "I prefer a softer feel"
+        result["requirements"] = {"preferences":[
+            {**result["requirements"]["preferences"][0], "value":None, "operator":"unspecified",
+             "needs_clarification":True, "evidence":result["customer_message"]},
+        ]}
+        self.assertIn("I’ll keep your preference for a softer feel in mind.", reply())
+
+    def test_acknowledgment_preserves_exclusion_and_reply_language(self):
+        message = "Pas de mousse mémoire"
+        request = {"preferences":[{
+            "attribute":"material_composition", "operator":"not_contains",
+            "value":"memory foam", "source_type":"explicit_constraint", "evidence":message,
+        }]}
+        self.assertEqual(acknowledge_update({}, request, "fr", message),
+                         "J’ai bien noté « Pas de mousse mémoire ».")
+        self.assertEqual(acknowledge_update(request, request, "fr", message), "")
+        self.assertEqual(acknowledge_update({}, request, "en", "hello"),
+                         "I’ll keep that preference in mind.")
+
+    async def test_explanation_uses_last_question_instead_of_earlier_firmness(self):
+        followup = "I do not know what that means"
+        previous_question = "Do you have any material preferences or sensitivities?"
+        context = AsyncMock(return_value={"intent":"GUIDANCE", "clarifies_last_question":True})
+        source = {"chunk_id":"materials", "document_id":"doc", "content":
+                  "Mattress comfort layers can be made of latex or memory foam."}
+        knowledge = AsyncMock(return_value={"results":[source]})
+        guidance = AsyncMock(return_value={
+            "opening":"I meant what the mattress is made of.",
+            "insights":[{"text":"Latex and memory foam are two examples. It’s fine if you have no preference.",
+                         "source_ids":["materials"]}],
+        })
+        question = AsyncMock()
+        graph = build_graph(
+            extractor_callable=AsyncMock(return_value={}), intent_callable=context,
+            knowledge_callable=knowledge, guidance_callable=guidance,
+            question_generator_callable=question, contextual_questions=True,
+        )
+        config = {"configurable":{"thread_id":"explain-previous"}}
+        graph.update_state(config, {
+            "requirements":{"preferences":[{"attribute":"firmness", "value":"firm"}]},
+            "conversation_turn":4, "question_history":[{
+                "question":previous_question, "turn":4, "status":"ASKED",
+                "target_attributes":["materials"],
+            }],
+        })
+        result = await graph.ainvoke({"customer_message":followup}, config)
+        context.assert_awaited_once()
+        self.assertEqual(context.await_args.kwargs["previous_question"], previous_question)
+        query = knowledge.await_args.args[0]
+        self.assertIn(previous_question, query)
+        self.assertNotIn("firmness:", query)
+        self.assertIn("Latex and memory foam", result["response"])
+        self.assertIsNone(result["next_question"])
+        question.assert_not_awaited()
+
     async def test_catalog_preview_comes_after_size_and_zip_before_budget_or_date(self):
         patches = {"start": {}, "king": {"size":"king"}, "zip": {"postal_code":"77479"},
                    "budget": {"budget":4000}}
@@ -37,6 +110,8 @@ class PrototypeTests(unittest.IsolatedAsyncioTestCase):
             result = await graph.ainvoke({"customer_message":message}, config)
             self.assertEqual(result["selected_question_target"], target)
             response = app.project_turn(app.sessions[session], result, "live")
+            if message == "budget":
+                self.assertTrue(response["reply"].startswith("Got it, up to $4,000. "))
             if message in {"zip", "budget"}:
                 self.assertEqual(response["preview_products"][0]["sku"], "king-option")
                 self.assertFalse(response["products"])

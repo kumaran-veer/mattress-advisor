@@ -36,7 +36,7 @@ def cache_key(sku: str, zip_code: str, qty: int, date: str) -> str:
     return json.dumps([sku, zip_code, qty, date], separators=(",", ":"))
 
 
-def build_graph(atp_callable=call_atp, extractor_callable=extract_requirements, *, retailer_timezone="America/Chicago", question_generator_callable=generate_question, intent_callable=classify_intent, knowledge_callable=search_knowledge_mcp, guidance_callable=generate_consultative_guidance, conversational_callable=generate_conversational_response, shadow_enabled=False, shadow_proposer=None, catalog_callable=search_products_mcp, recommendation_callable=None, preview_catalog=False):
+def build_graph(atp_callable=call_atp, extractor_callable=extract_requirements, *, retailer_timezone="America/Chicago", question_generator_callable=generate_question, intent_callable=classify_intent, knowledge_callable=search_knowledge_mcp, guidance_callable=generate_consultative_guidance, conversational_callable=generate_conversational_response, shadow_enabled=False, shadow_proposer=None, catalog_callable=search_products_mcp, recommendation_callable=None, preview_catalog=False, contextual_questions=False):
     async def extract_and_merge_requirements(state: AdvisorState) -> dict:
         message = state.get("customer_message", "")
         if not message or not message.strip():
@@ -166,8 +166,14 @@ def build_graph(atp_callable=call_atp, extractor_callable=extract_requirements, 
                     "intent_source": "clarification_recovery", "recovered_goal": clarification.get("original_goal"),
                     "trace": state.get("trace", []) + [{"event": "clarification_resolved", "resolution": clarification["recovery"]}]}
         cleared = {"pending_clarification": None, "clarification_route": None, "resolved_customer_message": None, "clarification_question": None, "recovered_goal": None}
+        recent_question = next((
+            item["question"] for item in reversed(state.get("question_history", []))
+            if item.get("turn") == state.get("conversation_turn", 0) - 1
+            and item.get("status") == "ASKED" and item.get("question")
+        ), None) if contextual_questions else None
         try:
-            result = await intent_callable(message, state.get("requirements", {}))
+            context = {"previous_question": recent_question} if recent_question else {}
+            result = await intent_callable(message, state.get("requirements", {}), **context)
             if result.get("intent") not in ("DISCOVER", "GUIDANCE", "BROWSE", "FULFILLMENT", "COMPARE"):
                 raise ValueError("Invalid intent")
             source = "llm"
@@ -177,6 +183,14 @@ def build_graph(atp_callable=call_atp, extractor_callable=extract_requirements, 
         intent, resolution = resolve_intent(message, result["intent"])
         if resolution == "explicit_question_guard":
             source = "explicit_question_guard"
+        if intent == "GUIDANCE" and recent_question and result.get("clarifies_last_question"):
+            cleared.update(
+                clarification_route="EXPLAIN_PREVIOUS_QUESTION",
+                resolved_customer_message=(
+                    f"Explain this mattress-shopping question in plain language: {recent_question} "
+                    f"The customer replied: {message}"
+                ),
+            )
         return {**cleared, "customer_intent": intent, "intent_source": source,
                 "trace": state.get("trace", []) + [{"event": "intent_classified", "intent": intent, "source": source,
                     "original_intent": result["intent"]}]}
@@ -257,7 +271,11 @@ def build_graph(atp_callable=call_atp, extractor_callable=extract_requirements, 
         """D.1 only: retrieve evidence; do not generate advice or invent product claims."""
         if state.get('decision') != 'PROVIDE_GUIDANCE':
             return {'knowledge_results': [], 'knowledge_query': None, 'knowledge_status': 'NOT_REQUIRED'}
-        query = make_knowledge_query(state.get("resolved_customer_message") or state.get('customer_message', ''), state.get('requirements', {}))
+        explaining_question = state.get("clarification_route") == "EXPLAIN_PREVIOUS_QUESTION"
+        query = make_knowledge_query(
+            state.get("resolved_customer_message") or state.get("customer_message", ""),
+            {} if explaining_question else state.get("requirements", {}),
+        )
         try:
             raw = await knowledge_callable(query, 4)
             results = normalize_knowledge_result(raw)
@@ -281,7 +299,10 @@ def build_graph(atp_callable=call_atp, extractor_callable=extract_requirements, 
                                  state.get('information_needs', {}))
         # The confirmation resolves a shopping feature, not a request for a glossary entry.
         # Preserve the shopping goal and ask the highest-ranked missing requirement.
-        if state.get('recovered_goal') == 'FIND_MATTRESS':
+        if state.get("clarification_route") == "EXPLAIN_PREVIOUS_QUESTION":
+            strategy.update(goal="EXPLAIN_PREVIOUS_QUESTION", question_target=None,
+                            question_fallback=None, max_questions=0)
+        elif state.get('recovered_goal') == 'FIND_MATTRESS':
             strategy = dict(strategy)
             ranked = rank_questions(state.get('requirements', {}),
                                     information_needs=state.get('information_needs', {}))

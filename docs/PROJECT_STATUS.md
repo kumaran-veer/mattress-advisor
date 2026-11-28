@@ -56,3 +56,9 @@ The free-form Advisor conversation is running on loopback port 8767 with a US$1 
 The RA-02.5 quality gate did not pass. The original ten cases completed investigation and assessment in 10/10, validated 8/9 applicable comparisons, and returned structurally complete rankings in 7/10. S05 safely withheld results. S02 had an inconsistent comparison direction, and S10 passed comparison but failed ranking validation. The ten-case run reserved an estimated US$1.857, bringing recorded application usage estimates to about US$21.93 against the US$40 cap, excluding unused live process allowances.
 
 The updated loopback interface at port 8768 asks for size and ZIP first and can show up to three catalog options before asking for budget or delivery date. These previews carry no personalized ranking or cart action. Final recommendations still use RA-02.5 validation. The earlier conversation remains on port 8767.
+
+### Cycle eleven and conversational follow-up
+
+**RA-02.5 did not pass.** The original serial suite completed investigation in 10/10 cases and assessment in 9/10. Eight of nine applicable comparisons passed, and seven of ten cases returned complete rankings. S02 passed after the comparison direction fix. S10 preserved the validated ordering but ranking explanations failed source review. S09 passed structurally but used the weight of a silk-and-fibre blend to justify a US$200 premium for a greater amount of natural material. The request did not specify a quantity and the evidence did not quantify the natural constituent. RA-03 and RA-04 remain gated.
+
+The local conversation release preview on port 8769 reflects newly supplied preferences before asking the next question and uses the preceding question to resolve requests for clarification. The earlier loopback sessions remain available. A live smoke test verified the firmer-feel acknowledgment and the size follow-up. Recommendation and conversation changes have separate local checkpoints.
