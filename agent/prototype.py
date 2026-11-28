@@ -49,6 +49,8 @@ class Prototype:
         from agent.conversation_policy import classify_intent
         from agent.guidance_composer import generate_consultative_guidance
         from agent.knowledge_retrieval import search_knowledge_mcp
+        from agent.mcp_client import search_products_mcp
+        from agent.question_generator import generate_question
         from agent.recommendation_agent import live
         from agent.requirements_extractor import extract_requirements
 
@@ -88,10 +90,15 @@ class Prototype:
         async def summarize_education(**kwargs):
             return await generate_consultative_guidance(**kwargs, structured_call=structured)
 
-        return build_graph(extractor_callable=extract, intent_callable=classify, catalog_callable=empty_catalog,
+        async def phrase_question(**kwargs):
+            if kwargs["target"] in {"size", "postal_code", "budget", "delivery_date"}:
+                return {"target_attribute": kwargs["target"], "question": kwargs["fallback"]}
+            return await generate_question(**kwargs, structured_call=structured)
+
+        return build_graph(extractor_callable=extract, intent_callable=classify, catalog_callable=search_products_mcp,
                            knowledge_callable=retrieve_education, guidance_callable=summarize_education,
-                           question_generator_callable=unavailable, conversational_callable=unavailable,
-                           recommendation_callable=recommend)
+                           question_generator_callable=phrase_question, conversational_callable=unavailable,
+                           recommendation_callable=recommend, preview_catalog=True)
 
     async def turn(self, session, message, scenario=None):
         entry = self.sessions[session]
@@ -194,6 +201,15 @@ class Prototype:
             turn["reply"] = ("Voici les options pour ce prototype. La livraison est simulée." if french
                              else "Here are the options for this prototype. Delivery is simulated.")
         turn["products"] = products
+        if (mode == "live" and result.get("decision") == "ASK_QUESTION"
+                and result.get("selected_question_target") in {"budget", "delivery_date"}
+                and result.get("catalog_status") == "RETRIEVED"):
+            turn["preview_products"] = [
+                {"sku": candidate["sku"], "name": candidate.get("name") or candidate["sku"],
+                 "price": candidate.get("price"),
+                 "image": f"/product-sheet/{candidate['product_sku']}" if candidate.get("product_sku") in PRODUCT_SHEETS else None}
+                for candidate in result.get("candidates", [])[:3]
+            ]
         turn["handoff"] = not products and (result.get("decision") == "RECOMMEND"
                                             or result.get("guidance_status") in {"NO_EVIDENCE", "UNAVAILABLE"})
         return turn

@@ -36,7 +36,7 @@ def cache_key(sku: str, zip_code: str, qty: int, date: str) -> str:
     return json.dumps([sku, zip_code, qty, date], separators=(",", ":"))
 
 
-def build_graph(atp_callable=call_atp, extractor_callable=extract_requirements, *, retailer_timezone="America/Chicago", question_generator_callable=generate_question, intent_callable=classify_intent, knowledge_callable=search_knowledge_mcp, guidance_callable=generate_consultative_guidance, conversational_callable=generate_conversational_response, shadow_enabled=False, shadow_proposer=None, catalog_callable=search_products_mcp, recommendation_callable=None):
+def build_graph(atp_callable=call_atp, extractor_callable=extract_requirements, *, retailer_timezone="America/Chicago", question_generator_callable=generate_question, intent_callable=classify_intent, knowledge_callable=search_knowledge_mcp, guidance_callable=generate_consultative_guidance, conversational_callable=generate_conversational_response, shadow_enabled=False, shadow_proposer=None, catalog_callable=search_products_mcp, recommendation_callable=None, preview_catalog=False):
     async def extract_and_merge_requirements(state: AdvisorState) -> dict:
         message = state.get("customer_message", "")
         if not message or not message.strip():
@@ -90,6 +90,8 @@ def build_graph(atp_callable=call_atp, extractor_callable=extract_requirements, 
         if intent not in ("DISCOVER", "BROWSE", "COMPARE", "FULFILLMENT") or state.get("clarification_route") == "CLARIFY_REQUEST":
             return {}
         req = state.get("requirements", {})
+        if preview_catalog and all(req.get(key) for key in ("requested_delivery_date", "budget")):
+            return {}
         key = lookup_key(req)
         if key is None:
             if state.get("catalog_lookup_key") is not None:
@@ -120,7 +122,7 @@ def build_graph(atp_callable=call_atp, extractor_callable=extract_requirements, 
         date = req.get("requested_delivery_date")
         # Exact-date ATP cannot evaluate flexible windows or unresolved dates.
         # Clear prior results rather than presenting them as current.
-        if not candidates or not postal or not date:
+        if preview_catalog or not candidates or not postal or not date:
             return {"atp_cache": cache, "atp_results": {}, "fulfillment_summary": {}, "atp_status": "NOT_CHECKED",
                     "trace": state.get("trace", []) + [{"event": "atp_skipped", "reason": "missing candidates, ZIP or date"}]}
         items = [{"sku": c["sku"], "quantity": int(c.get("quantity", 1))} for c in candidates]
@@ -193,7 +195,24 @@ def build_graph(atp_callable=call_atp, extractor_callable=extract_requirements, 
             candidates=state.get("candidates", []), atp_results=state.get("atp_results", {}),
             information_needs=state.get("information_needs", {}), ranked=ranked)
         req = state.get("requirements", {})
-        if (recommendation_callable and state.get("customer_intent") in {"DISCOVER", "BROWSE", "COMPARE", "FULFILLMENT"}
+        shopping = state.get("customer_intent") in {"DISCOVER", "BROWSE", "COMPARE", "FULFILLMENT"}
+        if preview_catalog and shopping and result["decision"] not in {"CLARIFY_REQUEST", "NEED_DELIVERY_CLARIFICATION"}:
+            french = state.get("reply_language") == "fr"
+            questions = {
+                "size": ("Quelle taille de matelas recherchez-vous ?" if french else "What mattress size are you looking for?"),
+                "postal_code": ("Quel code postal dois-je utiliser pour la livraison ?" if french else "Which five-digit ZIP code should I use for delivery?"),
+                "budget": ("Quel est votre budget maximum ?" if french else "What’s your maximum budget for the mattress?"),
+                "delivery_date": ("À quelle date souhaitez-vous la livraison ?" if french else "What date would you like delivery by?"),
+            }
+            missing = next((target for target in questions if not req.get(
+                "requested_delivery_date" if target == "delivery_date" else target
+            )), None)
+            if missing:
+                result = {"decision": "ASK_QUESTION", "selected_question_target": missing,
+                          "question_kind": "CLARIFICATION", "question_fallback": questions[missing]}
+            else:
+                result = {"decision": "RECOMMEND"}
+        elif (recommendation_callable and shopping
                 and result["decision"] in {"SHOW_PROVISIONAL", "NEED_CATALOG"}
                 and all(req.get(key) for key in ("size", "postal_code", "requested_delivery_date", "budget"))):
             result = {"decision": "RECOMMEND"}
@@ -384,7 +403,11 @@ def build_graph(atp_callable=call_atp, extractor_callable=extract_requirements, 
         from agent.prototype_contract import recommendation_request
         request = recommendation_request(state["requirements"], state.get("reply_language", "en"))
         if request is None:
-            return {"recommendation_result": {"status": "NEEDS_INPUT"}}
+            unresolved = next((p for p in state["requirements"].get("preferences", [])
+                               if p.get("needs_clarification") or not p.get("description")), {})
+            label = unresolved.get("attribute") or unresolved.get("raw_attribute") or ""
+            return {"recommendation_result": {"status": "NEEDS_INPUT",
+                                              "clarification_topic": str(label).replace("_", " ")[:100]}}
         try:
             return {"recommendation_result": await recommendation_callable(request)}
         except Exception as exc:

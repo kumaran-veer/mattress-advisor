@@ -50,3 +50,9 @@ Cycle eight ran the original ten cases with a US$3.80 reservation cap. S01 no lo
 Cycle nine completed all ten investigations and assessments and recorded 36 premium verdicts without a missing-verdict error. The quality gate **did not pass**: six of nine applicable comparisons passed, and four of ten cases returned structurally complete rankings. S05 withheld options. Contradictory or unsupported review objections and unsubstantiated premium proposals still caused safe failures. The US$20 additional authorization raises the cumulative cap to US$40. Reservations through the suite and educational smoke test total approximately US$19.98.
 
 The free-form Advisor conversation is running on loopback port 8767 with a US$1 process cap. The exact side-sleeper question retrieved educational passages and returned a source-linked answer. The browser verified the updated masthead and cards that show documented matching attributes with expandable reasoning.
+
+### Cycle ten and earlier catalog previews
+
+The RA-02.5 quality gate did not pass. The original ten cases completed investigation and assessment in 10/10, validated 8/9 applicable comparisons, and returned structurally complete rankings in 7/10. S05 safely withheld results. S02 had an inconsistent comparison direction, and S10 passed comparison but failed ranking validation. The ten-case run reserved an estimated US$1.857, bringing recorded application usage estimates to about US$21.93 against the US$40 cap, excluding unused live process allowances.
+
+The updated loopback interface at port 8768 asks for size and ZIP first and can show up to three catalog options before asking for budget or delivery date. These previews carry no personalized ranking or cart action. Final recommendations still use RA-02.5 validation. The earlier conversation remains on port 8767.

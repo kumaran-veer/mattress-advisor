@@ -12,6 +12,41 @@ from agent.recommendation_runtime import ApiBudget, EvaluationUsage
 
 
 class PrototypeTests(unittest.IsolatedAsyncioTestCase):
+    async def test_catalog_preview_comes_after_size_and_zip_before_budget_or_date(self):
+        patches = {"start": {}, "king": {"size":"king"}, "zip": {"postal_code":"77479"},
+                   "budget": {"budget":4000}}
+
+        async def extract(message):
+            return patches[message]
+
+        catalog = AsyncMock(return_value={"size":"king", "postal_code":"77479", "candidates":[{
+            "sku":"king-option", "size":"king", "price":"1299", "name":"King option"
+        }]})
+        recommend, atp = AsyncMock(), AsyncMock()
+        async def classify(*args):
+            return {"intent":"DISCOVER"}
+
+        graph = build_graph(atp_callable=atp, extractor_callable=extract, intent_callable=classify,
+                            catalog_callable=catalog, recommendation_callable=recommend, preview_catalog=True,
+                            question_generator_callable=unavailable, conversational_callable=unavailable)
+        config = {"configurable":{"thread_id":"catalog-preview"}}
+        app = Prototype()
+        session = app.new_session("en")
+        for message, target in (("start","size"), ("king","postal_code"), ("zip","budget"),
+                                ("budget","delivery_date")):
+            result = await graph.ainvoke({"customer_message":message}, config)
+            self.assertEqual(result["selected_question_target"], target)
+            response = app.project_turn(app.sessions[session], result, "live")
+            if message in {"zip", "budget"}:
+                self.assertEqual(response["preview_products"][0]["sku"], "king-option")
+                self.assertFalse(response["products"])
+                self.assertNotIn("can_add", response["preview_products"][0])
+            else:
+                self.assertFalse(response.get("preview_products"))
+        self.assertEqual(catalog.await_args_list[0].kwargs, {"size":"king","postal_code":"77479","budget":None})
+        atp.assert_not_awaited()
+        recommend.assert_not_awaited()
+
     async def test_live_side_sleeper_guidance_uses_metered_rag_and_cites_source(self):
         message = "I am a side sleeper. What kind of mattress should I be looking for?"
         source = {"chunk_id": "side-source", "document_id": "doc", "title": "Sleep positions",

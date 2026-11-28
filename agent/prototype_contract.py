@@ -55,6 +55,10 @@ def validated_options(result):
 def render_recommendation(result, language):
     french = language == "fr"
     if result.get("status") == "NEEDS_INPUT":
+        topic = result.get("clarification_topic")
+        if topic:
+            return (f"Que recherchez-vous précisément concernant {topic} ?" if french
+                    else f"What specifically would you like me to look for regarding {topic}?")
         return ("Pouvez-vous préciser les critères qui sont indispensables ?" if french
                 else "Could you clarify which of your requirements are essential?")
     options = validated_options(result)

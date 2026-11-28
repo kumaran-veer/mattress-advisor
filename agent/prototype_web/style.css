@@ -33,6 +33,13 @@ pre { overflow: auto; font-size: .875rem; }
 .product-matches { background:#eef3ea; border-radius:8px; padding:10px; margin:12px 0; }
 .product-matches h4 { font-size:.9rem; margin:0 0 4px; }
 .product-matches ul { padding-left:18px; margin:0; }
+.catalog-preview h3 { margin:12px 0 4px; }
+.catalog-preview > p { margin:0 0 10px; }
+.advisor-progress { display:flex; align-items:center; gap:8px; color:#325441; }
+.advisor-progress[hidden] { display:none; }
+.advisor-progress::before { content:""; width:.8rem; height:.8rem; flex:none; border:2px solid #adc0ac; border-top-color:#244734; border-radius:50%; animation:working .8s linear infinite; }
+@keyframes working { to { transform:rotate(1turn); } }
+@media (prefers-reduced-motion: reduce) { .advisor-progress::before { animation:none; } }
 #cart-status { display:block; margin-top:12px; }
 #support { background:#e6ebe1; border-radius:12px; padding:12px 16px; }
 #support h2 { margin:0 0 8px; font-size:1.15rem; }

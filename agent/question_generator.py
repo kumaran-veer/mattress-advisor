@@ -30,13 +30,10 @@ def validate_question(payload: Any, expected_target: str) -> tuple[bool, str | N
 
 
 async def generate_question(*, target: str, fallback: str, requirements: dict,
-                            question_history: list, kind: str = "DISCOVERY") -> dict:
+                            question_history: list, kind: str = "DISCOVERY", structured_call=None) -> dict:
     """Default OpenAI generator. Inject a stub via build_graph for deterministic tests."""
     from langchain_openai import ChatOpenAI
     import json
-    model = ChatOpenAI(model="gpt-4.1-mini", temperature=0).with_structured_output(
-        GeneratedQuestion, method="json_schema"
-    )
     # Only supply minimized context; no customer identity or raw transcript.
     context = {
         "size": requirements.get("size"), "budget": requirements.get("budget"),
@@ -56,11 +53,19 @@ async def generate_question(*, target: str, fallback: str, requirements: dict,
         "assumptions about health, product specifications, availability, or guarantees. "
         "Do not ask for personal identifying information other than a delivery ZIP code when that is the selected target. "
         "If this is a clarification, preserve the exact clarification purpose. "
+        "Follow the fallback's language. Ask directly and avoid repeating prior answers. "
         "Return target_attribute exactly as supplied."
     )
-    result = await model.ainvoke([
+    messages = [
         ("system", instruction),
         ("human", json.dumps({"target_attribute": target, "fallback": fallback,
                               "kind": kind, "customer_context": context}, default=str)),
-    ])
+    ]
+    if structured_call:
+        result = await structured_call(GeneratedQuestion, messages)
+    else:
+        model = ChatOpenAI(model="gpt-4.1-mini", temperature=0).with_structured_output(
+            GeneratedQuestion, method="json_schema"
+        )
+        result = await model.ainvoke(messages)
     return result.model_dump()

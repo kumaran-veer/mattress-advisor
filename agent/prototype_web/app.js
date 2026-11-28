@@ -4,6 +4,7 @@ const language = document.querySelector("#language");
 const diagnostics = document.querySelector("#diagnostics");
 const support = document.querySelector("#support");
 const cartStatus = document.querySelector("#cart-status");
+const advisorProgress = document.querySelector("#advisor-progress");
 const capture = document.querySelector("#capture");
 const download = document.querySelector("#download");
 let transcript = [];
@@ -29,7 +30,7 @@ function addMessage(text, customer = false) {
   messages.append(message);
 }
 
-function showProducts(products) {
+function showProducts(products, preview = false) {
   const group = document.createElement("section");
   group.className = "products";
   group.setAttribute("aria-label", "Product options");
@@ -44,10 +45,13 @@ function showProducts(products) {
     }
     const heading = document.createElement("h3");
     heading.textContent = product.name;
-    const price = document.createElement("p");
-    price.textContent = new Intl.NumberFormat(language.value, {style:"currency", currency:"USD"})
-      .format(Number(product.price));
-    card.append(heading, price);
+    card.append(heading);
+    if (product.price !== null && product.price !== undefined) {
+      const price = document.createElement("p");
+      price.textContent = new Intl.NumberFormat(language.value, {style:"currency", currency:"USD"})
+        .format(Number(product.price));
+      card.append(price);
+    }
     if (product.matched_attributes?.length) {
       const matches = document.createElement("section");
       matches.className = "product-matches";
@@ -66,12 +70,12 @@ function showProducts(products) {
     const label = document.createElement("summary");
     label.textContent = language.value === "fr" ? "Pourquoi cette option ?" : "Why this option?";
     evidence.append(label);
-    for (const reason of product.reasons) {
+    for (const reason of product.reasons || []) {
       const text = document.createElement("p");
       text.textContent = `${reason.preference} · ${reason.reason} [${reason.sources.join(", ")}]`;
       evidence.append(text);
     }
-    if (product.reasons.length) card.append(evidence);
+    if (product.reasons?.length) card.append(evidence);
     if (product.can_add) {
       const button = document.createElement("button");
       button.textContent = "Add to test cart";
@@ -90,20 +94,39 @@ function showProducts(products) {
     }
     group.append(card);
   }
-  if (products.length) messages.append(group);
+  if (!products.length) return;
+  if (preview) {
+    const section = document.createElement("section");
+    section.className = "catalog-preview";
+    const title = document.createElement("h3");
+    const note = document.createElement("p");
+    title.textContent = language.value === "fr" ? "Aperçu du catalogue" : "Catalog preview";
+    note.textContent = language.value === "fr"
+      ? "Selon la taille et le code postal. Compatibilité et livraison à vérifier."
+      : "Based on size and ZIP. Suitability and delivery still need to be checked.";
+    section.append(title, note, group);
+    messages.append(section);
+  } else {
+    messages.append(group);
+  }
 }
 
 async function send(message, scenario) {
   if (busy) return;
   busy = true;
+  advisorProgress.textContent = language.value === "fr"
+    ? "Votre conseiller examine votre demande…" : "Your advisor is working on your request…";
+  advisorProgress.hidden = false;
   const saveTurn = capture.checked;
   support.hidden = true;
+  document.querySelectorAll(".catalog-preview").forEach(preview => preview.remove());
   document.querySelectorAll(".products button").forEach(button => button.remove());
   document.querySelectorAll("button, select").forEach(control => control.disabled = true);
   addMessage(message, true);
   try {
     if (!session) ({session} = await post("/session", {language: language.value}));
     const turn = await post("/turn", {session, message, scenario});
+    showProducts(turn.preview_products || [], true);
     addMessage(turn.reply);
     if (turn.education_sources?.length) {
       const list = document.createElement("ul");
@@ -140,6 +163,7 @@ async function send(message, scenario) {
     }
   } finally {
     busy = false;
+    advisorProgress.hidden = true;
     document.querySelectorAll("button, select").forEach(control => control.disabled = false);
     download.disabled = transcript.length === 0;
     input.focus();
@@ -157,10 +181,9 @@ function reset() {
   download.disabled = true;
   input.value = "";
   if (language.value === "fr") {
-    addMessage(live ? "Quel type de matelas recherchez-vous ?" : "Choisissez un scénario enregistré.");
-  } else {
-    addMessage(live ? "What are you looking for in a mattress?" :
-      "Choose a captured scenario to see how the agents respond.");
+    if (!live) addMessage("Choisissez un scénario enregistré.");
+  } else if (!live) {
+    addMessage("Choose a captured scenario to see how the agents respond.");
   }
 }
 
