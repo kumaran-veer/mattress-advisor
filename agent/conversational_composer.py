@@ -232,6 +232,12 @@ def _revision_feedback(reason: str, detail: str, plan: dict, draft: Any) -> dict
 async def compose_with_fallback(state: dict, generator=generate_conversational_response,
                                 verifier=verify_factual_consistency, debug: bool = False) -> dict:
     """Generate complete reply; validate, revise once, then retain approved fallback."""
+    if state.get('decision') == 'RECOMMEND':
+        from agent.prototype_contract import render_recommendation
+        return {'response': render_recommendation(state.get('recommendation_result') or {},
+                                                   state.get('reply_language', 'en')),
+                'composer_status': 'VALIDATED_TEMPLATE', 'composer_reason': None,
+                'composer_attempts': 0}
     plan = make_response_plan(state)
     # Explicit opt-in for local development; avoid storing customer text by default.
     debug = debug or os.getenv('MATTRESS_COMPOSER_DEBUG', '').lower() in ('1', 'true', 'yes')

@@ -175,7 +175,7 @@ def validate_preference(p: Preference) -> Preference:
     return p
 
 
-async def extract_requirements(customer_message: str, reference_date: date | None = None) -> dict[str, Any]:
+async def extract_requirements(customer_message: str, reference_date: date | None = None, *, structured_call=None) -> dict[str, Any]:
     """Return current-message patch. No date resolution and no state merge."""
     if not customer_message.strip():
         return {}
@@ -185,9 +185,13 @@ async def extract_requirements(customer_message: str, reference_date: date | Non
     )
     prompt = SYSTEM_PROMPT.replace('{registry}', registry)
     prompt += f'\nRetailer reference date: {(reference_date or date.today()).isoformat()}. Use this for relative dates.'
-    llm = ChatOpenAI(model=os.getenv('EXTRACTOR_MODEL', 'gpt-4.1-mini'), temperature=0)
-    structured = llm.with_structured_output(ExtractedRequirements, method='json_schema')
-    result: ExtractedRequirements = await structured.ainvoke([('system', prompt), ('human', customer_message)])
+    messages = [('system', prompt), ('human', customer_message)]
+    if structured_call:
+        result = await structured_call(ExtractedRequirements, messages)
+    else:
+        llm = ChatOpenAI(model=os.getenv('EXTRACTOR_MODEL', 'gpt-4.1-mini'), temperature=0)
+        structured = llm.with_structured_output(ExtractedRequirements, method='json_schema')
+        result = await structured.ainvoke(messages)
     result.preferences = [validate_preference(p) for p in result.preferences]
     patch = result.model_dump(mode='json', exclude_none=True, exclude_unset=True)
     from .delivery_interpretation import validate_interpretation

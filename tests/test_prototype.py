@@ -1,0 +1,85 @@
+import unittest
+import io
+import json
+from types import SimpleNamespace
+
+from agent.graph import build_graph
+from agent.prototype import Prototype, empty_catalog, unavailable
+from agent.prototype_contract import render_recommendation
+from agent.prototype_cart import CartError, add_cart_item
+
+
+class PrototypeTests(unittest.IsolatedAsyncioTestCase):
+    def test_bigcommerce_cart_uses_verified_variant_and_existing_cart(self):
+        cart_id = "2bf3a54a-f2ab-4d2d-93c9-622dab53c693"
+        catalog = SimpleNamespace(store_hash="test", access_token="unused",
+                                  fetch_variants=lambda _: [{"sku":"3-2", "id":37}])
+        requests = []
+
+        def send(request, timeout):
+            requests.append(request)
+            return io.BytesIO(json.dumps({"data":{"id":cart_id, "line_items":{
+                "physical_items":[{"variant_id":37, "quantity":len(requests)}]}}}).encode())
+
+        self.assertEqual(add_cart_item(2, "3-2", catalog=catalog, send=send), (cart_id, 1))
+        self.assertEqual(add_cart_item(2, "3-2", cart_id, catalog=catalog, send=send), (cart_id, 2))
+        self.assertTrue(requests[0].full_url.endswith("/v3/carts"))
+        self.assertTrue(requests[1].full_url.endswith(f"/v3/carts/{cart_id}/items"))
+        self.assertEqual(json.loads(requests[1].data)["line_items"], [
+            {"product_id":2,"variant_id":37,"quantity":1},
+        ])
+        with self.assertRaises(CartError):
+            add_cart_item(2, "unlisted", catalog=catalog, send=send)
+        self.assertEqual(len(requests), 2)
+
+    async def test_replayed_matches_and_abstention(self):
+        app = Prototype()
+        result = await app.turn(app.new_session("en"), "Options please", "firm")
+        self.assertEqual(result["products"][0]["price"], "999")
+        self.assertEqual(result["diagnostics"]["decision"], "RECOMMEND")
+        result = await app.turn(app.new_session("fr"), "Sans mousse mémoire", "exclusion")
+        self.assertIn("Je n’ai pas pu confirmer", result["reply"])
+        self.assertEqual(result["diagnostics"]["status"], "PARTIAL")
+
+    async def test_graph_retains_and_updates_customer_requirements(self):
+        patches = {
+            "first": {"size": "queen", "postal_code": "77479", "requested_delivery_date": "2026-12-04"},
+            "second": {"budget": 3000},
+            "third": {"budget": 1800},
+        }
+        calls = []
+
+        async def extract(message):
+            return patches[message]
+
+        async def classify(*args):
+            return {"intent": "BROWSE"}
+
+        async def recommend(request):
+            calls.append(request)
+            if request["budget"] == 1800:
+                raise RuntimeError("Simulated tool failure")
+            return {"status": "PARTIAL"}
+
+        graph = build_graph(extractor_callable=extract, intent_callable=classify, catalog_callable=empty_catalog,
+                            recommendation_callable=recommend, question_generator_callable=unavailable,
+                            conversational_callable=unavailable)
+        config = {"configurable": {"thread_id": "prototype-test"}}
+        first = await graph.ainvoke({"customer_message": "first"}, config)
+        self.assertEqual(first["decision"], "ASK_QUESTION")
+        self.assertEqual(first["selected_question_target"], "budget")
+        second = await graph.ainvoke({"customer_message": "second"}, config)
+        self.assertEqual(second["recommendation_result"]["status"], "PARTIAL")
+        third = await graph.ainvoke({"customer_message": "third"}, config)
+        self.assertEqual(third["recommendation_result"]["status"], "UNAVAILABLE")
+        self.assertEqual([call["budget"] for call in calls], [3000, 1800])
+        self.assertTrue(all(call["postal_code"] == "77479" for call in calls))
+
+    def test_mandatory_unknown_never_displayed(self):
+        result = {"status": "COMPLETE", "ranking_mode": "LLM",
+                  "stage_status": dict.fromkeys(("ASSESSMENT", "COMPARISON", "RANKING"), "PASS"),
+                  "requirements": [{"id": "R1", "requirement_type": "EXCLUSION"}],
+                  "top_matches": [{"candidate": {"sku": "X", "price": "999"},
+                                   "preference_assessments": [{"requirement_id": "R1",
+                                                               "mandatory_satisfied": "UNKNOWN"}]}]}
+        self.assertNotIn("999", render_recommendation(result, "en"))

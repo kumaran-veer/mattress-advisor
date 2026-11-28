@@ -1,0 +1,161 @@
+const messages = document.querySelector("#messages");
+const input = document.querySelector("#message");
+const language = document.querySelector("#language");
+const diagnostics = document.querySelector("#diagnostics");
+const support = document.querySelector("#support");
+const cartStatus = document.querySelector("#cart-status");
+const capture = document.querySelector("#capture");
+const download = document.querySelector("#download");
+let transcript = [];
+let session;
+let busy = false;
+let live = false;
+
+async function post(path, payload) {
+  const response = await fetch(path, {
+    method: "POST",
+    headers: {"Content-Type": "application/json"},
+    body: JSON.stringify(payload)
+  });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(data.error || "The local session could not process this turn.");
+  return data;
+}
+
+function addMessage(text, customer = false) {
+  const message = document.createElement("p");
+  message.className = customer ? "message customer" : "message";
+  message.textContent = text;
+  messages.append(message);
+}
+
+function showProducts(products) {
+  const group = document.createElement("section");
+  group.className = "products";
+  group.setAttribute("aria-label", "Product options");
+  for (const product of products) {
+    const card = document.createElement("article");
+    if (product.image) {
+      const image = document.createElement("img");
+      image.src = product.image;
+      image.alt = `Manufacturer product sheet for ${product.name}`;
+      image.loading = "lazy";
+      card.append(image);
+    }
+    const heading = document.createElement("h3");
+    heading.textContent = product.name;
+    const price = document.createElement("p");
+    price.textContent = new Intl.NumberFormat(language.value, {style:"currency", currency:"USD"})
+      .format(Number(product.price));
+    card.append(heading, price);
+    const evidence = document.createElement("details");
+    const label = document.createElement("summary");
+    label.textContent = language.value === "fr" ? "Pourquoi cette option ?" : "Why this option?";
+    evidence.append(label);
+    for (const reason of product.reasons) {
+      const text = document.createElement("p");
+      text.textContent = `${reason.preference} · ${reason.reason} [${reason.sources.join(", ")}]`;
+      evidence.append(text);
+    }
+    if (product.reasons.length) card.append(evidence);
+    if (product.can_add) {
+      const button = document.createElement("button");
+      button.textContent = "Add to test cart";
+      button.addEventListener("click", async () => {
+        button.disabled = true;
+        try {
+          const cart = await post("/cart", {session, sku: product.sku});
+          cartStatus.textContent = `Test cart · ${cart.count} item(s)`;
+        } catch (error) {
+          cartStatus.textContent = error.message;
+        } finally {
+          button.disabled = false;
+        }
+      });
+      card.append(button);
+    }
+    group.append(card);
+  }
+  if (products.length) messages.append(group);
+}
+
+async function send(message, scenario) {
+  if (busy) return;
+  busy = true;
+  const saveTurn = capture.checked;
+  support.hidden = true;
+  document.querySelectorAll(".products button").forEach(button => button.remove());
+  document.querySelectorAll("button, select").forEach(control => control.disabled = true);
+  addMessage(message, true);
+  try {
+    if (!session) ({session} = await post("/session", {language: language.value}));
+    const turn = await post("/turn", {session, message, scenario});
+    addMessage(turn.reply);
+    showProducts(turn.products || []);
+    support.hidden = !turn.handoff;
+    if (saveTurn && capture.checked) {
+      transcript.push({message, reply: turn.reply, mode: turn.diagnostics.mode, decision: turn.diagnostics.decision,
+                       status: turn.diagnostics.status, skus: (turn.products || []).map(product => product.sku)});
+    }
+    diagnostics.textContent = JSON.stringify(turn.diagnostics, null, 2);
+  } catch (error) {
+    addMessage(error.message);
+    support.hidden = false;
+  } finally {
+    busy = false;
+    document.querySelectorAll("button, select").forEach(control => control.disabled = false);
+    download.disabled = transcript.length === 0;
+    input.focus();
+  }
+}
+
+function reset() {
+  session = undefined;
+  messages.replaceChildren();
+  diagnostics.textContent = "";
+  cartStatus.textContent = "";
+  support.hidden = true;
+  transcript = [];
+  capture.checked = false;
+  download.disabled = true;
+  input.value = "";
+  if (language.value === "fr") {
+    addMessage(live ? "Quel type de matelas recherchez-vous ?" : "Choisissez un scénario enregistré.");
+  } else {
+    addMessage(live ? "What are you looking for in a mattress?" :
+      "Choose a captured scenario to see how the agents respond.");
+  }
+}
+
+document.querySelector("form").addEventListener("submit", event => {
+  event.preventDefault();
+  if (!input.value.trim() || busy) return;
+  send(input.value.trim());
+  input.value = "";
+});
+document.querySelectorAll("[data-case]").forEach(button => button.addEventListener("click", () =>
+  send(button.textContent, button.dataset.case)));
+document.querySelector("#reset").addEventListener("click", reset);
+language.addEventListener("change", reset);
+document.querySelector("#support-link").addEventListener("click", () => {
+  document.querySelector("#support-demo").hidden = false;
+});
+capture.addEventListener("change", () => {
+  if (!capture.checked) transcript = [];
+  download.disabled = transcript.length === 0;
+});
+download.addEventListener("click", () => {
+  const url = URL.createObjectURL(new Blob([JSON.stringify(transcript, null, 2)], {type:"application/json"}));
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = "mattress-advisor-transcript.json";
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+});
+reset();
+fetch("/mode").then(response => response.json()).then(mode => {
+  if (!mode.live) return;
+  live = true;
+  document.querySelector("#mode").textContent = "Local prototype · Live test-store chat";
+  if (!session && !busy) reset();
+}).catch(() => {});

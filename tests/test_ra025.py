@@ -217,8 +217,10 @@ class Refinement(unittest.IsolatedAsyncioTestCase):
             if phase == 'COMPARISON_GROUNDING':
                 premiums.append(context['premium_pairs'])
                 if context['premium_pairs']:
-                    return {'issues':[{'sku':'A','category':'UNSUPPORTED_PREMIUM','claim':'A cools better',
-                                       'issue':'Both sources claim a similar benefit without comparative evidence'}]}
+                    return {'issues': [], 'premium_verdicts': [{
+                        'higher_sku':'A', 'lower_sku':'B', 'verdict':'UNSUPPORTED',
+                        'evidence_difference':'Both sources claim a similar benefit without comparative evidence',
+                    }]}
             if phase.endswith('_GROUNDING'):
                 return {'issues':[]}
             self.assertEqual(phase, 'RANKING')

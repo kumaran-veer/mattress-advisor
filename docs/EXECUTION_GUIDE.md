@@ -23,6 +23,22 @@ The approved-budget mode requires the generalized path, concurrency of at most t
 
 Use the captured recommendation runs if network, spending, or delivery-date constraints make a live demo impractical. Show the request, evidence, product and variant identifiers, and stage outcome together. Label captured traces as a replay and label fulfillment as simulated. The recommendation CLI can be demonstrated independently of the conversational integration while the end-to-end gate is pending.
 
+## Local chat prototype
+
+Start captured-scenario mode from the repository root:
+
+```bash
+.venv/bin/python -m agent.prototype --port 8766
+```
+
+Open http://127.0.0.1:8766 and choose **Firmness and value**, **Adjustable base**, or **No memory foam**. Use **Why this option?** to inspect evidence and **Turn diagnostics** to inspect the Decision Agent and recommendation stages. Named manufacturer sheets appear when a model has a mapped local asset. Captured-scenario mode runs without provider calls.
+
+To test a real guest cart in the confirmed BigCommerce test store, add `--test-cart`. The server matches the displayed SKU to its variant ID and adds one item to the session's BigCommerce cart. A cart action does not run checkout. The support link and displayed phone number are demo placeholders.
+
+For a newly authorized metered free-form test, add `--live-log runs/<fresh-usage-file>.json` to the launch command. The browser uses the existing extractor and intent classifier, the decision graph, the recommendation agent and the composer. Template replies handle recommendation results. The prototype uses fallback question text and omits the separate educational-generation calls. Each process enforces the existing US$5 suite guard. Include that process's usage file when checking the cumulative authorization before starting another run. Restarting creates a new session and loses in-memory conversation state.
+
+Transcript export is off by default. Select **Include future turns in a local transcript** and then **Download transcript** to retain a JSON copy for review. The local server does not automatically write transcripts to disk. Review exports for customer information before sharing or using them as improvement examples.
+
 | Case | What to show |
 | --- | --- |
 | S03 | Side-sleep and shoulder-pressure intent, variant eligibility, and the distinction between documented construction and inferred comfort. |

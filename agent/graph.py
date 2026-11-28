@@ -36,7 +36,7 @@ def cache_key(sku: str, zip_code: str, qty: int, date: str) -> str:
     return json.dumps([sku, zip_code, qty, date], separators=(",", ":"))
 
 
-def build_graph(atp_callable=call_atp, extractor_callable=extract_requirements, *, retailer_timezone="America/Chicago", question_generator_callable=generate_question, intent_callable=classify_intent, knowledge_callable=search_knowledge_mcp, guidance_callable=generate_consultative_guidance, conversational_callable=generate_conversational_response, shadow_enabled=False, shadow_proposer=None, catalog_callable=search_products_mcp):
+def build_graph(atp_callable=call_atp, extractor_callable=extract_requirements, *, retailer_timezone="America/Chicago", question_generator_callable=generate_question, intent_callable=classify_intent, knowledge_callable=search_knowledge_mcp, guidance_callable=generate_consultative_guidance, conversational_callable=generate_conversational_response, shadow_enabled=False, shadow_proposer=None, catalog_callable=search_products_mcp, recommendation_callable=None):
     async def extract_and_merge_requirements(state: AdvisorState) -> dict:
         message = state.get("customer_message", "")
         if not message or not message.strip():
@@ -76,6 +76,7 @@ def build_graph(atp_callable=call_atp, extractor_callable=extract_requirements, 
             "decision": "",
             "response": "",
             "next_question": None,
+            "recommendation_result": None,
             "trace": state.get("trace", []) + [{"event": "requirements_merged", "changed": changes, "atp_invalidated": invalidated}],
         }
         if invalidated:
@@ -191,6 +192,25 @@ def build_graph(atp_callable=call_atp, extractor_callable=extract_requirements, 
             intent=state.get("customer_intent", "DISCOVER"), requirements=state.get("requirements", {}),
             candidates=state.get("candidates", []), atp_results=state.get("atp_results", {}),
             information_needs=state.get("information_needs", {}), ranked=ranked)
+        req = state.get("requirements", {})
+        if (recommendation_callable and state.get("customer_intent") in {"DISCOVER", "BROWSE", "COMPARE", "FULFILLMENT"}
+                and result["decision"] in {"SHOW_PROVISIONAL", "NEED_CATALOG"}
+                and all(req.get(key) for key in ("size", "postal_code", "requested_delivery_date", "budget"))):
+            result = {"decision": "RECOMMEND"}
+        elif (recommendation_callable and (result["decision"] == "NEED_CATALOG"
+                                            or state.get("customer_intent") == "FULFILLMENT"
+                                            and result["decision"] == "ASK_QUESTION")
+              and req.get("size") and req.get("postal_code")
+              and not all(req.get(key) for key in ("requested_delivery_date", "budget"))):
+            target = "delivery_date" if not req.get("requested_delivery_date") else "budget"
+            french = state.get("reply_language") == "fr"
+            questions = {
+                "delivery_date": ("À quelle date souhaitez-vous la livraison ?" if french
+                                  else "What date would you like delivery by?"),
+                "budget": ("Quel est votre budget maximum ?" if french else "What is your maximum budget?"),
+            }
+            result = {"decision": "ASK_QUESTION", "selected_question_target": target,
+                      "question_kind": "CLARIFICATION", "question_fallback": questions[target]}
         result.setdefault("next_question", None)
         result["selected_question_target"] = result.get("selected_question_target")
         result["question_kind"] = result.get("question_kind")
@@ -360,6 +380,16 @@ def build_graph(atp_callable=call_atp, extractor_callable=extract_requirements, 
     def prepare_provisional_response(state: AdvisorState) -> dict:
         return build_provisional(state)
 
+    async def recommend(state: AdvisorState) -> dict:
+        from agent.prototype_contract import recommendation_request
+        request = recommendation_request(state["requirements"], state.get("reply_language", "en"))
+        if request is None:
+            return {"recommendation_result": {"status": "NEEDS_INPUT"}}
+        try:
+            return {"recommendation_result": await recommendation_callable(request)}
+        except Exception as exc:
+            return {"recommendation_result": {"status": "UNAVAILABLE", "error_type": type(exc).__name__}}
+
     async def compose_conversational_response(state: AdvisorState) -> dict:
         result = await compose_with_fallback(state, conversational_callable)
         event = {'event': 'conversational_composer', 'status': result['composer_status']}
@@ -381,12 +411,16 @@ def build_graph(atp_callable=call_atp, extractor_callable=extract_requirements, 
     builder.add_node("compose_guidance", compose_guidance)
     builder.add_node("compose_conversational_response", compose_conversational_response)
     builder.add_node("prepare_provisional_response", prepare_provisional_response)
+    builder.add_node("recommend", recommend)
     builder.add_edge(START, "extract_and_merge_requirements")
     builder.add_edge("extract_and_merge_requirements", "recognize_intent")
     builder.add_edge("recognize_intent", "discover_catalog")
     builder.add_edge("discover_catalog", "assess_fulfillment")
     builder.add_edge("assess_fulfillment", "decide")
-    builder.add_edge("decide", "prepare_recommendation_evidence")
+    builder.add_conditional_edges("decide", lambda state: (
+        "recommend" if state.get("decision") == "RECOMMEND" else "prepare_recommendation_evidence"
+    ), ["recommend", "prepare_recommendation_evidence"])
+    builder.add_edge("recommend", "compose_conversational_response")
     builder.add_edge("prepare_recommendation_evidence", "evaluate_shadow_decision")
     builder.add_edge("evaluate_shadow_decision", "retrieve_guidance_knowledge")
     builder.add_edge("retrieve_guidance_knowledge", "compose_guidance")

@@ -57,3 +57,5 @@ class AdvisorState(TypedDict, total=False):
     fulfillment_summary: dict[str, Any]
 
     recommendation_evidence: dict[str, Any]
+    recommendation_result: dict[str, Any] | None
+    reply_language: str

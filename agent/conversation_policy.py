@@ -67,12 +67,10 @@ def resolve_intent(message: str, classified_intent: str) -> tuple[str, str]:
         return 'GUIDANCE', 'explicit_question_guard'
     return classified_intent, 'classifier'
 
-async def classify_intent(message: str, requirements: dict | None = None) -> dict:
+async def classify_intent(message: str, requirements: dict | None = None, *, structured_call=None) -> dict:
     """LLM classification; deterministic fallback if API is unavailable."""
     from langchain_openai import ChatOpenAI
-    model = ChatOpenAI(model='gpt-4.1-mini', temperature=0).with_structured_output(
-        ConversationIntent, method='json_schema')
-    result = await model.ainvoke([
+    messages = [
         ('system', 'Classify the CURRENT customer shopping intent, not the overall session. '
          'GUIDANCE: asks to understand a mattress concept or requests educational advice. '
          'DISCOVER: wants to start shopping, needs help choosing, or provides a preference without asking for an explanation. '
@@ -81,7 +79,13 @@ async def classify_intent(message: str, requirements: dict | None = None) -> dic
          'DISCOVER: otherwise. Return one intent and a short reason. '
          'Do not infer stock, medical facts or products.'),
         ('human', message),
-    ])
+    ]
+    if structured_call:
+        result = await structured_call(ConversationIntent, messages)
+    else:
+        model = ChatOpenAI(model='gpt-4.1-mini', temperature=0).with_structured_output(
+            ConversationIntent, method='json_schema')
+        result = await model.ainvoke(messages)
     return result.model_dump()
 
 def fallback_intent(message: str) -> dict:
