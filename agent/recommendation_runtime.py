@@ -42,7 +42,17 @@ def evidence_view(index):
     return {k:{a:v for a,v in x.items() if a in ('source_type','product_skus','content','tool_ref')} for k,x in index.items()}
 
 def investigation_context(state,trace,feedback):
-    return {k:state[k] for k in ('request','requirements','tools','manufacturer_attribute_codes','mcp_tool_schemas','preference_obligations') if k in state} | {'phase':'INVESTIGATION','candidates':candidates(state['candidates']),'evidence_registry':evidence_view(state['evidence_registry']),'catalog_evidence':state['evidence'].get('T1',{}),'trace':[{'tool':t['tool'],'arguments':t['arguments'],'status':t['status']} for t in trace],'validation_feedback':feedback}
+    index = {}
+    for ref, record in state['evidence_registry'].items():
+        summary = {key: record[key] for key in ('source_type', 'product_skus') if key in record}
+        content = record.get('content', {})
+        if record.get('source_type') == 'MANUFACTURER':
+            summary['passage_excerpt'] = content.get('retrieval_text', '')[:320]
+        elif record.get('source_type') == 'STRUCTURED':
+            summary['attribute_status'] = {code: value['status']
+                                           for code, value in content.get('attributes', {}).items()}
+        index[ref] = summary
+    return {k:state[k] for k in ('request','requirements','tools','manufacturer_attribute_codes','mcp_tool_schemas','preference_obligations') if k in state} | {'phase':'INVESTIGATION','candidates':candidates(state['candidates']),'evidence_registry':index,'trace':[{'tool':t['tool'],'arguments':t['arguments'],'status':t['status']} for t in trace],'validation_feedback':feedback}
 
 class ApiBudget:
     def __init__(self,tpm=None,usage=None):

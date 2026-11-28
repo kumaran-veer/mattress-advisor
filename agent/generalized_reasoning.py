@@ -145,7 +145,8 @@ async def run(plan,state,rows,requirements,evidence,attempts,errors,initial,corr
                 k=d['requirement_id']
                 if k not in rid or k in seen_r: e.append('Invalid requirement '+k); continue
                 seen_r.add(k); l,r=(matrix[s,k] for s in pair)
-                if not set(d['evidence_refs'])<=set(l['evidence_refs']) or not set(d['comparison_evidence_refs'])<=set(r['evidence_refs']): e.append('Invalid comparison references '+str(pair)+k)
+                if not set(d['evidence_refs'])<=set(l['evidence_refs']) or not set(d['comparison_evidence_refs'])<=set(r['evidence_refs']):
+                    e.append(f"Invalid comparison references {pair} {k}: evidence_refs from {l['evidence_refs']}; comparison_evidence_refs from {r['evidence_refs']}")
                 if known_advantage(l,r) and d['relative_alignment']!='BETTER' or known_advantage(r,l) and d['relative_alignment']!='WORSE': e.append('Known positive evidence must receive preference '+str(pair)+k)
                 if d['relative_alignment']=='BETTER': advantages[pair[0]].append(k)
                 if d['relative_alignment']=='WORSE': advantages[pair[1]].append(k)
@@ -158,7 +159,7 @@ async def run(plan,state,rows,requirements,evidence,attempts,errors,initial,corr
             for s,o in (pair,pair[::-1]):
                 if any(known_advantage(matrix[s,k],matrix[o,k]) for k in rid) and not advantages[o] and winner!=s: e.append('Unopposed known-positive advantage '+s+' over '+o)
         return e+['Missing pair '+str(p) for p in sorted(set(pairs)-seen)]
-    c=await stage('COMPARISON','Compare every pair across EVERY requirement. BETTER/WORSE describes documented customer alignment, not proven performance. Known positive versus unknown is a documented advantage; cite the known side, unknown side may have no refs. Weigh customer priorities and price; do not invent weights. Independent tests not required for documented differences. Prefer lower price for equivalent alignment. Explain all material tradeoffs. Choose preferred_sku or TIE/UNCERTAIN.',obj({'comparisons':arr(comparison)}),check_c,{'validated_assessments':a['assessments'],'required_pairs':[{'sku':s,'comparison_sku':t,'incremental_cost':v} for (s,t),v in pairs.items()]}) if pairs else {'comparisons':[]}
+    c=await stage('COMPARISON','Compare every pair across EVERY requirement. BETTER/WORSE describes documented customer alignment, not proven performance. Known positive versus unknown is a documented advantage. For each pair and requirement, copy evidence_refs only from the validated assessment for sku and comparison_evidence_refs only from the validated assessment for comparison_sku. Use an empty array if that assessment has no refs. Weigh customer priorities and price; do not invent weights. Independent tests not required for documented differences. Prefer lower price for equivalent alignment. Explain all material tradeoffs. Choose preferred_sku or TIE/UNCERTAIN.',obj({'comparisons':arr(comparison)}),check_c,{'validated_assessments':a['assessments'],'required_pairs':[{'sku':s,'comparison_sku':t,'incremental_cost':v} for (s,t),v in pairs.items()]}) if pairs else {'comparisons':[]}
     if not c: return {},accepted,stages,omitted
     stages['COMPARISON']='PASS'; accepted['comparisons']=[{**x,'incremental_cost':pairs[x['sku'],x['comparison_sku']]} for x in c['comparisons']]
     def check_r(r):
@@ -170,7 +171,7 @@ async def run(plan,state,rows,requirements,evidence,attempts,errors,initial,corr
             if order.index(s)<order.index(t) and Decimal(x['incremental_cost'])>0 and w!=s: e.append('Unjustified premium '+s+' over '+t)
             if w in (s,t) and order.index(w)>order.index(t if w==s else s): e.append('Contradicts comparison '+s+' '+t)
         return e
-    r=await stage('RANKING','Rank only supplied eligible SKUs. Respect validated pairwise conclusions; do not invent preferences. Explain priority and value tradeoffs. No optional alternatives in this increment.',obj({'ranked_skus':arr(enum(*sorted(topids))),'ranking_rationale':obj({s:S for s in sorted(topids)})}),check_r,{'top_match_skus':sorted(topids),'validated_assessments':a['assessments'],'validated_comparisons':accepted['comparisons']}) if topids else {'ranked_skus':[],'ranking_rationale':{}}
+    r=await stage('RANKING','Rank only supplied eligible SKUs. Respect validated pairwise conclusions; do not invent preferences. Explain priority and value tradeoffs. Describe equivalent documented alignment only when supported; never call it equivalent measured performance. Qualify inferred benefits and attribute manufacturer claims in every rationale. No optional alternatives in this increment.',obj({'ranked_skus':arr(enum(*sorted(topids))),'ranking_rationale':obj({s:S for s in sorted(topids)})}),check_r,{'top_match_skus':sorted(topids),'validated_assessments':a['assessments'],'validated_comparisons':accepted['comparisons']}) if topids else {'ranked_skus':[],'ranking_rationale':{}}
     if not r: return {},accepted,stages,omitted
     stages['RANKING']='PASS'
     assessments={s:[] for s in ids}
