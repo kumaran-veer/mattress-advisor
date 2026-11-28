@@ -8,9 +8,20 @@ from agent.recommendation_agent import advise
 from agent.recommendation_runtime import (
     ApiBudget, EvaluationLimitReached, EvaluationUsage, investigation_context,
 )
-from agent.generalized_reasoning import evidence_contains_quote, interpret, obligations, run
+from agent.generalized_reasoning import comparison_order, evidence_contains_quote, interpret, obligations, run
 
 class Refinement(unittest.IsolatedAsyncioTestCase):
+    def test_ranking_order_keeps_validated_premium_and_rejects_cycle(self):
+        comparisons = [
+            {'sku':'A', 'comparison_sku':'B', 'preferred_sku':'A', 'incremental_cost':'200'},
+            {'sku':'A', 'comparison_sku':'C', 'preferred_sku':'A', 'incremental_cost':'400'},
+            {'sku':'B', 'comparison_sku':'C', 'preferred_sku':'UNCERTAIN', 'incremental_cost':'200'},
+        ]
+        self.assertEqual(comparison_order({'A','B','C'}, comparisons), ['A','C','B'])
+        comparisons[1]['preferred_sku'] = 'C'
+        comparisons[2]['preferred_sku'] = 'B'
+        self.assertIsNone(comparison_order({'A','B','C'}, comparisons))
+
     def test_catalog_evidence_keeps_field_and_value_in_same_record(self):
         x2 = {'additional_attributes': {
             'Sleep Position (Suits)': {'field':'Sleep Position (Suits)', 'value':'Side Sleeper'},
@@ -152,17 +163,18 @@ class Refinement(unittest.IsolatedAsyncioTestCase):
                 self.assertEqual(context['required_pairs'][0]['required_alignment'], {'R1':'WORSE'})
                 definition = context['output_schema']['properties']['comparisons']['properties']['P1']
                 direction = definition['properties']['preference_comparisons']['properties']['R1']
-                self.assertEqual(direction['properties']['relative_alignment']['enum'], ['WORSE'])
+                self.assertEqual(direction['properties']['alignment_outcome']['enum'], ['B'])
                 feedback = context['validation_feedback']
                 if feedback:
                     self.assertTrue(any('A has no known support' in error for error in feedback))
                 return {'comparisons':{'P1':{'preferred_sku':'B',
                         'overall_reason':'Only B has documented alignment', 'tradeoffs':[],
-                        'preference_comparisons':{'R1':{'relative_alignment':'WORSE' if feedback else 'BETTER',
+                        'preference_comparisons':{'R1':{'alignment_outcome':'B' if feedback else 'A',
                                                        'reason':'Only B has documented firmness'}}}}}
+            self.assertEqual(context['top_match_skus'], ['B','A'])
             ranking_attempts.append(context['validation_feedback'])
             rationale = 'Equivalent performance' if len(ranking_attempts) == 1 else 'Documented firmness at a lower price'
-            return {'ranked_skus':['B','A'], 'ranking_rationale':{'B':rationale,'A':'Firmness unknown'}}
+            return {'ranking_rationale':{'B':rationale,'A':'Firmness unknown'}}
 
         result, stages, status, _ = await run(plan, state, rows, requirements, {}, [], [], [], [], [], [])
         self.assertEqual(result['ranked_skus'], ['B','A'])
@@ -245,7 +257,7 @@ class Refinement(unittest.IsolatedAsyncioTestCase):
                 return {'comparisons':{'P1':{'preferred_sku':'B' if corrected else 'A',
                         'overall_reason':'No documented advantage for the premium' if corrected else 'A cools better',
                         'tradeoffs':[], 'preference_comparisons':{
-                            'R1':{'relative_alignment':'COMPARABLE' if corrected else 'BETTER',
+                            'R1':{'alignment_outcome':'COMPARABLE' if corrected else 'A',
                                   'reason':'Both manufacturers claim cooling benefits' if corrected else 'A cools better'}
                         }}}}
             if phase == 'COMPARISON_GROUNDING':

@@ -82,6 +82,29 @@ def pairs_for(rows):
     prices={r['candidate']['sku']:Decimal(str(r['candidate']['price'])) for r in rows}
     return {(a,b):str(prices[a]-prices[b]) for a,b in combinations(sorted(prices,key=lambda s:(-prices[s],s)),2)}
 
+def comparison_order(skus, comparisons):
+    """Resolve the accepted precedence constraints, or fail closed on a cycle."""
+    prerequisites = {sku: set() for sku in skus}
+    for pair in comparisons:
+        left, right = pair['sku'], pair['comparison_sku']
+        winner = pair['preferred_sku']
+        if winner in (left, right):
+            prerequisites[right if winner == left else left].add(winner)
+        elif Decimal(pair['incremental_cost']) > 0:
+            prerequisites[left].add(right)
+
+    order = []
+    while prerequisites:
+        ready = next((sku for sku in sorted(prerequisites) if not prerequisites[sku]), None)
+        if ready is None:
+            return None
+        order.append(ready)
+        del prerequisites[ready]
+        for dependencies in prerequisites.values():
+            dependencies.discard(ready)
+    return order
+
+
 def known_advantage(a,b): return a['knowledge_status']=='KNOWN' and a['alignment'] in POS and b['knowledge_status'] in ('UNKNOWN','NOT_INVESTIGATED','CONFLICTING')
 
 def evidence_contains_quote(content, quote):
@@ -321,9 +344,14 @@ async def run(plan,state,rows,requirements,evidence,attempts,errors,initial,corr
                 details = comparison['preference_comparisons']
                 if set(details) != set(rid):
                     return [f'Return every requirement ID for {key}.']
+                direction = {sku: 'BETTER', other_sku: 'WORSE',
+                             'COMPARABLE': 'COMPARABLE', 'UNCERTAIN': 'UNCERTAIN'}
                 normalized.append({**comparison, 'sku':sku, 'comparison_sku':other_sku,
-                                   'preference_comparisons':[{**record,'requirement_id':req_id}
-                                                              for req_id,record in details.items()]})
+                                   'preference_comparisons':[
+                                       {'requirement_id':req_id, 'reason':record['reason'],
+                                        'relative_alignment':direction[record['alignment_outcome']]}
+                                       for req_id,record in details.items()
+                                   ]})
             c['comparisons'] = normalized
         seen=set(); e=[]
         for x in c['comparisons']:
@@ -382,16 +410,27 @@ async def run(plan,state,rows,requirements,evidence,attempts,errors,initial,corr
                 allowed = pair['allowed_alignment'].get(requirement_id)
                 if allowed is None:
                     allowed = [pair['required_alignment'][requirement_id]]
-                details[requirement_id] = obj({'relative_alignment':enum(*allowed), 'reason':S})
+                labels = {'BETTER':sku, 'WORSE':other_sku,
+                          'COMPARABLE':'COMPARABLE', 'UNCERTAIN':'UNCERTAIN'}
+                details[requirement_id] = obj({
+                    'alignment_outcome':enum(*(labels[value] for value in allowed)), 'reason':S,
+                })
             schemas[pair['key']] = obj({'preference_comparisons':obj(details),
                                 'preferred_sku':enum(sku,other_sku,'TIE','UNCERTAIN'),
                                 'overall_reason':S, 'tradeoffs':arr(S)})
         comparison_schema = obj(schemas)
-    c=await stage('COMPARISON','Compare every pair across EVERY requirement. Follow the output schema; if comparisons is an object, use each pair key from required_pairs and its requirement IDs. Report relative alignment from the perspective of sku: BETTER favors sku and WORSE favors comparison_sku. Follow required_alignment for known-positive versus unknown evidence. For other requirements, use only the choices in allowed_alignment. When an assessment is contrary and the other is unknown, use UNCERTAIN rather than giving the unknown side a positive advantage. You may prefer a lower price overall while noting unresolved alignment. Base each reason on the matching validated assessments; the application attaches their evidence references. Weigh customer priorities and price; do not invent weights. When the customer asks for a documented feature without specifying an amount, do not assume that more is better. A confidence label alone does not establish a premium benefit: explain the specific source quality, applicability, or documented difference. Structured and semantic presentations of manufacturer claims have the same evidence standard. Never convert stronger documentation into a claim of greater measured performance. Prefer lower price for equivalent alignment. Explain all material tradeoffs. Choose preferred_sku or TIE/UNCERTAIN.',obj({'comparisons':comparison_schema}),check_c,{'validated_assessments':a['assessments'],'required_pairs':required_pairs}) if pairs else {'comparisons':[]}
+    c=await stage('COMPARISON','Compare every pair across EVERY requirement. Follow the output schema; if comparisons is an object, use each pair key from required_pairs and its requirement IDs. For keyed comparisons, set alignment_outcome to the exact SKU with better documented alignment, COMPARABLE, or UNCERTAIN. For array comparisons, BETTER favors sku and WORSE favors comparison_sku. The reason must name the same winner and must agree with both validated assessments. Follow required_alignment for known-positive versus unknown evidence. For other requirements, use only the choices in allowed_alignment. When an assessment is contrary and the other is unknown, use UNCERTAIN rather than giving the unknown side a positive advantage. You may prefer a lower price overall while noting unresolved alignment. Base each reason on the matching validated assessments; the application attaches their evidence references. Weigh customer priorities and price; do not invent weights. When the customer asks for a documented feature without specifying an amount, do not assume that more is better. A confidence label alone does not establish a premium benefit: explain the specific source quality, applicability, or documented difference. Structured and semantic presentations of manufacturer claims have the same evidence standard. Never convert stronger documentation into a claim of greater measured performance. Prefer lower price for equivalent alignment. Explain all material tradeoffs. Choose preferred_sku or TIE/UNCERTAIN.',obj({'comparisons':comparison_schema}),check_c,{'validated_assessments':a['assessments'],'required_pairs':required_pairs}) if pairs else {'comparisons':[]}
     if not c: return {},accepted,stages,omitted
     stages['COMPARISON']='PASS'; accepted['comparisons']=[{**x,'incremental_cost':pairs[x['sku'],x['comparison_sku']]} for x in c['comparisons']]
+    order = comparison_order(topids, accepted['comparisons'])
+    if order is None:
+        validation.append({'phase':'RANKING','errors':['Accepted comparisons contain a precedence cycle.']})
+        stages['RANKING']='FAILED'
+        return {},accepted,stages,omitted
+
     def check_r(r):
-        order=r['ranked_skus']; e=[]
+        r['ranked_skus'] = order
+        e=[]
         if len(order)!=len(topids) or set(order)!=topids: return ['Rank exactly '+str(sorted(topids))]
         if set(r['ranking_rationale'])!=topids or any(not v.strip() for v in r['ranking_rationale'].values()): e.append('Missing rationale')
         for sku, rationale in r['ranking_rationale'].items():
@@ -402,7 +441,7 @@ async def run(plan,state,rows,requirements,evidence,attempts,errors,initial,corr
             if order.index(s)<order.index(t) and Decimal(x['incremental_cost'])>0 and w!=s: e.append('Unjustified premium '+s+' over '+t)
             if w in (s,t) and order.index(w)>order.index(t if w==s else s): e.append('Contradicts comparison '+s+' '+t)
         return e
-    r=await stage('RANKING','Rank only supplied eligible SKUs. Respect validated pairwise conclusions; do not invent preferences. Explain priority and value tradeoffs. Describe equivalent documented alignment only when supported; never call it equivalent measured performance. Qualify inferred benefits and attribute manufacturer claims in every rationale. Preserve every material qualifier from the validated assessments and comparisons. Report unknown product features as unverified. Do not infer that an unverified feature is absent or assign the weight of a blend to its natural materials. State the documented customer-specific benefit and price difference for any premium. No optional alternatives in this increment.',obj({'ranked_skus':arr(enum(*sorted(topids))),'ranking_rationale':obj({s:S for s in sorted(topids)})}),check_r,{'top_match_skus':sorted(topids),'validated_assessments':a['assessments'],'validated_comparisons':accepted['comparisons']}) if topids else {'ranked_skus':[],'ranking_rationale':{}}
+    r=await stage('RANKING','Write a rationale for each eligible SKU in the supplied validated order. Do not invent preferences. When evidence explicitly lists other supported sleep positions, describe the documented positions and whether the requested position is documented; avoid declaring the product unsuitable. Explain priority and value tradeoffs. Describe equivalent documented alignment only when supported; never call it equivalent measured performance. Qualify inferred benefits and attribute manufacturer claims in every rationale. Preserve every material qualifier from the validated assessments and comparisons. Report unknown product features as unverified. Do not infer that an unverified feature is absent or assign the weight of a blend to its natural materials. State the documented customer-specific benefit and price difference for any premium. No optional alternatives in this increment.',obj({'ranking_rationale':obj({s:S for s in order})}),check_r,{'top_match_skus':order,'validated_assessments':a['assessments'],'validated_comparisons':accepted['comparisons']}) if topids else {'ranked_skus':[],'ranking_rationale':{}}
     if not r: return {},accepted,stages,omitted
     stages['RANKING']='PASS'
     assessments={s:[] for s in ids}
