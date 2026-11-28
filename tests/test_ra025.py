@@ -127,13 +127,16 @@ class Refinement(unittest.IsolatedAsyncioTestCase):
                 ]}
             if phase == 'COMPARISON':
                 self.assertEqual(context['required_pairs'][0]['required_alignment'], {'R1':'WORSE'})
+                definition = context['output_schema']['properties']['comparisons']['properties']['P1']
+                direction = definition['properties']['preference_comparisons']['properties']['R1']
+                self.assertEqual(direction['properties']['relative_alignment']['enum'], ['WORSE'])
                 feedback = context['validation_feedback']
                 if feedback:
                     self.assertTrue(any('A has no known support' in error for error in feedback))
-                return {'comparisons':[{'sku':'A', 'comparison_sku':'B', 'preferred_sku':'B',
+                return {'comparisons':{'P1':{'preferred_sku':'B',
                         'overall_reason':'Only B has documented alignment', 'tradeoffs':[],
-                        'preference_comparisons':[{'requirement_id':'R1', 'relative_alignment':'WORSE' if feedback else 'BETTER',
-                                                   'reason':'Only B has documented firmness'}]}]}
+                        'preference_comparisons':{'R1':{'relative_alignment':'WORSE' if feedback else 'BETTER',
+                                                       'reason':'Only B has documented firmness'}}}}}
             ranking_attempts.append(context['validation_feedback'])
             rationale = 'Equivalent performance' if len(ranking_attempts) == 1 else 'Documented firmness at a lower price'
             return {'ranked_skus':['B','A'], 'ranking_rationale':{'B':rationale,'A':'Firmness unknown'}}
@@ -167,7 +170,8 @@ class Refinement(unittest.IsolatedAsyncioTestCase):
             if phase == 'ASSESSMENT_GROUNDING':
                 self.assertEqual(set(context['evidence_registry']), {'ref'})
                 if 'Measured' in context['proposed_output']['assessments'][0]['reason']:
-                    return {'issues':[{'sku':'V', 'issue':'Mesh cover is documented; measurements are unavailable'}]}
+                    return {'issues':[{'sku':'V', 'category':'SOURCE_SCOPE', 'claim':'Measured cooling all night',
+                                       'issue':'Mesh cover is documented; measurements are unavailable'}]}
                 return {'issues':[]}
             if phase == 'RANKING':
                 return {'ranked_skus':['V'], 'ranking_rationale':{'V':'Documented mesh cover may aid airflow'}}
