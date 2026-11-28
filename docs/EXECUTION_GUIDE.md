@@ -33,6 +33,12 @@ Use the captured recommendation runs if network, spending, or delivery-date cons
 
 Rehearse the regression command above, then review the suite summaries and selected traces. Use the latest semantic findings in the development log to choose which claims to show.
 
+For a short, reproducible recommendation demonstration, these captured cases cover three distinct decisions:
+
+1. **S02, firm preference and value.** In `runs/ra025_live_20261128_cycle5/S02.json`, Hush Graph Iced 1 and Kingsdown Silent Partner X1 are both documented as firm. The test-store prices were US$999 and US$2,599. The ranking favors the documented fit at the lower price.
+2. **S06, mandatory compatibility and optional firmness.** In `runs/ra025_live_20261128_cycle5/S06.json`, Hush Graph Iced 2 has documented adjustable-base compatibility and medium firmness. Hush Graph Iced 1 is compatible but documented as firm, so the two attributes are evaluated separately.
+3. **S05, safe abstention.** In `runs/ra025_live_20261128_cycle5/S05.json`, no primary candidate could be verified to meet the memory-foam exclusion. Show the unresolved evidence and the empty recommendations. Describe the decision as withheld pending stronger evidence.
+
 This read-only example displays the captured S06 eligibility and ranking evidence without calling providers:
 
 ```bash
@@ -40,7 +46,7 @@ This read-only example displays the captured S06 eligibility and ranking evidenc
 import json
 from pathlib import Path
 
-trace = json.loads(Path("runs/ra025_live_20261128_cycle2/S06.json").read_text())
+trace = json.loads(Path("runs/ra025_live_20261128_cycle5/S06.json").read_text())
 print("Captured replay, simulated fulfillment")
 print(trace["status"], trace["stage_status"])
 for match in trace["top_matches"]:
