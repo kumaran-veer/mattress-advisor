@@ -91,6 +91,14 @@ async def run(plan,state,rows,requirements,evidence,attempts,errors,initial,corr
         assessments = response['assessments'] if name == 'ASSESSMENT' else extra['validated_assessments']
         refs = {ref for item in assessments for ref in item['evidence_refs']}
         scoped_evidence = evidence_view({ref:idx[ref] for ref in sorted(refs)})
+        premium_pairs = [
+            {'higher_sku': pair['sku'], 'lower_sku': pair['comparison_sku'],
+             'extra_cost': str(pairs[pair['sku'], pair['comparison_sku']]),
+             'advantages': [item for item in pair['preference_comparisons']
+                            if item['relative_alignment'] == 'BETTER']}
+            for pair in response.get('comparisons', [])
+            if pair['preferred_sku'] == pair['sku'] and Decimal(pairs[pair['sku'], pair['comparison_sku']]) > 0
+        ] if name == 'COMPARISON' else []
         issue = obj({'sku':enum(*ids),
                      'category':enum('INCORRECT_FACT','SOURCE_SCOPE','UNSUPPORTED_PREMIUM','MANDATORY','PRIORITY'),
                      'claim':S, 'issue':S})
@@ -106,13 +114,21 @@ async def run(plan,state,rows,requirements,evidence,attempts,errors,initial,corr
             'claim the product lacks it. Do not invent implications for generic material names. '
             'Only flag priority when the output misstates a priority the customer actually gave. '
             'Do not speculate about possible premium benefits, demand a proof of equal performance, '
-            'or relitigate fit and price as a reviewer preference. Flag an unsupported premium '
-            'only when a more expensive choice is justified with a concrete unsupported benefit. '
-            'Do not flag stylistic differences. For each issue, quote the exact words from '
-            'proposed_output that make the material claim, then state the evidence limitation and correction. '
+            'or relitigate fit and price as a reviewer preference. “No documented advantage” does '
+            'not assert inferiority. Do not require an individual rationale to restate every caveat '
+            'that applies to the product. For each premium_pairs entry, check that at least one '
+            'stated advantage follows from the two sides’ evidence for that requirement. A stronger '
+            'alignment or confidence label, or two different mechanisms with similar attributed '
+            'benefit claims, cannot by itself show stronger fit. Documented positive alignment '
+            'versus an unverified feature is a valid advantage when described as a difference in '
+            'evidence. Compare only the two named models. For ranking, check newly introduced '
+            'claims and consistency with validated_comparisons; the comparison stage already audits '
+            'premium decisions. Do not flag stylistic differences. For each issue, quote the exact '
+            'words from proposed_output that make the material claim, then state the evidence limitation and correction. '
             'Return an empty issues array if all material claims are grounded.',
             {'phase':f'{name}_GROUNDING', 'requirements':requirements, 'candidates':candidates(rows),
-             'proposed_output':response, 'evidence_registry':scoped_evidence, **extra,
+             'proposed_output':response, 'evidence_registry':scoped_evidence,
+             'premium_pairs':premium_pairs, **extra,
              'output_schema':obj({'issues':arr(issue)})},
         )
         planner.append({'phase':f'{name}_GROUNDING','response':review})

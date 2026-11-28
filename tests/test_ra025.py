@@ -187,6 +187,56 @@ class Refinement(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(phases, ['ASSESSMENT','ASSESSMENT_GROUNDING','ASSESSMENT','ASSESSMENT_GROUNDING',
                                   'RANKING','RANKING_GROUNDING'])
 
+    async def test_premium_review_checks_both_sources_and_allows_lower_price_correction(self):
+        rows = [{'category':'TOP_MATCH', 'product_sku':sku, 'candidate':{'sku':sku, 'price':price}}
+                for sku, price in [('A', 2599), ('B', 999)]]
+        requirements = [{'id':'R1', 'description':'Cooling', 'requirement_type':'PREFERENCE'}]
+        state = {'evidence_registry':{
+            'a':{'product_skus':['A'], 'source_type':'STRUCTURED', 'content':'Graphite strips designed to remove heat'},
+            'b':{'product_skus':['B'], 'source_type':'MANUFACTURER', 'content':'Graphite layer designed to pull heat away'},
+        }, 'preference_obligations':{}}
+        premiums = []
+
+        async def plan(_, context):
+            phase = context['phase']
+            if phase == 'ASSESSMENT':
+                return {'assessments':[
+                    {'sku':sku, 'requirement_id':'R1', 'knowledge_status':'KNOWN', 'alignment':alignment,
+                     'confidence':'MODERATE', 'evidence_refs':[sku.lower()], 'reason':'Documented cooling feature',
+                     'limitations':['Manufacturer claim']}
+                    for sku, alignment in [('A','STRONG'), ('B','MODERATE')]
+                ]}
+            if phase == 'COMPARISON':
+                corrected = bool(context['validation_feedback'])
+                return {'comparisons':{'P1':{'preferred_sku':'B' if corrected else 'A',
+                        'overall_reason':'No documented advantage for the premium' if corrected else 'A cools better',
+                        'tradeoffs':[], 'preference_comparisons':{
+                            'R1':{'relative_alignment':'COMPARABLE' if corrected else 'BETTER',
+                                  'reason':'Both manufacturers claim cooling benefits' if corrected else 'A cools better'}
+                        }}}}
+            if phase == 'COMPARISON_GROUNDING':
+                premiums.append(context['premium_pairs'])
+                if context['premium_pairs']:
+                    return {'issues':[{'sku':'A','category':'UNSUPPORTED_PREMIUM','claim':'A cools better',
+                                       'issue':'Both sources claim a similar benefit without comparative evidence'}]}
+            if phase.endswith('_GROUNDING'):
+                return {'issues':[]}
+            self.assertEqual(phase, 'RANKING')
+            return {'ranked_skus':['B','A'], 'ranking_rationale':{'B':'Lower price','A':'No documented advantage'}}
+
+        result, accepted, status, _ = await run(
+            plan, state, rows, requirements, {}, [], [], [], [], [], [], verify_grounding=True,
+        )
+        self.assertEqual(result['ranked_skus'], ['B','A'])
+        self.assertEqual(status['COMPARISON'], 'PASS')
+        self.assertEqual(accepted['comparisons'][0]['preferred_sku'], 'B')
+        self.assertEqual(len(premiums), 2)
+        first, second = premiums
+        self.assertEqual(second, [])
+        self.assertEqual(first[0]['extra_cost'], '1600')
+        self.assertEqual(first[0]['advantages'][0]['evidence_refs'], ['a'])
+        self.assertEqual(first[0]['advantages'][0]['comparison_evidence_refs'], ['b'])
+
     async def test_unknown_mandatory_evidence_does_not_complete_empty_ranking(self):
         cases = json.loads(Path('docs/baseline_requests.json').read_text())
         for case in (cases[4], cases[5]):
