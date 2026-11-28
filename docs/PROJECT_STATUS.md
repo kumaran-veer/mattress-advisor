@@ -74,3 +74,9 @@ The local conversation release preview on port 8769 reflects newly supplied pref
 ### Cycle fourteen
 
 **RA-02.5 did not pass.** The original ten investigations completed, but the trial assessment-review prompt introduced false objections across multiple cases. Only S01 passed assessment, comparison and ranking. S03 continued to blur general comfort with shoulder-pressure evidence, and the reviewer also objected to qualified uncertainty. S05 repeatedly failed to incorporate a manufacturer passage that explicitly names memory foam for the exact SKU. Both cases withheld recommendations. The workspace restores the prior assessment reviewer while retaining the tested PDF quote handling and more specific assessment instructions. That corrected checkpoint has passed offline tests and still requires live evaluation. RA-03 and RA-04 remain gated.
+
+### Cycle fifteen and shared Composer
+
+**RA-02.5 did not pass.** Ten investigations finished, eight assessments passed, seven of nine applicable comparisons passed, and seven rankings were structurally complete. S03 returned rankings but the comparison reviewer accepted a side-sleep listing as evidence for a shoulder-pressure premium. In S05 the corrected draft cited the proper X1 memory-foam excerpt, but later review contradicted the verified citation and the case withheld recommendations. S04 and S10 had additional validation failures. RA-03 and RA-04 remain gated.
+
+The shared Conversational Composer now acknowledges newly captured preferences and corrections before continuing the conversation or explaining a withheld recommendation. The live preview runs on port 8770. Earlier sessions remain available.
