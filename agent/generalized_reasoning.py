@@ -1,11 +1,12 @@
 """RA-02.4.10: governed intent and staged multi-requirement reasoning."""
 import re
+from copy import deepcopy
 from decimal import Decimal
 from itertools import combinations
 from agent.evidence_registry import registry, reference_ok
 from agent.recommendation_policies import EVIDENCE_POLICY
 from agent.recommendation_runtime import candidates, evidence_view
-from agent.verified_findings import documented_memory_foam, excerpt_covers_focus
+from agent.verified_findings import catalog_temperature_distinction, documented_memory_foam, excerpt_covers_focus
 
 S={'type':'string'}
 def enum(*v): return {'type':'string','enum':list(v)}
@@ -148,6 +149,27 @@ def evidence_contains_quote(content, quote):
 async def run(plan,state,rows,requirements,evidence,attempts,errors,initial,corrections,validation,planner,*,verify_grounding=False):
     accepted={}; stages={}; omitted=[]; idx=state['evidence_registry']; ids={r['candidate']['sku']:r for r in rows}; rid={r['id']:r for r in requirements}
 
+    def decline_unverified_premium(response, pair_key, matrix):
+        higher, lower = pair_key
+        if any(known_advantage(matrix[higher, k], matrix[lower, k]) for k in rid):
+            return None
+        comparisons = deepcopy(response['comparisons'])
+        target = next(item for item in comparisons if (item['sku'], item['comparison_sku']) == pair_key)
+        for detail in target['preference_comparisons']:
+            k = detail['requirement_id']
+            lower_advantage = known_advantage(matrix[lower, k], matrix[higher, k])
+            detail.update(relative_alignment='WORSE' if lower_advantage else 'UNCERTAIN',
+                          reason=('The lower-priced option has documented alignment.'
+                                  if lower_advantage else 'The evidence does not verify an advantage.'))
+        target.update(preferred_sku=lower, overall_reason=(
+            f'{lower} costs ${pairs[pair_key]} less. '
+            'The evidence did not verify an advantage that supports the higher price.'
+        ), tradeoffs=[])
+        result = {'comparisons':comparisons}
+        if check_c(result):
+            return None
+        return result['comparisons']
+
     async def grounding_errors(name, response, extra):
         assessments = response['assessments'] if name == 'ASSESSMENT' else extra['validated_assessments']
         if name == 'ASSESSMENT':
@@ -281,6 +303,15 @@ async def run(plan,state,rows,requirements,evidence,attempts,errors,initial,corr
             higher, lower = pair['higher_sku'], pair['lower_sku']
             verdict = verdicts.get(key) if isinstance(verdicts, dict) else None
             if not verdict or verdict['verdict'] != 'SUPPORTED' or not verdict['evidence_difference'].strip():
+                pair_key = (higher, lower)
+                if verdict and verdict['verdict'] in {'UNSUPPORTED', 'UNCERTAIN'}:
+                    replacement = decline_unverified_premium(response, pair_key, by_assessment)
+                    if replacement is not None:
+                        response['comparisons'] = replacement
+                        planner.append({'phase':'COMPARISON_PREMIUM_WITHHELD',
+                                        'higher_sku':higher,'lower_sku':lower,
+                                        'review_verdict':verdict['verdict']})
+                        continue
                 detail = verdict['evidence_difference'] if verdict else 'Missing evidence verdict'
                 errors.append(f'Premium for {higher} over {lower} has no verified evidence difference: {detail}')
                 continue
@@ -389,6 +420,16 @@ async def run(plan,state,rows,requirements,evidence,attempts,errors,initial,corr
         for sku, refs in refs_by_sku.items()
     } if verify_grounding and material_exclusions else {}
 
+    cooling_requirements = {
+        k for k, item in rid.items()
+        if item['requirement_type'] == 'PREFERENCE'
+        and item.get('attribute_codes') == ['cooling_construction_features']
+    }
+    cooling_facts = {
+        sku: catalog_temperature_distinction({ref:idx[ref] for ref in refs})
+        for sku, refs in refs_by_sku.items()
+    } if verify_grounding and cooling_requirements else {}
+
     def normalize_assessment(x):
         k=x['requirement_id']; s=x['sku']
         if s not in ids:
@@ -409,6 +450,14 @@ async def run(plan,state,rows,requirements,evidence,attempts,errors,initial,corr
             elif x['knowledge_status'] in ('UNKNOWN', 'NOT_INVESTIGATED'):
                 x.update(reason='The product-specific evidence does not resolve the material exclusion.',
                          verified_finding='EXCLUSION_UNRESOLVED')
+        if verify_grounding and k in cooling_requirements and cooling_facts.get(s):
+            ref = cooling_facts[s]
+            x.update(knowledge_status='CONFLICTING', alignment='UNKNOWN', confidence='INSUFFICIENT',
+                     reason=('The catalog lists Cooling: No and Temperature Regulating: Yes. These '
+                             'are distinct labels and do not establish cooling performance.'),
+                     evidence_refs=[ref],
+                     limitations=['Temperature regulation and cooling are not interchangeable catalog labels.'],
+                     verified_finding='CATALOG_TEMPERATURE_DISTINCTION')
         if verify_grounding and k in scoped_outcomes:
             quote = x.get('outcome_quote', '')
             if not excerpt_covers_focus(quote, scoped_outcomes[k]) or not any(

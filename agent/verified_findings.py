@@ -29,3 +29,17 @@ def excerpt_covers_focus(excerpt, focus):
     """Require the named outcome's scope in its literal evidence, allowing a regular plural."""
     term = focus.strip().casefold()
     return bool(term and re.search(r"(?<!\w)" + re.escape(term) + r"s?(?!\w)", excerpt.casefold()))
+
+
+def catalog_temperature_distinction(records):
+    """Return the reference for a catalog that classifies cooling and temperature separately."""
+    for ref, record in records.items():
+        if record.get("source_type") != "CATALOG":
+            continue
+        content = record.get("content", {})
+        fields = content.get("additional_attributes", {})
+        flag = content.get("canonical", {}).get("cooling") or {}
+        regulating = fields.get("Temperature Regulating") or {}
+        if flag.get("value") == "No" and regulating.get("value") == "Yes":
+            return ref
+    return None

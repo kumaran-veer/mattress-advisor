@@ -61,6 +61,37 @@ class Refinement(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(result['ranked_skus'],[])
         self.assertEqual(stages['ASSESSMENT'],'PASS')
 
+    async def test_catalog_temperature_labels_do_not_prove_cooling_or_absence(self):
+        rows = [{'category':'TOP_MATCH','product_sku':'P','candidate':{'sku':'V','price':100}}]
+        requirements = [{'id':'R1','description':'Less heat at night','requirement_type':'PREFERENCE',
+                         'attribute_codes':['cooling_construction_features']}]
+        state = {'evidence_registry':{'catalog':{
+            'source_type':'CATALOG','product_skus':['P'],'content':{
+                'canonical':{'cooling':{'value':'No','field':'Cooling'}},
+                'additional_attributes':{'Temperature Regulating':{'value':'Yes','field':'Temperature Regulating'}},
+            },
+        }},'preference_obligations':{}}
+
+        async def plan(_, context):
+            phase = context['phase']
+            if phase == 'ASSESSMENT':
+                return {'assessments':[{'sku':'V','requirement_id':'R1','knowledge_status':'KNOWN',
+                        'alignment':'CONTRARY','confidence':'HIGH','reason':'No cooling features',
+                        'evidence_refs':['catalog'],'limitations':[]}]}
+            if phase == 'RANKING':
+                return {'ranking_rationale':{'V':'The catalog lists temperature regulation. Cooling performance is unverified.'}}
+            self.assertEqual(phase,'RANKING_GROUNDING')
+            return {'issues':[]}
+
+        _, accepted, stages, _ = await run(
+            plan,state,rows,requirements,{},[],[],[],[],[],[],verify_grounding=True,
+        )
+        assessment = accepted['assessments'][0]
+        self.assertEqual(assessment['verified_finding'],'CATALOG_TEMPERATURE_DISTINCTION')
+        self.assertEqual(assessment['alignment'],'UNKNOWN')
+        self.assertIn('Temperature Regulating: Yes',assessment['reason'])
+        self.assertEqual(stages['RANKING'],'PASS')
+
     def test_pdf_quote_accepts_added_sentence_period_without_allowing_paraphrase(self):
         source = {"retrieval_text": "Our premier layer of advanced memory foam provides\nadditional pressure relief\n"}
         self.assertTrue(evidence_contains_quote(
@@ -314,6 +345,7 @@ class Refinement(unittest.IsolatedAsyncioTestCase):
         premiums = []
         measured = False
         blend = False
+        reject = False
 
         async def plan(_, context):
             phase = context['phase']
@@ -339,7 +371,7 @@ class Refinement(unittest.IsolatedAsyncioTestCase):
                         context['output_schema']['properties']['premium_verdicts']['required'], ['P1']
                     )
                     return {'issues': [], 'premium_verdicts': {'P1': {
-                        'verdict':'SUPPORTED',
+                        'verdict':'UNSUPPORTED' if reject else 'SUPPORTED',
                         'requirement_id':'R1', 'basis':'COMPARATIVE_EVIDENCE',
                         'higher_quote':'22oz SILK & HOLLO FIBRE' if blend else 'Measured 5 degree improvement',
                         'lower_quote':('10oz SILK & HOLLO FIBRE' if blend else
@@ -387,6 +419,17 @@ class Refinement(unittest.IsolatedAsyncioTestCase):
         )
         self.assertEqual(result['ranked_skus'], ['B','A'])
         self.assertIn('two weights for the same blend', validation[0]['errors'][0])
+
+        blend = False
+        reject = True
+        premiums.clear()
+        result, accepted, status, _ = await run(
+            plan,state,rows,requirements,{},[],[],[],[],[],[],verify_grounding=True,
+        )
+        self.assertEqual(result['ranked_skus'], ['B','A'])
+        self.assertEqual(status['COMPARISON'], 'PASS')
+        self.assertEqual(len(premiums), 1)
+        self.assertEqual(accepted['comparisons'][0]['preference_comparisons'][0]['relative_alignment'], 'UNCERTAIN')
 
     async def test_mandatory_findings_reject_quote_from_different_product(self):
         rows = [{'category':'TOP_MATCH', 'product_sku':'X2', 'candidate':{'sku':'V', 'price':100}}]
