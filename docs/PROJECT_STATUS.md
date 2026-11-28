@@ -66,3 +66,7 @@ The local conversation release preview on port 8769 reflects newly supplied pref
 ### Cycle twelve
 
 **RA-02.5 did not pass.** The original ten cases completed investigation and assessment in 10/10. Seven of nine applicable comparisons passed, and seven cases returned complete rankings. S10 passed after revising its ranking explanation to attribute temperature regulation to the manufacturer. S09 withheld results after an equivalent-feature comparison repeatedly called the higher-priced Hush SKU the cheaper choice, before reaching premium evidence review. The targeted regression independently rejects the prior unsupported natural-material premium. S03 still lacked verified evidence for proposed shoulder-pressure premiums. RA-03 and RA-04 remain gated.
+
+### Cycle thirteen
+
+**RA-02.5 did not pass.** All ten investigations completed, eight assessments passed, eight of nine applicable comparisons passed, and eight cases returned structurally complete rankings. S09 correctly selected the US$999 SKU over the US$1,399 SKU when there was no documented advantage, and did not award the US$200 blend-weight premium. Some S09 rationales still loosely characterize the blend as natural. S03 and S05 withheld recommendations after assessment validation failed. S10 passed its ranking evidence review again. RA-03 and RA-04 remain gated.
