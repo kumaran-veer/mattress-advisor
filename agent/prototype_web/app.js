@@ -48,6 +48,20 @@ function showProducts(products) {
     price.textContent = new Intl.NumberFormat(language.value, {style:"currency", currency:"USD"})
       .format(Number(product.price));
     card.append(heading, price);
+    if (product.matched_attributes?.length) {
+      const matches = document.createElement("section");
+      matches.className = "product-matches";
+      const title = document.createElement("h4");
+      title.textContent = language.value === "fr" ? "Critères satisfaits" : "Matches your preferences";
+      const list = document.createElement("ul");
+      for (const attribute of product.matched_attributes) {
+        const item = document.createElement("li");
+        item.textContent = attribute;
+        list.append(item);
+      }
+      matches.append(title, list);
+      card.append(matches);
+    }
     const evidence = document.createElement("details");
     const label = document.createElement("summary");
     label.textContent = language.value === "fr" ? "Pourquoi cette option ?" : "Why this option?";
@@ -179,6 +193,6 @@ reset();
 fetch("/mode").then(response => response.json()).then(mode => {
   if (!mode.live) return;
   live = true;
-  document.querySelector("#mode").textContent = "Local prototype · Live test-store chat";
+  document.querySelector("#mode").textContent = "Local prototype · Live advisor";
   if (!session && !busy) reset();
 }).catch(() => {});

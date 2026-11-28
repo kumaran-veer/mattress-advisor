@@ -73,6 +73,11 @@ class PrototypeTests(unittest.IsolatedAsyncioTestCase):
         result = await app.turn(app.new_session("en"), "Options please", "firm")
         self.assertEqual(result["products"][0]["price"], "999")
         self.assertEqual(result["diagnostics"]["decision"], "RECOMMEND")
+        base = await app.turn(app.new_session("en"), "Options please", "base")
+        options = {item["sku"]: item for item in base["products"]}
+        self.assertIn("Medium firmness", options["3-2"]["matched_attributes"])
+        self.assertNotIn("Medium firmness", options["3-1"]["matched_attributes"])
+        self.assertTrue(options["3-2"]["reasons"])
         result = await app.turn(app.new_session("fr"), "Sans mousse mémoire", "exclusion")
         self.assertIn("Je n’ai pas pu confirmer", result["reply"])
         self.assertEqual(result["diagnostics"]["status"], "PARTIAL")

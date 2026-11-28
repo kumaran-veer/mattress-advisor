@@ -44,3 +44,9 @@ Cycle seven finished all ten investigations and assessments. Five cases returned
 ### Product evidence and premium retest
 
 Cycle eight ran the original ten cases with a US$3.80 reservation cap. S01 no longer elevated the unsupported US$1,600 premium. The mandatory evidence guard rejected the misattributed excerpt in S05, and S06 retained valid, quoted compatibility evidence. The quality gate **did not pass**. Investigations completed 10/10, assessments passed 8/10, comparisons passed 6/8 of cases that reached comparison, and structurally complete rankings reached 5/10. The documented thresholds are 9/10 investigations and assessments, 90% applicable comparison validation, and 8/10 structurally complete. Cumulative estimated reservations were US$18.038 after the retest. A separate US$1 process cap is available for the user's local free-form chat.
+
+### Reviewer retest and Advisor conversation
+
+Cycle nine completed all ten investigations and assessments and recorded 36 premium verdicts without a missing-verdict error. The quality gate **did not pass**: six of nine applicable comparisons passed, and four of ten cases returned structurally complete rankings. S05 withheld options. Contradictory or unsupported review objections and unsubstantiated premium proposals still caused safe failures. The US$20 additional authorization raises the cumulative cap to US$40. Reservations through the suite and educational smoke test total approximately US$19.98.
+
+The free-form Advisor conversation is running on loopback port 8767 with a US$1 process cap. The exact side-sleeper question retrieved educational passages and returned a source-linked answer. The browser verified the updated masthead and cards that show documented matching attributes with expandable reasoning.

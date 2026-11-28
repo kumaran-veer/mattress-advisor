@@ -5,9 +5,14 @@
 <title>Mattress Advisor</title>
 <link rel="stylesheet" href="/style.css">
 <script src="/app.js" defer></script>
-<header><span>Mattress Advisor</span><div><label for="language">Reply language</label> <select id="language"><option value="en">English</option><option value="fr">Français</option></select> <button id="reset">New chat</button></div></header>
+<header>
+  <div class="masthead">
+    <h1>Mattress Advisor</h1>
+    <div class="controls"><label for="language">Reply language</label> <select id="language"><option value="en">English</option><option value="fr">Français</option></select> <button id="reset">New conversation</button></div>
+  </div>
+</header>
 <main>
-  <h1>Find your mattress fit.</h1>
+  <h2 class="conversation-title">Advisor conversation</h2>
   <p id="mode">Local prototype · Captured test-store scenarios</p>
   <nav aria-label="Captured scenarios">
     <button data-case="firm">Firmness and value</button>
@@ -18,7 +23,7 @@
   <output id="cart-status" aria-live="polite"></output>
   <aside id="support" hidden>
     <h2>Talk to someone</h2>
-    <a href="#support-demo" id="support-link">Open customer service chat (demo)</a>
+    <a href="#support-demo" id="support-link">Open customer service conversation (demo)</a>
     <p>Simulated store contacts for ZIP 77479</p>
     <ul>
       <li>Closest demo store · <a href="tel:+12815550124">(281) 555-0124</a></li>

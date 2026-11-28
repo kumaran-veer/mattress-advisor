@@ -162,6 +162,7 @@ class Prototype:
         from agent.prototype_contract import validated_options
 
         recommendation = result.get("recommendation_result") or {}
+        requirements = {item["id"]: item for item in recommendation.get("requirements", [])}
         products = []
         if validated_options(recommendation):
             for match in recommendation["top_matches"]:
@@ -175,8 +176,17 @@ class Prototype:
                     for item in match.get("preference_assessments", [])
                     if item.get("preference") and item.get("reason") and item.get("evidence_refs")
                 ]
+                matched_attributes = list(dict.fromkeys(
+                    requirements.get(item.get("requirement_id"), {}).get("desired_outcome") or item["preference"]
+                    for item in match.get("preference_assessments", [])
+                    if item.get("preference") and item.get("evidence_refs")
+                    and item.get("knowledge_status") == "KNOWN"
+                    and item.get("alignment") in {"STRONG", "MODERATE"}
+                    and item.get("mandatory_satisfied") in {"YES", "NOT_APPLICABLE"}
+                ))
                 products.append({"sku": sku, "name": candidate.get("name") or sku, "price": candidate["price"],
                                  "image": f"/product-sheet/{parent}" if parent in PRODUCT_SHEETS else None,
+                                 "matched_attributes": matched_attributes,
                                  "reasons": reasons, "can_add": bool(self.cart_writer and entry["options"][sku])})
         turn = project_turn(result, mode)
         if products:
