@@ -218,8 +218,11 @@ class Refinement(unittest.IsolatedAsyncioTestCase):
                 premiums.append(context['premium_pairs'])
                 if context['premium_pairs']:
                     return {'issues': [], 'premium_verdicts': [{
-                        'higher_sku':'A', 'lower_sku':'B', 'verdict':'UNSUPPORTED',
-                        'evidence_difference':'Both sources claim a similar benefit without comparative evidence',
+                        'higher_sku':'A', 'lower_sku':'B', 'verdict':'SUPPORTED',
+                        'requirement_id':'R1', 'basis':'COMPARATIVE_EVIDENCE',
+                        'higher_quote':'Measured 5 degree improvement',
+                        'lower_quote':'Graphite layer designed to pull heat away',
+                        'evidence_difference':'A cools better',
                     }]}
             if phase.endswith('_GROUNDING'):
                 return {'issues':[]}

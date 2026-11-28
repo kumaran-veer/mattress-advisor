@@ -14,6 +14,7 @@ class EvaluationUsage:
     chat_output: int = 0
     embedding_input: int = 0
     stopped: bool = False
+    max_cost_usd: float = 5.0
 
     @property
     def estimated_cost(self):
@@ -26,7 +27,7 @@ class EvaluationUsage:
             self.embedding_input + embedding_input,
         )
         if (self.stopped or pending.chat_input > 1_000_000 or pending.chat_output > 200_000
-                or pending.embedding_input > 100_000 or pending.estimated_cost > 5):
+                or pending.embedding_input > 100_000 or pending.estimated_cost > self.max_cost_usd):
             self.stopped = True
             raise EvaluationLimitReached("Paid evaluation usage limit reached")
         self.chat_input = pending.chat_input

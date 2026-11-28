@@ -102,6 +102,7 @@ async def run(plan,state,rows,requirements,evidence,attempts,errors,initial,corr
         assessments = response['assessments'] if name == 'ASSESSMENT' else extra['validated_assessments']
         refs = {ref for item in assessments for ref in item['evidence_refs']}
         scoped_evidence = evidence_view({ref:idx[ref] for ref in sorted(refs)})
+        by_assessment = {(item['sku'], item['requirement_id']): item for item in assessments}
         premium_pairs = [
             {'higher_sku': pair['sku'], 'lower_sku': pair['comparison_sku'],
              'extra_cost': str(pairs[pair['sku'], pair['comparison_sku']]),
@@ -119,6 +120,9 @@ async def run(plan,state,rows,requirements,evidence,attempts,errors,initial,corr
                 'higher_sku':enum(*ids), 'lower_sku':enum(*ids),
                 'verdict':enum('SUPPORTED', 'UNSUPPORTED', 'UNCERTAIN'),
                 'evidence_difference':S,
+                'requirement_id':enum(*rid), 'higher_quote':S, 'lower_quote':S,
+                'basis':enum('DIRECT_CUSTOMER_FIT', 'COMPARATIVE_EVIDENCE',
+                             'DOCUMENTED_POSITIVE_VS_UNKNOWN', 'INSUFFICIENT'),
             }))
         review = await plan(
             'Audit concrete claims in proposed_output against cited evidence and the request. '
@@ -146,7 +150,16 @@ async def run(plan,state,rows,requirements,evidence,attempts,errors,initial,corr
             'Return an empty issues array if all material claims are grounded. When premium_pairs '
             'is nonempty, return one explicit premium_verdicts entry per pair. A SUPPORTED verdict '
             'must describe the actual difference supported by the cited evidence, not repeat '
-            'the assessment labels or the proposed conclusion.',
+            'the assessment labels or the proposed conclusion. Cite literal source excerpts '
+            'for the same requirement on both models. Leave lower_quote empty only for '
+            'DOCUMENTED_POSITIVE_VS_UNKNOWN. DIRECT_CUSTOMER_FIT needs an explicit customer '
+            'criterion that the higher model demonstrably satisfies more directly, such as '
+            'requested firmness or compatibility. Cooling or motion-isolation mechanisms '
+            'are not comparative evidence that one model achieves the outcome better. '
+            'For COMPARATIVE_EVIDENCE the excerpts must document a comparable, relevant '
+            'test or measured specification. Use UNCERTAIN when either comparison is unavailable. '
+            'During assessment review, use the cited records for that exact SKU. In particular, '
+            'do not use another product’s excerpt to overturn a mandatory UNKNOWN finding.',
             {'phase':f'{name}_GROUNDING', 'requirements':requirements, 'candidates':candidates(rows),
              'proposed_output':response, 'evidence_registry':scoped_evidence,
              'premium_pairs':premium_pairs, **extra,
@@ -162,6 +175,32 @@ async def run(plan,state,rows,requirements,evidence,attempts,errors,initial,corr
             if len(matching) != 1 or matching[0]['verdict'] != 'SUPPORTED' or not matching[0]['evidence_difference'].strip():
                 detail = matching[0]['evidence_difference'] if len(matching) == 1 else 'No unique evidence verdict'
                 errors.append(f'Premium for {higher} over {lower} has no verified evidence difference: {detail}')
+                continue
+            verdict = matching[0]
+            requirement = verdict.get('requirement_id')
+            advantage = next((item for item in pair['advantages'] if item['requirement_id'] == requirement), None)
+            if not advantage:
+                errors.append(f'Premium for {higher} over {lower} must cite an approved winning requirement')
+                continue
+            higher_quote = verdict.get('higher_quote', '').strip()
+            lower_quote = verdict.get('lower_quote', '').strip()
+            higher_supported = higher_quote and any(
+                evidence_contains_quote(idx[ref].get('content'), higher_quote) for ref in advantage['evidence_refs']
+            )
+            lower_supported = lower_quote and any(
+                evidence_contains_quote(idx[ref].get('content'), lower_quote) for ref in advantage['comparison_evidence_refs']
+            )
+            basis = verdict.get('basis')
+            if basis == 'DOCUMENTED_POSITIVE_VS_UNKNOWN':
+                basis_supported = not lower_quote and known_advantage(
+                    by_assessment[higher, requirement], by_assessment[lower, requirement],
+                )
+            else:
+                basis_supported = (basis in {'DIRECT_CUSTOMER_FIT', 'COMPARATIVE_EVIDENCE'}
+                                   and lower_supported
+                                   and ' '.join(higher_quote.split()).casefold() != ' '.join(lower_quote.split()).casefold())
+            if not higher_supported or not basis_supported:
+                errors.append(f'Premium for {higher} over {lower} lacks distinct, product-scoped evidence for {requirement}. Correct the evidence or revise the comparison.')
         return errors
 
     async def stage(name,prompt,schema,check,extra):

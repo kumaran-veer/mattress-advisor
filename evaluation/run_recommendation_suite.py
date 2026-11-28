@@ -32,9 +32,11 @@ async def execute(cases,out,concurrency,baseline=False,usage=None):
 
 def main():
     from dotenv import load_dotenv
-    load_dotenv(); p=argparse.ArgumentParser(); p.add_argument('--base-request',required=True); p.add_argument('--output',required=True); p.add_argument('--concurrency',type=int,default=1); p.add_argument('--baseline',action='store_true'); p.add_argument('--suite'); p.add_argument('--approved-budget',action='store_true'); a=p.parse_args(); base=json.loads(Path(a.base_request).read_text()); cases=json.loads(Path(a.suite).read_text()) if a.suite else scenarios(base)
+    load_dotenv(); p=argparse.ArgumentParser(); p.add_argument('--base-request',required=True); p.add_argument('--output',required=True); p.add_argument('--concurrency',type=int,default=1); p.add_argument('--baseline',action='store_true'); p.add_argument('--suite'); p.add_argument('--approved-budget',action='store_true'); p.add_argument('--max-cost-usd',type=float,default=5.0); a=p.parse_args(); base=json.loads(Path(a.base_request).read_text()); cases=json.loads(Path(a.suite).read_text()) if a.suite else scenarios(base)
     if not 1<=a.concurrency<=8: p.error('concurrency must be 1–8')
     if len({c['id'] for c in cases})!=len(cases) or any(not c['id'].isalnum() for c in cases): p.error('unique alphanumeric scenario IDs required')
+    if not 0 < a.max_cost_usd <= 5:
+        p.error('max-cost-usd must be greater than zero and at most $5')
     if a.approved_budget:
         if a.concurrency > 2 or a.baseline:
             p.error('approved evaluation requires the generalized path and concurrency of at most two')
@@ -42,5 +44,5 @@ def main():
                 or os.getenv('EMBEDDING_MODEL','text-embedding-3-small') != 'text-embedding-3-small'
                 or os.getenv('OPENAI_BASE_URL')):
             p.error('configured model or endpoint differs from the approved pricing basis')
-    out=Path(a.output); out.mkdir(parents=True,exist_ok=not a.approved_budget); (out/'requests.json').write_text(json.dumps(cases,indent=2,ensure_ascii=False)); asyncio.run(execute(cases,out,a.concurrency,a.baseline,EvaluationUsage() if a.approved_budget else None))
+    out=Path(a.output); out.mkdir(parents=True,exist_ok=not a.approved_budget); (out/'requests.json').write_text(json.dumps(cases,indent=2,ensure_ascii=False)); asyncio.run(execute(cases,out,a.concurrency,a.baseline,EvaluationUsage(max_cost_usd=a.max_cost_usd) if a.approved_budget else None))
 if __name__=='__main__': main()
