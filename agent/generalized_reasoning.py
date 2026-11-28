@@ -85,10 +85,19 @@ def pairs_for(rows):
 def known_advantage(a,b): return a['knowledge_status']=='KNOWN' and a['alignment'] in POS and b['knowledge_status'] in ('UNKNOWN','NOT_INVESTIGATED','CONFLICTING')
 
 def evidence_contains_quote(content, quote):
-    """Match a literal excerpt within one source value, ignoring whitespace and case."""
+    """Match a literal excerpt or an exact field/value pair in one cited record."""
+    normalized = ' '.join(quote.split()).casefold()
+    if not normalized:
+        return False
     if isinstance(content, str):
-        return ' '.join(quote.split()).casefold() in ' '.join(content.split()).casefold()
+        return normalized in ' '.join(content.split()).casefold()
     if isinstance(content, dict):
+        field, separator, value = normalized.partition(':')
+        stored_field, stored_value = content.get('field'), content.get('value')
+        if separator and isinstance(stored_field, str) and isinstance(stored_value, str):
+            if (field.strip().strip('"') == ' '.join(stored_field.split()).casefold()
+                    and value.strip().strip('"') == ' '.join(stored_value.split()).casefold()):
+                return True
         content = content.values()
     elif not isinstance(content, list):
         return False
@@ -146,7 +155,11 @@ async def run(plan,state,rows,requirements,evidence,attempts,errors,initial,corr
             'versus an unverified feature is a valid advantage when described as a difference in '
             'evidence. Compare only the two named models. For ranking, check newly introduced '
             'claims and consistency with validated_comparisons; the comparison stage already audits '
-            'premium decisions. Do not flag stylistic differences. For each issue, quote the exact '
+            'premium decisions. If the accepted comparison favors a cheaper model or establishes '
+            'no incremental benefit, do not demand extra evidence that its lower price is better '
+            'value. Missing proof of a benefit is not a claim that the benefit is absent. Flag a '
+            'measured or categorical product claim only on its own merits. Do not flag stylistic '
+            'differences. For each issue, quote the exact '
             'words from proposed_output that make the material claim, then state the evidence limitation and correction. '
             'An INCORRECT_FACT objection requires a source_ref cited for that SKU and a literal '
             'source_quote that contradicts the claim. Before returning it, check whether the '
@@ -159,7 +172,9 @@ async def run(plan,state,rows,requirements,evidence,attempts,errors,initial,corr
             'key with UNCERTAIN and use empty quote fields. A SUPPORTED verdict '
             'must describe the actual difference supported by the cited evidence, not repeat '
             'the assessment labels or the proposed conclusion. Cite literal source excerpts '
-            'for the same requirement on both models. Leave lower_quote empty only for '
+            'for the same requirement on both models. For catalog fields, use either the literal '
+            'value or the exact Field: Value pair. Preserve both field and value if using a pair. '
+            'Leave lower_quote empty only for '
             'DOCUMENTED_POSITIVE_VS_UNKNOWN. DIRECT_CUSTOMER_FIT needs an explicit customer '
             'criterion that the higher model demonstrably satisfies more directly, such as '
             'requested firmness or compatibility. Cooling or motion-isolation mechanisms '

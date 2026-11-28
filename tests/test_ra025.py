@@ -8,9 +8,24 @@ from agent.recommendation_agent import advise
 from agent.recommendation_runtime import (
     ApiBudget, EvaluationLimitReached, EvaluationUsage, investigation_context,
 )
-from agent.generalized_reasoning import interpret, obligations, run
+from agent.generalized_reasoning import evidence_contains_quote, interpret, obligations, run
 
 class Refinement(unittest.IsolatedAsyncioTestCase):
+    def test_catalog_evidence_keeps_field_and_value_in_same_record(self):
+        x2 = {'additional_attributes': {
+            'Sleep Position (Suits)': {'field':'Sleep Position (Suits)', 'value':'Side Sleeper'},
+            'Firmness': {'field':'Firmness', 'value':'Medium'},
+        }}
+        x1 = {'additional_attributes': {
+            'Sleep Position (Suits)': {'field':'Sleep Position (Suits)', 'value':'Back or Stomach Sleeper'},
+        }}
+        quote = '"Sleep Position (Suits)": "Side Sleeper"'
+        self.assertTrue(evidence_contains_quote(x2, quote))
+        self.assertFalse(evidence_contains_quote(x1, quote))
+        self.assertFalse(evidence_contains_quote(x2, 'Firmness: Side Sleeper'))
+        self.assertFalse(evidence_contains_quote(x2, 'Sleep Position (Suits): Side'))
+        self.assertFalse(evidence_contains_quote(x2, ''))
+
     def test_reduced_dollar_cap_blocks_reservation_before_token_limits(self):
         usage = EvaluationUsage(max_cost_usd=3.80)
         usage.reserve(chat_input=800_000, chat_output=179_999)
