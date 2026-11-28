@@ -91,10 +91,16 @@ class ApiBudget:
                 return response
             except Exception as exc:
                 rec.update(status='ERROR',error_type=type(exc).__name__,seconds=round(time.monotonic()-start,3))
-                if getattr(exc,'status_code',None)!=429 or attempt==3: raise
+                status = getattr(exc, 'status_code', None)
+                retryable = (status == 429 or isinstance(status, int) and 500 <= status < 600
+                             or type(exc).__name__ in {'APIConnectionError', 'APITimeoutError'})
+                if not retryable or attempt == 3:
+                    raise
                 headers=getattr(getattr(exc,'response',None),'headers',{}) or {}
                 try: delay=float(headers.get('retry-after',0))
                 except (ValueError,TypeError): delay=0
+                if delay > 60:
+                    raise
                 delay=max(delay, min(60, 5*2**attempt))
                 async with self.lock: self.next=max(self.next,time.monotonic()+delay)
         raise RuntimeError('API retry exhausted')

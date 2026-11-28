@@ -2,6 +2,7 @@ import unittest
 import json
 from pathlib import Path
 from types import SimpleNamespace
+from unittest.mock import AsyncMock, patch
 from agent.evidence_registry import reference_ok, registry
 from agent.recommendation_agent import advise
 from agent.recommendation_runtime import (
@@ -54,6 +55,21 @@ class Refinement(unittest.IsolatedAsyncioTestCase):
             budget.reserve_embedding('é')
         self.assertTrue(usage.stopped)
         self.assertEqual(usage.embedding_input, 99_995)
+
+    async def test_retries_transient_server_error_inside_usage_budget(self):
+        class TransientError(Exception):
+            status_code = 503
+
+        usage = EvaluationUsage()
+        budget = ApiBudget(10**9, usage=usage)
+        metrics = []
+        response = SimpleNamespace(usage=SimpleNamespace(prompt_tokens=20, completion_tokens=2, total_tokens=22))
+        create = AsyncMock(side_effect=[TransientError(), response])
+        with patch('agent.recommendation_runtime.asyncio.sleep', new_callable=AsyncMock):
+            await budget.request(create, {'model':'gpt-4o', 'max_completion_tokens':10}, 'ASSESSMENT', metrics)
+        self.assertEqual([m['status'] for m in metrics], ['ERROR', 'OK'])
+        self.assertGreater(usage.chat_input, 20)
+        self.assertEqual(usage.chat_output, 12)
 
     def test_repeated_chunk_preserves_prior_query_coverage(self):
         rows = [{'category':'TOP_MATCH', 'product_sku':'P', 'candidate':{'product_id':'1'}}]
@@ -153,6 +169,8 @@ class Refinement(unittest.IsolatedAsyncioTestCase):
                             for r in context['requirements']
                         ]}
                     if context['phase'] == 'INVESTIGATION':
+                        if case['id'] == 'S06':
+                            return {'tool':'finish', 'reason':'No relevant evidence in fixture'}
                         return {'action':'finish', 'reason':'No relevant evidence in fixture', 'unresolved_gaps':[]}
                     self.assertEqual(context['phase'], 'ASSESSMENT')
                     return {'assessments':[
@@ -164,6 +182,7 @@ class Refinement(unittest.IsolatedAsyncioTestCase):
 
                 result = await advise(req, call, plan, generalized=True, tool_schemas={})
                 self.assertEqual(result['status'], 'PARTIAL')
+                self.assertEqual(result['investigation_stop'], 'PLANNER_FINISHED')
                 self.assertEqual(result['top_matches'], [])
                 self.assertEqual(result['validated_intermediate_results']['excluded_primary_skus'], ['V'])
 
@@ -201,7 +220,7 @@ class Refinement(unittest.IsolatedAsyncioTestCase):
                         'reason':'Catalog describes a firm surface', 'limitations':['Retailer description']}]}
             return {'ranked_skus':['V'], 'ranking_rationale':{'V':'Catalog describes a firm surface'}}
 
-        for search_available, expected_stop in [(False, 'COVERAGE_COMPLETE'), (True, 'STEP_LIMIT')]:
+        for search_available, expected_stop in [(False, 'COVERAGE_COMPLETE'), (True, 'RECOVERY_STALLED')]:
             with self.subTest(search_available=search_available):
                 dispatched.clear()
                 tools = {'get_product_details':{}}
