@@ -84,3 +84,9 @@ The shared Conversational Composer now acknowledges newly captured preferences a
 ### Cycle sixteen
 
 **RA-02.5 did not pass.** The approved evidence redesign passed offline validation and resolved the targeted S03 and S05 defects in the original live suite. S03 assessed side sleeping and shoulder pressure independently, leaving shoulder-pressure relief unresolved. S05 retained the product-specific memory-foam finding and safely withheld recommendations. Ten investigations completed, nine assessments passed, seven of nine applicable comparisons passed, and seven rankings were structurally complete. S04 failed premium validation, and S10 failed assessment review on conflicting interpretations of catalog cooling labels and manufacturer construction. RA-03 and RA-04 remain gated.
+
+### Cycle seventeen and Advisor voice
+
+**RA-02.5 did not pass.** Nine investigations and assessments completed, eight of nine applicable comparisons passed, and eight rankings were structurally complete. S04 passed comparison without using cooling as the basis for a premium, but the explanation still used an unsupported comparative statement about natural materials. The live run reached its hard reservation limit during S10, leaving the cooling fix validated offline. RA-03 and RA-04 remain gated.
+
+The Advisor uses a warmer sales-associate prompt in the Conversational Composer and educational guidance. Confirmed mattress size takes conversational precedence over an unrecognized size preference, and the storefront no longer displays educational source URLs. Internal evidence provenance is retained.

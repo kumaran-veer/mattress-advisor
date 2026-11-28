@@ -47,6 +47,7 @@ class Prototype:
     def build_live_graph(self):
         from openai import AsyncOpenAI
         from agent.conversation_policy import classify_intent
+        from agent.conversational_composer import generate_conversational_response
         from agent.guidance_composer import generate_consultative_guidance
         from agent.knowledge_retrieval import search_knowledge_mcp
         from agent.mcp_client import search_products_mcp
@@ -55,13 +56,17 @@ class Prototype:
         from agent.requirements_extractor import extract_requirements
 
         async def structured(schema, messages):
+            usage = self.live_budget.usage
+            output_limit = 2048
+            if usage and usage.max_cost_usd <= 0.05:
+                output_limit = 256 if usage.max_cost_usd <= 0.015 else 640
             async with AsyncOpenAI(max_retries=0, timeout=45) as client:
                 async def parse(**kwargs):
                     kwargs["response_format"] = schema
                     return await client.chat.completions.parse(**kwargs)
 
                 response = await self.live_budget.request(parse, {
-                    "model": "gpt-4.1-mini", "max_completion_tokens": 2048, "temperature": 0,
+                    "model": "gpt-4.1-mini", "max_completion_tokens": output_limit, "temperature": 0,
                     "messages": [{"role": "user" if role == "human" else role, "content": content}
                                  for role, content in messages],
                     "response_format": schema.model_json_schema(),
@@ -95,9 +100,17 @@ class Prototype:
                 return {"target_attribute": kwargs["target"], "question": kwargs["fallback"]}
             return await generate_question(**kwargs, structured_call=structured)
 
+        async def phrase_reply(plan):
+            if plan["decision"] == "ASK_QUESTION":
+                if plan["customer_acknowledgment"]:
+                    return {"response_text":plan["approved_response"], "question_text":plan["required_question"]}
+                return await generate_conversational_response(plan, structured_call=structured)
+            # Educational guidance is already phrased and verified by its dedicated composer.
+            return {}
+
         return build_graph(extractor_callable=extract, intent_callable=classify, catalog_callable=search_products_mcp,
                            knowledge_callable=retrieve_education, guidance_callable=summarize_education,
-                           question_generator_callable=phrase_question, conversational_callable=unavailable,
+                           question_generator_callable=phrase_question, conversational_callable=phrase_reply,
                            recommendation_callable=recommend, preview_catalog=True, contextual_questions=True)
 
     async def turn(self, session, message, scenario=None):
@@ -237,7 +250,10 @@ async def empty_catalog(size, postal_code, **kwargs):
 def project_turn(result, mode):
     recommendation = result.get("recommendation_result") or {}
     return {"reply": result.get("response") or "Please clarify what you are looking for.",
-            "education_sources": result.get("guidance_sources", []) if result.get("decision") == "PROVIDE_GUIDANCE" else [],
+            "education_sources": [
+                {key: source.get(key) for key in ("chunk_id", "title", "source_name")}
+                for source in result.get("guidance_sources", [])
+            ] if result.get("decision") == "PROVIDE_GUIDANCE" else [],
             "diagnostics": {"mode": mode, "decision": result.get("decision"),
                             "knowledge_status": result.get("knowledge_status"),
                             "guidance_status": result.get("guidance_status"),

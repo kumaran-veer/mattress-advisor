@@ -138,14 +138,16 @@ async def generate_consultative_guidance(*, message: str, requirements: dict,
         opening: str = Field(min_length=12, max_length=230)
         insights: list[Insight] = Field(min_length=1, max_length=2)
 
+    from agent.conversational_composer import SALES_ASSOCIATE_VOICE
+
     passages = [{'source_id': x['chunk_id'], 'heading': x.get('heading_path'),
                  'passage': str(x['content'])[:2200]} for x in evidence]
     messages = [
-        ('system', 'You are an attentive mattress sales associate, not a textbook or a questionnaire. '
+        ('system', SALES_ASSOCIATE_VOICE +
          'Answer the actual customer concern in a warm, practical, concise way. '
-         'Opening: acknowledge their specific situation in ONE short sentence; avoid filler like I understand or it is important. '
+         'Opening: one conversational sentence. When starting a shopping exchange, give a brief, direct offer of help, such as “Glad to help you find a mattress that suits how you sleep.” Put factual guidance in the insights. Avoid evaluating the customer’s question or repeating it. '
          'Insights: give ONE concise practical explanation (a second only when it adds a distinct useful tradeoff), each supported by passage IDs. '
-         'Translate jargon into everyday language and connect features to the customer benefit. Do not restate the opening, repeat a point, or write textbook-style explanations. Aim for 45-85 words total before the separately generated question. '
+         'Translate jargon into everyday language and connect features to the customer benefit. Do not restate the opening, repeat a point, or write textbook-style explanations. Aim for 35-65 words total before the separately generated question. '
          'Keep measurements out unless the customer specifically asks for them. '
          'If the strategy is EXPLAIN_PREVIOUS_QUESTION, explain what the advisor was asking '
          'and give a concrete example from the passages. Make clear it is okay to be unsure. '

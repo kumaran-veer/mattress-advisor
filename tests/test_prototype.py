@@ -111,7 +111,10 @@ class PrototypeTests(unittest.IsolatedAsyncioTestCase):
         question.assert_not_awaited()
 
     async def test_catalog_preview_comes_after_size_and_zip_before_budget_or_date(self):
-        patches = {"start": {}, "king": {"size":"king"}, "zip": {"postal_code":"77479"},
+        patches = {"start": {}, "I prefer King": {"size":"king", "preferences":[{
+            "attribute":None, "raw_attribute":"size", "value":"king", "operator":"eq",
+            "source_type":"explicit_preference", "evidence":"I prefer King",
+        }]}, "zip": {"postal_code":"77479"},
                    "budget": {"budget":4000}}
 
         async def extract(message):
@@ -130,11 +133,15 @@ class PrototypeTests(unittest.IsolatedAsyncioTestCase):
         config = {"configurable":{"thread_id":"catalog-preview"}}
         app = Prototype()
         session = app.new_session("en")
-        for message, target in (("start","size"), ("king","postal_code"), ("zip","budget"),
+        for message, target in (("start","size"), ("I prefer King","postal_code"), ("zip","budget"),
                                 ("budget","delivery_date")):
             result = await graph.ainvoke({"customer_message":message}, config)
             self.assertEqual(result["selected_question_target"], target)
             response = app.project_turn(app.sessions[session], result, "live")
+            if message == "I prefer King":
+                self.assertTrue(response["reply"].startswith("Let’s find you a king-size mattress. "))
+                self.assertIn("ZIP code", response["reply"])
+                self.assertNotIn("I prefer King", response["reply"])
             if message == "budget":
                 self.assertTrue(response["reply"].startswith("Got it, up to $4,000. "))
             if message in {"zip", "budget"}:
@@ -158,6 +165,7 @@ class PrototypeTests(unittest.IsolatedAsyncioTestCase):
         client.__aenter__.return_value = client
 
         async def parse(**kwargs):
+            self.assertIn("warm mattress sales associate", kwargs["messages"][0]["content"])
             draft = kwargs["response_format"](
                 opening="For side sleeping, look at cushioning and support together.",
                 insights=[{"text":"Look for cushioning at your shoulder and hip with enough support beneath.",
@@ -177,6 +185,7 @@ class PrototypeTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(result["diagnostics"]["decision"], "PROVIDE_GUIDANCE")
         self.assertEqual(result["diagnostics"]["guidance_status"], "GROUNDED")
         self.assertEqual(result["education_sources"][0]["chunk_id"], "side-source")
+        self.assertNotIn("source_url", result["education_sources"][0])
         self.assertIn("cushioning", result["reply"])
         self.assertGreater(usage.embedding_input, 0)
         self.assertGreater(usage.chat_input, 0)

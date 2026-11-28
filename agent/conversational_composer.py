@@ -16,9 +16,24 @@ _HIGH_RISK = re.compile(r'\b(?:guarantee(?:d|s)?|clinically proven|in stock|ship
 _SOURCE_LEAK = re.compile(r'https?://|\[(?:source|chunk)|\b(?:chunk_id|source_id)\b', re.I)
 
 
+SALES_ASSOCIATE_VOICE = (
+    "Speak like a warm mattress sales associate helping someone shop in person. "
+    "On a new shopping exchange, briefly welcome the customer and connect to what they told you. "
+    "Answer their question first, in plain language, then transition to the one useful next step. "
+    "Use natural contractions, vary the opening, and skip greetings on routine later turns. "
+    "Reflect preferences in your own words. Never echo first-person customer wording as a quote. "
+    "Frame a confirmed size as the next step, such as Let’s find you a king-size mattress. "
+    "Avoid boilerplate, pressure to buy, and promises about suitability or outcomes. "
+    "Keep sources and URLs out of customer-facing text. "
+)
+
+
 def acknowledge_update(previous, current, language, message):
     """Reflect newly captured details without reinterpreting the customer's words."""
     french = language == "fr"
+    def changed(key):
+        return current.get(key) is not None and current.get(key) != previous.get(key)
+
     preference_fields = ("attribute", "value", "operator", "constraint_type", "importance")
 
     def signature(item):
@@ -54,24 +69,25 @@ def acknowledge_update(previous, current, language, message):
                                        else f"I’ll keep your preference for {feel[0]} in mind.")
                 continue
         # Use the customer's own words for exclusions, nuance and unfamiliar preferences.
-        if 0 < len(excerpt) <= 110 and "?" not in excerpt and excerpt.casefold() in message:
+        if (item.get("source_type") == "explicit_constraint" and 0 < len(excerpt) <= 110
+                and "?" not in excerpt and excerpt.casefold() in message):
             excerpt = excerpt.rstrip(".!")
             acknowledgments.append(f"J’ai bien noté « {excerpt} »." if french
                                    else f"I’ve noted “{excerpt}.”")
     if acknowledgments:
         return " ".join(acknowledgments)
+    if changed("size"):
+        size = current["size"]
+        return (f"Cherchons un matelas de taille {size}." if french
+                else f"Let’s find you a {size}-size mattress.")
+
     if added:
         return "J’ai bien noté cette préférence." if french else "I’ll keep that preference in mind."
-
-    def changed(key):
-        return current.get(key) is not None and current.get(key) != previous.get(key)
 
     if changed("budget") and isinstance(current["budget"], (int, float)):
         amount = f"{current['budget']:,.2f}".removesuffix(".00")
         return (f"Je note un budget maximal de {amount.replace(',', ' ').replace('.', ',')} $." if french
                 else f"Got it, up to ${amount}.")
-    if changed("size"):
-        return "Je note la taille souhaitée." if french else f"Got it, {current['size']} size."
     if changed("postal_code"):
         return "Merci, j’ai le code postal." if french else "Thanks, I have the ZIP code."
     if changed("requested_delivery_date") or changed("delivery_window"):
@@ -142,6 +158,7 @@ def make_response_plan(state: dict) -> dict:
     source_ids = [s.get('chunk_id') for s in state.get('guidance_sources', []) if s.get('chunk_id')]
     return {
         'eligible': eligible, 'decision': decision, 'intent': intent,
+        'customer_acknowledgment': state.get('customer_acknowledgment'),
         'customer_message': message[:500], 'approved_response': response,
         'question_target': (state.get('conversation_strategy') or {}).get('question_target')
             if decision == 'PROVIDE_GUIDANCE' else state.get('selected_question_target'),
@@ -193,7 +210,7 @@ def validate_composed(payload: Any, plan: dict) -> tuple[bool, str]:
     return _validate_grounding(response, plan)
 
 
-async def generate_conversational_response(plan: dict) -> dict:
+async def generate_conversational_response(plan: dict, *, structured_call=None) -> dict:
     import json
     from langchain_openai import ChatOpenAI
     from pydantic import BaseModel, Field
@@ -203,7 +220,7 @@ async def generate_conversational_response(plan: dict) -> dict:
         question_text: str | None = Field(description='Exact required question or null')
 
     system = (
-        'You are an experienced, warm, professional mattress sales associate. '
+        SALES_ASSOCIATE_VOICE +
         'You are a communication specialist, NOT a decision-maker. '
         'Produce the COMPLETE customer-facing response, with natural transitions, '
         'using the approved_response and approved_facts as your only factual basis. '
@@ -231,14 +248,18 @@ async def generate_conversational_response(plan: dict) -> dict:
         'When in doubt, return approved_response unchanged, with question_text '
         'equal to required_question.'
     )
-    model = ChatOpenAI(model='gpt-4.1-mini', temperature=0.2).with_structured_output(Draft, method='json_schema')
-    result = await model.ainvoke([
+    messages = [
         ('system', system),
         ('human', json.dumps({**{k: plan[k] for k in (
             'customer_message', 'approved_response', 'approved_facts',
             'required_question', 'detail_level', 'max_words', 'recovered_goal')},
             'revision_feedback': plan.get('revision_feedback')}, ensure_ascii=False)),
-    ])
+    ]
+    if structured_call:
+        result = await structured_call(Draft, messages)
+    else:
+        model = ChatOpenAI(model='gpt-4.1-mini', temperature=0.2).with_structured_output(Draft, method='json_schema')
+        result = await model.ainvoke(messages)
     return result.model_dump()
 
 

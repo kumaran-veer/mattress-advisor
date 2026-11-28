@@ -128,26 +128,6 @@ async function send(message, scenario) {
     const turn = await post("/turn", {session, message, scenario});
     showProducts(turn.preview_products || [], true);
     addMessage(turn.reply);
-    if (turn.education_sources?.length) {
-      const list = document.createElement("ul");
-      list.setAttribute("aria-label", "Educational sources");
-      for (const source of turn.education_sources) {
-        const item = document.createElement("li");
-        const name = source.title || source.source_name || "Mattress knowledge base";
-        if (typeof source.source_url === "string" && source.source_url.startsWith("https://")) {
-          const link = document.createElement("a");
-          link.href = source.source_url;
-          link.textContent = name;
-          link.target = "_blank";
-          link.rel = "noopener noreferrer";
-          item.append(link);
-        } else {
-          item.textContent = name;
-        }
-        list.append(item);
-      }
-      messages.append(list);
-    }
     showProducts(turn.products || []);
     support.hidden = !turn.handoff;
     if (saveTurn && capture.checked) {
