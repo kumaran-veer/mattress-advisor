@@ -70,3 +70,7 @@ The local conversation release preview on port 8769 reflects newly supplied pref
 ### Cycle thirteen
 
 **RA-02.5 did not pass.** All ten investigations completed, eight assessments passed, eight of nine applicable comparisons passed, and eight cases returned structurally complete rankings. S09 correctly selected the US$999 SKU over the US$1,399 SKU when there was no documented advantage, and did not award the US$200 blend-weight premium. Some S09 rationales still loosely characterize the blend as natural. S03 and S05 withheld recommendations after assessment validation failed. S10 passed its ranking evidence review again. RA-03 and RA-04 remain gated.
+
+### Cycle fourteen
+
+**RA-02.5 did not pass.** The original ten investigations completed, but the trial assessment-review prompt introduced false objections across multiple cases. Only S01 passed assessment, comparison and ranking. S03 continued to blur general comfort with shoulder-pressure evidence, and the reviewer also objected to qualified uncertainty. S05 repeatedly failed to incorporate a manufacturer passage that explicitly names memory foam for the exact SKU. Both cases withheld recommendations. The workspace restores the prior assessment reviewer while retaining the tested PDF quote handling and more specific assessment instructions. That corrected checkpoint has passed offline tests and still requires live evaluation. RA-03 and RA-04 remain gated.
