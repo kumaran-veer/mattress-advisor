@@ -80,3 +80,7 @@ The local conversation release preview on port 8769 reflects newly supplied pref
 **RA-02.5 did not pass.** Ten investigations finished, eight assessments passed, seven of nine applicable comparisons passed, and seven rankings were structurally complete. S03 returned rankings but the comparison reviewer accepted a side-sleep listing as evidence for a shoulder-pressure premium. In S05 the corrected draft cited the proper X1 memory-foam excerpt, but later review contradicted the verified citation and the case withheld recommendations. S04 and S10 had additional validation failures. RA-03 and RA-04 remain gated.
 
 The shared Conversational Composer now acknowledges newly captured preferences and corrections before continuing the conversation or explaining a withheld recommendation. The live preview runs on port 8770. Earlier sessions remain available.
+
+### Cycle sixteen
+
+**RA-02.5 did not pass.** The approved evidence redesign passed offline validation and resolved the targeted S03 and S05 defects in the original live suite. S03 assessed side sleeping and shoulder pressure independently, leaving shoulder-pressure relief unresolved. S05 retained the product-specific memory-foam finding and safely withheld recommendations. Ten investigations completed, nine assessments passed, seven of nine applicable comparisons passed, and seven rankings were structurally complete. S04 failed premium validation, and S10 failed assessment review on conflicting interpretations of catalog cooling labels and manufacturer construction. RA-03 and RA-04 remain gated.

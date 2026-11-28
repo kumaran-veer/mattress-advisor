@@ -17,3 +17,9 @@
 | Bundled increments | Test multiple scenarios before changing code again |
 
 These are historical decisions or approved direction, not proof of implementation. Verify local code. Changes to these policies require owner approval.
+
+### RA-02.5 evidence-to-decision boundary
+
+The owner approved this change on November 28, 2026. The semantic interpreter identifies separate outcomes and can name the body region a particular benefit must address. Assessment and premium review must point to literal, product-scoped evidence that covers the declared region. The absence of appropriate evidence leaves that outcome unresolved. General suitability can still be assessed independently.
+
+For a memory-foam exclusion, an explicit affirmative layer description in a product-owned manufacturer record becomes a verified finding. The finding retains the SKU, requirement ID, quote and evidence reference. It can exclude a product. Generic foam and missing documentation cannot establish that a product is free of memory foam. Unresolved exclusion findings remain ineligible. Other claims still pass through the existing grounding review, and the host continues to enforce mandatory eligibility and ranking order.
