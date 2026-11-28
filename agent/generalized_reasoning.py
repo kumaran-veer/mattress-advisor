@@ -1,0 +1,149 @@
+"""RA-02.4.10: governed intent and staged multi-requirement reasoning."""
+import re
+from decimal import Decimal
+from itertools import combinations
+from agent.evidence_registry import registry, reference_ok
+from agent.recommendation_policies import EVIDENCE_POLICY
+
+S={'type':'string'}
+def enum(*v): return {'type':'string','enum':list(v)}
+def arr(v): return {'type':'array','items':v}
+def obj(p): return {'type':'object','properties':p,'required':list(p),'additionalProperties':False}
+PRIORITIES=('CRITICAL','HIGH','MEDIUM','LOW','UNSPECIFIED')
+POS={'STRONG','MODERATE','WEAK'}
+
+async def interpret(req,plan,codes,metadata=None):
+    raw=req.get('requirements',req.get('preferences',[]))
+    if not isinstance(raw,list): raise ValueError('requirements must be a list')
+    inputs=[]
+    for i,x in enumerate(raw):
+        x={'description':x} if isinstance(x,str) else dict(x)
+        if not isinstance(x.get('description'),str) or not x['description'].strip(): raise ValueError('Missing requirement description')
+        priority=x.get('priority','UNSPECIFIED'); kind=x.get('requirement_type','UNSPECIFIED')
+        if priority not in PRIORITIES or kind not in ('UNSPECIFIED','PREFERENCE','MANDATORY','EXCLUSION'): raise ValueError('Invalid priority or requirement type')
+        inputs.append({**x,'id':f'R{i+1}','priority':priority,'requirement_type':kind})
+    if not inputs: return []
+    schema=obj({'requirements':arr(obj({'id':S,'desired_outcome':S,'requirement_type':enum('PREFERENCE','MANDATORY','EXCLUSION','AMBIGUOUS'),'priority':enum(*PRIORITIES),'priority_reason':S,'attribute_codes':arr(enum(*codes)),'semantic_query':S}))})
+    feedback=[]
+    for _ in range(3):
+        a=await plan('Interpret each customer statement in any language. Preserve negation and explicit priorities. Infer priority only when wording clearly establishes it; otherwise UNSPECIFIED. Use registry codes only, possibly none. Produce one semantic search query per requirement, without product names. Mark ambiguous mandatory intent AMBIGUOUS. Do not invent needs. Return JSON.',{'phase':'INTERPRETATION','requirements':inputs,'attribute_codes':codes,'registry_metadata':metadata or {},'output_schema':schema,'validation_feedback':feedback})
+        entries=a.get('requirements',[]); by={x['id']:x for x in inputs}; feedback=[]
+        if len(entries)!=len(by) or {x.get('id') for x in entries}!=set(by): feedback.append('Exactly one entry per input ID')
+        for x in entries:
+            original=by.get(x.get('id'),{})
+            if not set(x.get('attribute_codes',[]))<=set(codes) or not x.get('semantic_query','').strip() or not x.get('desired_outcome','').strip(): feedback.append('Invalid mapping '+str(x.get('id')))
+            for k in ('priority','requirement_type'):
+                if original.get(k,'UNSPECIFIED')!='UNSPECIFIED' and x.get(k)!=original[k]: feedback.append('Preserve explicit '+k)
+            if x.get('priority') not in PRIORITIES or x.get('requirement_type') not in ('PREFERENCE','MANDATORY','EXCLUSION','AMBIGUOUS'): feedback.append('Invalid classification')
+        if not feedback: return [{**by[x['id']],**x,'priority_source':'CUSTOMER_EXPLICIT' if by[x['id']]['priority']!='UNSPECIFIED' else 'LLM_INTERPRETED' if x['priority']!='UNSPECIFIED' else 'UNSPECIFIED'} for x in entries]
+    raise ValueError('Interpretation validation exhausted: '+str(feedback))
+
+def obligations(evidence,rows,trace,requirements,tools):
+    idx=registry(evidence,rows); out={}; available=set(tools or [])
+    for row in rows:
+        p=row.get('product_sku')
+        if not p: continue
+        calls=[t for t in trace if t.get('status')=='OK' and p in t.get('arguments',{}).get('product_skus',[])]
+        records=[v for v in idx.values() if p in v['product_skus']]
+        for r in requirements:
+            codes=set(r['attribute_codes']); attempted=set(); known=set()
+            for t in calls:
+                if t['tool']=='get_product_attributes': attempted.update(t['arguments'].get('attribute_codes') or codes)
+            for v in records:
+                if v['source_type']=='STRUCTURED': known.update(k for k,a in v['content'].get('attributes',{}).items() if a.get('status')=='KNOWN' and a.get('values'))
+            semantic=[t['ref'] for t in calls if t['tool']=='search_manufacturer_knowledge' and t['arguments'].get('query')==r['semantic_query'] and len(t['arguments']['product_skus'])==1]
+            hits=[k for k,v in idx.items() if p in v['product_skus'] and v['source_type']=='MANUFACTURER' and v['tool_ref'] in semantic]
+            need_struct=bool(codes-attempted) and 'get_product_attributes' in available
+            need_sem=not semantic and (not codes or not codes<=known) and 'search_manufacturer_knowledge' in available
+            out.setdefault(p,[]).append({'requirement_id':r['id'],'preference':r['description'],'attribute_codes':sorted(codes),'structured_known_codes':sorted(codes&known),'structured_attempted_codes':sorted(codes&attempted),'semantic_query':r['semantic_query'],'semantic_attempted':bool(semantic),'semantic_chunk_ids':hits,'state':'ATTEMPTED' if semantic or codes and codes<=attempted else 'NOT_INVESTIGATED','requires_followup':row['category']=='TOP_MATCH' and (need_struct or need_sem),'needs_structured':need_struct,'needs_semantic':need_sem})
+    return out
+
+def pairs_for(rows):
+    prices={r['candidate']['sku']:Decimal(str(r['candidate']['price'])) for r in rows}
+    return {(a,b):str(prices[a]-prices[b]) for a,b in combinations(sorted(prices,key=lambda s:(-prices[s],s)),2)}
+
+def known_advantage(a,b): return a['knowledge_status']=='KNOWN' and a['alignment'] in POS and b['knowledge_status'] in ('UNKNOWN','NOT_INVESTIGATED','CONFLICTING')
+
+async def run(plan,state,rows,requirements,evidence,attempts,errors,initial,corrections,validation,planner):
+    accepted={}; stages={}; omitted=[]; idx=state['evidence_registry']; ids={r['candidate']['sku']:r for r in rows}; rid={r['id']:r for r in requirements}
+    async def stage(name,prompt,schema,check,extra):
+        prev=None; feedback=[]
+        for i in range(3):
+            rec={'phase':name,'attempt':i+1,'status':'STARTED'}; attempts.append(rec)
+            try:
+                a=await plan(prompt+'\n'+EVIDENCE_POLICY,{'phase':name,'requirements':requirements,'candidates':rows,'evidence_registry':idx,'preference_obligations':state['preference_obligations'],**extra,'output_schema':schema,'previous_response':prev,'validation_feedback':feedback})
+                rec['status']='RESPONSE_RECEIVED'; planner.append(a); (initial if i==0 else corrections).append({'phase':name,'response':a}); feedback=check(a)
+            except Exception as exc:
+                rec['status']='ERROR'; errors.append({'phase':name,'error_type':type(exc).__name__,'message':re.sub(r'sk-[A-Za-z0-9_-]+','[REDACTED]',str(exc))[:500]}); break
+            if not feedback: stages[name]='PASS'; return a
+            validation.append({'phase':name,'iteration':i+1,'errors':feedback}); prev=a
+        stages[name]='FAILED'; return None
+    entry=obj({'sku':S,'requirement_id':S,'knowledge_status':enum('KNOWN','UNKNOWN','CONFLICTING','NOT_INVESTIGATED'),'alignment':enum('STRONG','MODERATE','WEAK','CONTRARY','UNKNOWN'),'confidence':enum('HIGH','MODERATE','LOW','INSUFFICIENT'),'reason':S,'evidence_refs':arr(S),'limitations':arr(S),'mandatory_satisfied':enum('YES','NO','UNKNOWN','NOT_APPLICABLE')})
+    expected={(s,k) for s in ids for k in rid}
+    def check_a(a):
+        e=[]; seen=set()
+        for x in a['assessments']:
+            s,k=x['sku'],x['requirement_id']; pair=(s,k)
+            if pair not in expected or pair in seen: e.append('Unexpected assessment '+str(pair)); continue
+            seen.add(pair); refs=x['evidence_refs']; known=x['knowledge_status']=='KNOWN'
+            if any(ref not in idx or not reference_ok(ref,ids[s],evidence,idx) for ref in refs) or known and not refs: e.append('Invalid evidence '+str(pair))
+            if x['knowledge_status']=='UNKNOWN' and any(o['requirement_id']==k and o['requires_followup'] for o in state['preference_obligations'].get(ids[s].get('product_sku'),[])): e.append('Unfinished investigation must be NOT_INVESTIGATED '+str(pair))
+            if not known and x['alignment']!='UNKNOWN': e.append('Unresolved knowledge cannot assert alignment '+str(pair))
+            if not known and x['mandatory_satisfied']=='YES': e.append('Unknown mandatory requirement '+str(pair))
+            if known and x['confidence']=='INSUFFICIENT': e.append('Known requires sufficient evidence '+str(pair))
+            if not x['reason'].strip() or not x['limitations']: e.append('Explain basis and limitations '+str(pair))
+            mandatory=rid[k]['requirement_type'] in ('MANDATORY','EXCLUSION')
+            if mandatory==(x['mandatory_satisfied']=='NOT_APPLICABLE'): e.append('Invalid mandatory status '+str(pair))
+            if mandatory and x['mandatory_satisfied']=='YES' and x['alignment'] not in POS: e.append('Mandatory satisfaction inconsistent '+str(pair))
+        return e+['Missing assessment '+str(p) for p in sorted(expected-seen)]
+    a=await stage('ASSESSMENT','Assess every SKU and requirement. KNOWN means relevant documented facts, not proof of measured performance. Use UNKNOWN only after relevant source attempts, NOT_INVESTIGATED otherwise. Do not infer absence. Mandatory YES requires affirmative evidence, including for exclusions. Distinguish alignment and confidence. Cite exact registry refs; no ranking.',obj({'assessments':arr(entry)}),check_a,{})
+    if not a: return {},accepted,stages,omitted
+    matrix={(x['sku'],x['requirement_id']):x for x in a['assessments']}; accepted['assessments']=a['assessments']
+    top=[r for r in rows if r['category']=='TOP_MATCH' and all(matrix[r['candidate']['sku'],k]['mandatory_satisfied']=='YES' for k in rid if rid[k]['requirement_type'] in ('MANDATORY','EXCLUSION'))]; topids={r['candidate']['sku'] for r in top}; accepted['excluded_primary_skus']=sorted({r['candidate']['sku'] for r in rows if r['category']=='TOP_MATCH'}-topids)
+    pairs=pairs_for(top)
+    if len(pairs)>120: stages['COMPARISON']='SCOPE_LIMIT'; return {},accepted,stages,omitted
+    detail=obj({'requirement_id':S,'relative_alignment':enum('BETTER','WORSE','COMPARABLE','UNCERTAIN'),'reason':S,'evidence_refs':arr(S),'comparison_evidence_refs':arr(S)})
+    comparison=obj({'sku':S,'comparison_sku':S,'preference_comparisons':arr(detail),'preferred_sku':S,'overall_reason':S,'tradeoffs':arr(S)})
+    def check_c(c):
+        seen=set(); e=[]
+        for x in c['comparisons']:
+            pair=x['sku'],x['comparison_sku']
+            if pair not in pairs or pair in seen: e.append('Invalid pair '+str(pair)); continue
+            seen.add(pair); seen_r=set(); advantages={pair[0]:[],pair[1]:[]}
+            for d in x['preference_comparisons']:
+                k=d['requirement_id']
+                if k not in rid or k in seen_r: e.append('Invalid requirement '+k); continue
+                seen_r.add(k); l,r=(matrix[s,k] for s in pair)
+                if not set(d['evidence_refs'])<=set(l['evidence_refs']) or not set(d['comparison_evidence_refs'])<=set(r['evidence_refs']): e.append('Invalid comparison references '+str(pair)+k)
+                if known_advantage(l,r) and d['relative_alignment']!='BETTER' or known_advantage(r,l) and d['relative_alignment']!='WORSE': e.append('Known positive evidence must receive preference '+str(pair)+k)
+                if d['relative_alignment']=='BETTER': advantages[pair[0]].append(k)
+                if d['relative_alignment']=='WORSE': advantages[pair[1]].append(k)
+                if d['relative_alignment']=='BETTER' and (l['knowledge_status']!='KNOWN' or not d['evidence_refs']) or d['relative_alignment']=='WORSE' and (r['knowledge_status']!='KNOWN' or not d['comparison_evidence_refs']): e.append('Advantage needs known evidence '+str(pair)+k)
+            if seen_r!=set(rid): e.append('Missing requirement comparisons '+str(pair))
+            winner=x['preferred_sku']
+            if winner not in (*pair,'TIE','UNCERTAIN') or not x['overall_reason'].strip(): e.append('Invalid overall conclusion '+str(pair))
+            if winner==pair[0] and Decimal(pairs[pair])>0 and not advantages[pair[0]]: e.append('Premium needs documented advantage '+str(pair))
+            # Unopposed known-positive advantage cannot be ignored solely because of missing evidence.
+            for s,o in (pair,pair[::-1]):
+                if any(known_advantage(matrix[s,k],matrix[o,k]) for k in rid) and not advantages[o] and winner!=s: e.append('Unopposed known-positive advantage '+s+' over '+o)
+        return e+['Missing pair '+str(p) for p in sorted(set(pairs)-seen)]
+    c=await stage('COMPARISON','Compare every pair across EVERY requirement. BETTER/WORSE describes documented customer alignment, not proven performance. Known positive versus unknown is a documented advantage; cite the known side, unknown side may have no refs. Weigh customer priorities and price; do not invent weights. Independent tests not required for documented differences. Prefer lower price for equivalent alignment. Explain all material tradeoffs. Choose preferred_sku or TIE/UNCERTAIN.',obj({'comparisons':arr(comparison)}),check_c,{'validated_assessments':a['assessments'],'required_pairs':[{'sku':s,'comparison_sku':t,'incremental_cost':v} for (s,t),v in pairs.items()]}) if pairs else {'comparisons':[]}
+    if not c: return {},accepted,stages,omitted
+    stages['COMPARISON']='PASS'; accepted['comparisons']=[{**x,'incremental_cost':pairs[x['sku'],x['comparison_sku']]} for x in c['comparisons']]
+    def check_r(r):
+        order=r['ranked_skus']; e=[]
+        if len(order)!=len(topids) or set(order)!=topids: return ['Rank exactly '+str(sorted(topids))]
+        if set(r['ranking_rationale'])!=topids or any(not v.strip() for v in r['ranking_rationale'].values()): e.append('Missing rationale')
+        for x in accepted['comparisons']:
+            s,t=x['sku'],x['comparison_sku']; w=x['preferred_sku']
+            if order.index(s)<order.index(t) and Decimal(x['incremental_cost'])>0 and w!=s: e.append('Unjustified premium '+s+' over '+t)
+            if w in (s,t) and order.index(w)>order.index(t if w==s else s): e.append('Contradicts comparison '+s+' '+t)
+        return e
+    r=await stage('RANKING','Rank only supplied eligible SKUs. Respect validated pairwise conclusions; do not invent preferences. Explain priority and value tradeoffs. No optional alternatives in this increment.',obj({'ranked_skus':arr(S),'ranking_rationale':obj({s:S for s in sorted(topids)})}),check_r,{'top_match_skus':sorted(topids),'validated_assessments':a['assessments'],'validated_comparisons':accepted['comparisons']}) if topids else {'ranked_skus':[],'ranking_rationale':{}}
+    if not r: return {},accepted,stages,omitted
+    stages['RANKING']='PASS'
+    assessments={s:[] for s in ids}
+    for x in a['assessments']:
+        status={'STRONG':'SUPPORTED','MODERATE':'SUPPORTED','WEAK':'PARTIAL','CONTRARY':'NOT_SUPPORTED','UNKNOWN':'UNKNOWN'}[x['alignment']]
+        assessments[x['sku']].append({**x,'preference':rid[x['requirement_id']]['description'],'status':status})
+    return {**r,'assessments':assessments,'alternatives':[],'premium_comparisons':[]},accepted,stages,omitted

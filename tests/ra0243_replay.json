@@ -1,0 +1,1763 @@
+{
+  "rows": [
+    {
+      "candidate": {
+        "sku": "3-02542M",
+        "product_id": "113",
+        "name": "Kingsdown Silent Partner X2 Mattress",
+        "size": "queen",
+        "price": "2799",
+        "currency": "USD",
+        "availability": "UNKNOWN",
+        "firmness": "Medium",
+        "construction": "Innerspring",
+        "cooling": "No",
+        "materials": [],
+        "attributes": {
+          "firmness": {
+            "status": "VERIFIED",
+            "source": "bigcommerce:product:113:custom_field:Firmness"
+          },
+          "construction": {
+            "status": "VERIFIED",
+            "source": "bigcommerce:product:113:custom_field:Mattress Composition Type"
+          },
+          "cooling": {
+            "status": "VERIFIED",
+            "source": "bigcommerce:product:113:custom_field:Cooling"
+          }
+        },
+        "delivery_promise_date": null,
+        "source_system": "BIGCOMMERCE",
+        "product_sku": "02542M",
+        "quantity": 1
+      },
+      "product_sku": "02542M",
+      "fulfillment": {
+        "sku": "3-02542M",
+        "status": "AVAILABLE",
+        "reason_code": "REQUESTED_DATE_FEASIBLE",
+        "promise_source": "SIMULATED_ATP",
+        "available_quantity": 6,
+        "requested_quantity": 1,
+        "earliest_delivery_date": "2026-11-30",
+        "requested_delivery_date": "2026-12-04"
+      },
+      "category": "TOP_MATCH",
+      "deviations": [],
+      "unknown": [],
+      "blocked": [],
+      "preference_assessments": [],
+      "ranking_rationale": null
+    },
+    {
+      "candidate": {
+        "sku": "3-02543M",
+        "product_id": "127",
+        "name": "Kingsdown Silent Partner X3 Mattress",
+        "size": "queen",
+        "price": "3099",
+        "currency": "USD",
+        "availability": "UNKNOWN",
+        "firmness": "Plush",
+        "construction": "Innerspring",
+        "cooling": "No",
+        "materials": [],
+        "attributes": {
+          "firmness": {
+            "status": "VERIFIED",
+            "source": "bigcommerce:product:127:custom_field:Firmness"
+          },
+          "construction": {
+            "status": "VERIFIED",
+            "source": "bigcommerce:product:127:custom_field:Mattress Composition Type"
+          },
+          "cooling": {
+            "status": "VERIFIED",
+            "source": "bigcommerce:product:127:custom_field:Cooling"
+          }
+        },
+        "delivery_promise_date": null,
+        "source_system": "BIGCOMMERCE",
+        "product_sku": "02543M",
+        "quantity": 1
+      },
+      "product_sku": "02543M",
+      "fulfillment": {
+        "sku": "3-02543M",
+        "status": "AVAILABLE",
+        "reason_code": "REQUESTED_DATE_FEASIBLE",
+        "promise_source": "SIMULATED_ATP",
+        "available_quantity": 1,
+        "requested_quantity": 1,
+        "earliest_delivery_date": "2026-11-30",
+        "requested_delivery_date": "2026-12-04"
+      },
+      "category": "RECOMMENDED_ALTERNATIVE",
+      "deviations": [
+        {
+          "constraint": "budget",
+          "actual": "3099",
+          "requested": "3000",
+          "difference": "99"
+        }
+      ],
+      "unknown": [],
+      "blocked": [],
+      "preference_assessments": [],
+      "ranking_rationale": null
+    },
+    {
+      "candidate": {
+        "sku": "3-02541M",
+        "product_id": "131",
+        "name": "Kingsdown Silent Partner X1 Mattress",
+        "size": "queen",
+        "price": "2599",
+        "currency": "USD",
+        "availability": "UNKNOWN",
+        "firmness": "Firm",
+        "construction": "Innerspring",
+        "cooling": "No",
+        "materials": [],
+        "attributes": {
+          "firmness": {
+            "status": "VERIFIED",
+            "source": "bigcommerce:product:131:custom_field:Firmness"
+          },
+          "construction": {
+            "status": "VERIFIED",
+            "source": "bigcommerce:product:131:custom_field:Mattress Composition Type"
+          },
+          "cooling": {
+            "status": "VERIFIED",
+            "source": "bigcommerce:product:131:custom_field:Cooling"
+          }
+        },
+        "delivery_promise_date": null,
+        "source_system": "BIGCOMMERCE",
+        "product_sku": "02541M",
+        "quantity": 1
+      },
+      "product_sku": "02541M",
+      "fulfillment": {
+        "sku": "3-02541M",
+        "status": "AVAILABLE",
+        "reason_code": "REQUESTED_DATE_FEASIBLE",
+        "promise_source": "SIMULATED_ATP",
+        "available_quantity": 2,
+        "requested_quantity": 1,
+        "earliest_delivery_date": "2026-11-30",
+        "requested_delivery_date": "2026-12-04"
+      },
+      "category": "TOP_MATCH",
+      "deviations": [],
+      "unknown": [],
+      "blocked": [],
+      "preference_assessments": [],
+      "ranking_rationale": null
+    },
+    {
+      "candidate": {
+        "sku": "3-52541M",
+        "product_id": "132",
+        "name": "Kluft Prestige Elysium Mattress",
+        "size": "queen",
+        "price": "6999",
+        "currency": "USD",
+        "availability": "UNKNOWN",
+        "firmness": null,
+        "construction": null,
+        "cooling": null,
+        "materials": [],
+        "attributes": {},
+        "delivery_promise_date": null,
+        "source_system": "BIGCOMMERCE",
+        "product_sku": "52541M",
+        "quantity": 1
+      },
+      "product_sku": "52541M",
+      "fulfillment": {
+        "sku": "3-52541M",
+        "status": "AVAILABLE",
+        "reason_code": "REQUESTED_DATE_FEASIBLE",
+        "promise_source": "SIMULATED_ATP",
+        "available_quantity": 2,
+        "requested_quantity": 1,
+        "earliest_delivery_date": "2026-11-30",
+        "requested_delivery_date": "2026-12-04"
+      },
+      "category": "RECOMMENDED_ALTERNATIVE",
+      "deviations": [
+        {
+          "constraint": "budget",
+          "actual": "6999",
+          "requested": "3000",
+          "difference": "3999"
+        }
+      ],
+      "unknown": [],
+      "blocked": [],
+      "preference_assessments": [],
+      "ranking_rationale": null
+    },
+    {
+      "candidate": {
+        "sku": "3-52542M",
+        "product_id": "133",
+        "name": "Kluft Prestige Infinity Mattress",
+        "size": "queen",
+        "price": "8499",
+        "currency": "USD",
+        "availability": "UNKNOWN",
+        "firmness": null,
+        "construction": null,
+        "cooling": null,
+        "materials": [],
+        "attributes": {},
+        "delivery_promise_date": null,
+        "source_system": "BIGCOMMERCE",
+        "product_sku": "52542M",
+        "quantity": 1
+      },
+      "product_sku": "52542M",
+      "fulfillment": {
+        "sku": "3-52542M",
+        "status": "AVAILABLE",
+        "reason_code": "REQUESTED_DATE_FEASIBLE",
+        "promise_source": "SIMULATED_ATP",
+        "available_quantity": 8,
+        "requested_quantity": 1,
+        "earliest_delivery_date": "2026-11-30",
+        "requested_delivery_date": "2026-12-04"
+      },
+      "category": "RECOMMENDED_ALTERNATIVE",
+      "deviations": [
+        {
+          "constraint": "budget",
+          "actual": "8499",
+          "requested": "3000",
+          "difference": "5499"
+        }
+      ],
+      "unknown": [],
+      "blocked": [],
+      "preference_assessments": [],
+      "ranking_rationale": null
+    },
+    {
+      "candidate": {
+        "sku": "3-52540M",
+        "product_id": "134",
+        "name": "Kluft Prestige Celestia Mattress",
+        "size": "queen",
+        "price": "5999",
+        "currency": "USD",
+        "availability": "UNKNOWN",
+        "firmness": null,
+        "construction": null,
+        "cooling": null,
+        "materials": [],
+        "attributes": {},
+        "delivery_promise_date": null,
+        "source_system": "BIGCOMMERCE",
+        "product_sku": "52540M",
+        "quantity": 1
+      },
+      "product_sku": "52540M",
+      "fulfillment": {
+        "sku": "3-52540M",
+        "status": "AVAILABLE",
+        "reason_code": "REQUESTED_DATE_FEASIBLE",
+        "promise_source": "SIMULATED_ATP",
+        "available_quantity": 11,
+        "requested_quantity": 1,
+        "earliest_delivery_date": "2026-11-30",
+        "requested_delivery_date": "2026-12-04"
+      },
+      "category": "RECOMMENDED_ALTERNATIVE",
+      "deviations": [
+        {
+          "constraint": "budget",
+          "actual": "5999",
+          "requested": "3000",
+          "difference": "2999"
+        }
+      ],
+      "unknown": [],
+      "blocked": [],
+      "preference_assessments": [],
+      "ranking_rationale": null
+    },
+    {
+      "candidate": {
+        "sku": "3-52533M",
+        "product_id": "136",
+        "name": "Kluft Grandeur Sophisticate Mattress",
+        "size": "queen",
+        "price": "4999",
+        "currency": "USD",
+        "availability": "UNKNOWN",
+        "firmness": null,
+        "construction": null,
+        "cooling": null,
+        "materials": [],
+        "attributes": {},
+        "delivery_promise_date": null,
+        "source_system": "BIGCOMMERCE",
+        "product_sku": "52533M",
+        "quantity": 1
+      },
+      "product_sku": "52533M",
+      "fulfillment": {
+        "sku": "3-52533M",
+        "status": "AVAILABLE",
+        "reason_code": "REQUESTED_DATE_FEASIBLE",
+        "promise_source": "SIMULATED_ATP",
+        "available_quantity": 15,
+        "requested_quantity": 1,
+        "earliest_delivery_date": "2026-11-30",
+        "requested_delivery_date": "2026-12-04"
+      },
+      "category": "RECOMMENDED_ALTERNATIVE",
+      "deviations": [
+        {
+          "constraint": "budget",
+          "actual": "4999",
+          "requested": "3000",
+          "difference": "1999"
+        }
+      ],
+      "unknown": [],
+      "blocked": [],
+      "preference_assessments": [],
+      "ranking_rationale": null
+    },
+    {
+      "candidate": {
+        "sku": "3-52532M",
+        "product_id": "137",
+        "name": "Kluft Grandeur Noble Mattress",
+        "size": "queen",
+        "price": "3499",
+        "currency": "USD",
+        "availability": "UNKNOWN",
+        "firmness": null,
+        "construction": null,
+        "cooling": null,
+        "materials": [],
+        "attributes": {},
+        "delivery_promise_date": null,
+        "source_system": "BIGCOMMERCE",
+        "product_sku": "52532M",
+        "quantity": 1
+      },
+      "product_sku": "52532M",
+      "fulfillment": {
+        "sku": "3-52532M",
+        "status": "AVAILABLE",
+        "reason_code": "REQUESTED_DATE_FEASIBLE",
+        "promise_source": "SIMULATED_ATP",
+        "available_quantity": 2,
+        "requested_quantity": 1,
+        "earliest_delivery_date": "2026-11-30",
+        "requested_delivery_date": "2026-12-04"
+      },
+      "category": "RECOMMENDED_ALTERNATIVE",
+      "deviations": [
+        {
+          "constraint": "budget",
+          "actual": "3499",
+          "requested": "3000",
+          "difference": "499"
+        }
+      ],
+      "unknown": [],
+      "blocked": [],
+      "preference_assessments": [],
+      "ranking_rationale": null
+    },
+    {
+      "candidate": {
+        "sku": "3-1",
+        "product_id": "140",
+        "name": "Hush Graph Iced 1 Mattress",
+        "size": "queen",
+        "price": "999",
+        "currency": "USD",
+        "availability": "UNKNOWN",
+        "firmness": null,
+        "construction": null,
+        "cooling": null,
+        "materials": [],
+        "attributes": {},
+        "delivery_promise_date": null,
+        "source_system": "BIGCOMMERCE",
+        "product_sku": "1",
+        "quantity": 1
+      },
+      "product_sku": "1",
+      "fulfillment": {
+        "sku": "3-1",
+        "status": "AVAILABLE",
+        "reason_code": "REQUESTED_DATE_FEASIBLE",
+        "promise_source": "SIMULATED_ATP",
+        "available_quantity": 23,
+        "requested_quantity": 1,
+        "earliest_delivery_date": "2026-11-30",
+        "requested_delivery_date": "2026-12-04"
+      },
+      "category": "TOP_MATCH",
+      "deviations": [],
+      "unknown": [],
+      "blocked": [],
+      "preference_assessments": [],
+      "ranking_rationale": null
+    },
+    {
+      "candidate": {
+        "sku": "3-2",
+        "product_id": "141",
+        "name": "Hush Graph Iced 2 Mattress",
+        "size": "queen",
+        "price": "1399",
+        "currency": "USD",
+        "availability": "UNKNOWN",
+        "firmness": null,
+        "construction": null,
+        "cooling": null,
+        "materials": [],
+        "attributes": {},
+        "delivery_promise_date": null,
+        "source_system": "BIGCOMMERCE",
+        "product_sku": "2",
+        "quantity": 1
+      },
+      "product_sku": "2",
+      "fulfillment": {
+        "sku": "3-2",
+        "status": "AVAILABLE",
+        "reason_code": "REQUESTED_DATE_FEASIBLE",
+        "promise_source": "SIMULATED_ATP",
+        "available_quantity": 21,
+        "requested_quantity": 1,
+        "earliest_delivery_date": "2026-11-30",
+        "requested_delivery_date": "2026-12-04"
+      },
+      "category": "TOP_MATCH",
+      "deviations": [],
+      "unknown": [],
+      "blocked": [],
+      "preference_assessments": [],
+      "ranking_rationale": null
+    }
+  ],
+  "evidence": {
+    "T1": {
+      "113": {
+        "canonical": {
+          "firmness": {
+            "value": "Medium",
+            "field": "Firmness",
+            "source": "BIGCOMMERCE_CUSTOM_FIELD"
+          },
+          "construction": {
+            "value": "Innerspring",
+            "field": "Mattress Composition Type",
+            "source": "BIGCOMMERCE_CUSTOM_FIELD"
+          },
+          "cooling": {
+            "value": "No",
+            "field": "Cooling",
+            "source": "BIGCOMMERCE_CUSTOM_FIELD"
+          },
+          "materials": null
+        },
+        "additional_attributes": {
+          "Firmness Scale": {
+            "value": "Medium",
+            "field": "Firmness Scale",
+            "source": "BIGCOMMERCE_CUSTOM_FIELD"
+          },
+          "Temperature Regulating": {
+            "value": "Yes",
+            "field": "Temperature Regulating",
+            "source": "BIGCOMMERCE_CUSTOM_FIELD"
+          },
+          "Cooling Scale": {
+            "value": "Temperature Regulating",
+            "field": "Cooling Scale",
+            "source": "BIGCOMMERCE_CUSTOM_FIELD"
+          },
+          "Cooling Technology": null,
+          "Sleep Position (Suits)": {
+            "value": "Side Sleeper",
+            "field": "Sleep Position (Suits)",
+            "source": "BIGCOMMERCE_CUSTOM_FIELD"
+          },
+          "Motion Isolation": {
+            "value": "Yes",
+            "field": "Motion Isolation",
+            "source": "BIGCOMMERCE_CUSTOM_FIELD"
+          },
+          "Pressure Relief": {
+            "value": "Yes",
+            "field": "Pressure Relief",
+            "source": "BIGCOMMERCE_CUSTOM_FIELD"
+          },
+          "Edge Support": {
+            "value": "Yes",
+            "field": "Edge Support",
+            "source": "BIGCOMMERCE_CUSTOM_FIELD"
+          },
+          "Mattress Thickness": {
+            "value": "13\"",
+            "field": "Mattress Thickness",
+            "source": "BIGCOMMERCE_CUSTOM_FIELD"
+          },
+          "Mattress Pillow Top Style": {
+            "value": "Euro Top",
+            "field": "Mattress Pillow Top Style",
+            "source": "BIGCOMMERCE_CUSTOM_FIELD"
+          },
+          "Mattress Top Style": {
+            "value": "Euro Top",
+            "field": "Mattress Top Style",
+            "source": "BIGCOMMERCE_CUSTOM_FIELD"
+          },
+          "Lumbar Support Type": {
+            "value": "Zoned",
+            "field": "Lumbar Support Type",
+            "source": "BIGCOMMERCE_CUSTOM_FIELD"
+          },
+          "Coil Count (Queen)": {
+            "value": "1518",
+            "field": "Coil Count (Queen)",
+            "source": "BIGCOMMERCE_CUSTOM_FIELD"
+          },
+          "Warranty": {
+            "value": "10",
+            "field": "Warranty",
+            "source": "BIGCOMMERCE_CUSTOM_FIELD"
+          }
+        },
+        "quality_issues": [
+          {
+            "code": "CONSTRUCTION_FALLBACK",
+            "severity": "INFO",
+            "message": "Construction field missing; using a named mattress-type field"
+          },
+          {
+            "code": "COOLING_TEMPERATURE_DISTINCTION",
+            "severity": "REVIEW",
+            "message": "Cooling=No and Temperature Regulating=Yes; distinct claims retained without reconciliation"
+          }
+        ]
+      },
+      "127": {
+        "canonical": {
+          "firmness": {
+            "value": "Plush",
+            "field": "Firmness",
+            "source": "BIGCOMMERCE_CUSTOM_FIELD"
+          },
+          "construction": {
+            "value": "Innerspring",
+            "field": "Mattress Composition Type",
+            "source": "BIGCOMMERCE_CUSTOM_FIELD"
+          },
+          "cooling": {
+            "value": "No",
+            "field": "Cooling",
+            "source": "BIGCOMMERCE_CUSTOM_FIELD"
+          },
+          "materials": null
+        },
+        "additional_attributes": {
+          "Firmness Scale": {
+            "value": "Plush",
+            "field": "Firmness Scale",
+            "source": "BIGCOMMERCE_CUSTOM_FIELD"
+          },
+          "Temperature Regulating": {
+            "value": "Yes",
+            "field": "Temperature Regulating",
+            "source": "BIGCOMMERCE_CUSTOM_FIELD"
+          },
+          "Cooling Scale": {
+            "value": "Temperature Regulating",
+            "field": "Cooling Scale",
+            "source": "BIGCOMMERCE_CUSTOM_FIELD"
+          },
+          "Cooling Technology": null,
+          "Sleep Position (Suits)": {
+            "value": "Side Sleeper",
+            "field": "Sleep Position (Suits)",
+            "source": "BIGCOMMERCE_CUSTOM_FIELD"
+          },
+          "Motion Isolation": {
+            "value": "Yes",
+            "field": "Motion Isolation",
+            "source": "BIGCOMMERCE_CUSTOM_FIELD"
+          },
+          "Pressure Relief": {
+            "value": "Yes",
+            "field": "Pressure Relief",
+            "source": "BIGCOMMERCE_CUSTOM_FIELD"
+          },
+          "Edge Support": {
+            "value": "Yes",
+            "field": "Edge Support",
+            "source": "BIGCOMMERCE_CUSTOM_FIELD"
+          },
+          "Mattress Thickness": {
+            "value": "14.5\"",
+            "field": "Mattress Thickness",
+            "source": "BIGCOMMERCE_CUSTOM_FIELD"
+          },
+          "Mattress Pillow Top Style": {
+            "value": "Euro Top",
+            "field": "Mattress Pillow Top Style",
+            "source": "BIGCOMMERCE_CUSTOM_FIELD"
+          },
+          "Mattress Top Style": {
+            "value": "Euro Top",
+            "field": "Mattress Top Style",
+            "source": "BIGCOMMERCE_CUSTOM_FIELD"
+          },
+          "Lumbar Support Type": {
+            "value": "Zoned",
+            "field": "Lumbar Support Type",
+            "source": "BIGCOMMERCE_CUSTOM_FIELD"
+          },
+          "Coil Count (Queen)": {
+            "value": "1518",
+            "field": "Coil Count (Queen)",
+            "source": "BIGCOMMERCE_CUSTOM_FIELD"
+          },
+          "Warranty": {
+            "value": "10",
+            "field": "Warranty",
+            "source": "BIGCOMMERCE_CUSTOM_FIELD"
+          }
+        },
+        "quality_issues": [
+          {
+            "code": "CONSTRUCTION_FALLBACK",
+            "severity": "INFO",
+            "message": "Construction field missing; using a named mattress-type field"
+          },
+          {
+            "code": "COOLING_TEMPERATURE_DISTINCTION",
+            "severity": "REVIEW",
+            "message": "Cooling=No and Temperature Regulating=Yes; distinct claims retained without reconciliation"
+          }
+        ]
+      },
+      "130": {
+        "canonical": {
+          "firmness": {
+            "value": "Firm",
+            "field": "Firmness",
+            "source": "BIGCOMMERCE_CUSTOM_FIELD"
+          },
+          "construction": {
+            "value": "Innerspring",
+            "field": "Mattress Composition Type",
+            "source": "BIGCOMMERCE_CUSTOM_FIELD"
+          },
+          "cooling": {
+            "value": "No",
+            "field": "Cooling",
+            "source": "BIGCOMMERCE_CUSTOM_FIELD"
+          },
+          "materials": null
+        },
+        "additional_attributes": {
+          "Firmness Scale": {
+            "value": "Extra Firm",
+            "field": "Firmness Scale",
+            "source": "BIGCOMMERCE_CUSTOM_FIELD"
+          },
+          "Temperature Regulating": {
+            "value": "Yes",
+            "field": "Temperature Regulating",
+            "source": "BIGCOMMERCE_CUSTOM_FIELD"
+          },
+          "Cooling Scale": {
+            "value": "Temperature Regulating",
+            "field": "Cooling Scale",
+            "source": "BIGCOMMERCE_CUSTOM_FIELD"
+          },
+          "Cooling Technology": null,
+          "Sleep Position (Suits)": {
+            "value": "Back or Stomach Sleeper",
+            "field": "Sleep Position (Suits)",
+            "source": "BIGCOMMERCE_CUSTOM_FIELD"
+          },
+          "Motion Isolation": {
+            "value": "Yes",
+            "field": "Motion Isolation",
+            "source": "BIGCOMMERCE_CUSTOM_FIELD"
+          },
+          "Pressure Relief": {
+            "value": "Yes",
+            "field": "Pressure Relief",
+            "source": "BIGCOMMERCE_CUSTOM_FIELD"
+          },
+          "Edge Support": {
+            "value": "Yes",
+            "field": "Edge Support",
+            "source": "BIGCOMMERCE_CUSTOM_FIELD"
+          },
+          "Mattress Thickness": {
+            "value": "12\"",
+            "field": "Mattress Thickness",
+            "source": "BIGCOMMERCE_CUSTOM_FIELD"
+          },
+          "Mattress Pillow Top Style": {
+            "value": "Tight Top",
+            "field": "Mattress Pillow Top Style",
+            "source": "BIGCOMMERCE_CUSTOM_FIELD"
+          },
+          "Mattress Top Style": {
+            "value": "Tight Top",
+            "field": "Mattress Top Style",
+            "source": "BIGCOMMERCE_CUSTOM_FIELD"
+          },
+          "Lumbar Support Type": {
+            "value": "Zoned",
+            "field": "Lumbar Support Type",
+            "source": "BIGCOMMERCE_CUSTOM_FIELD"
+          },
+          "Coil Count (Queen)": {
+            "value": "1518",
+            "field": "Coil Count (Queen)",
+            "source": "BIGCOMMERCE_CUSTOM_FIELD"
+          },
+          "Warranty": {
+            "value": "10",
+            "field": "Warranty",
+            "source": "BIGCOMMERCE_CUSTOM_FIELD"
+          }
+        },
+        "quality_issues": [
+          {
+            "code": "CONSTRUCTION_FALLBACK",
+            "severity": "INFO",
+            "message": "Construction field missing; using a named mattress-type field"
+          },
+          {
+            "code": "COOLING_TEMPERATURE_DISTINCTION",
+            "severity": "REVIEW",
+            "message": "Cooling=No and Temperature Regulating=Yes; distinct claims retained without reconciliation"
+          },
+          {
+            "code": "FIRMNESS_SCALE_DIFFERENCE",
+            "severity": "REVIEW",
+            "message": "Firmness and Firmness Scale differ; both values retained"
+          }
+        ]
+      },
+      "131": {
+        "canonical": {
+          "firmness": {
+            "value": "Firm",
+            "field": "Firmness",
+            "source": "BIGCOMMERCE_CUSTOM_FIELD"
+          },
+          "construction": {
+            "value": "Innerspring",
+            "field": "Mattress Composition Type",
+            "source": "BIGCOMMERCE_CUSTOM_FIELD"
+          },
+          "cooling": {
+            "value": "No",
+            "field": "Cooling",
+            "source": "BIGCOMMERCE_CUSTOM_FIELD"
+          },
+          "materials": null
+        },
+        "additional_attributes": {
+          "Firmness Scale": {
+            "value": "Firm",
+            "field": "Firmness Scale",
+            "source": "BIGCOMMERCE_CUSTOM_FIELD"
+          },
+          "Temperature Regulating": {
+            "value": "Yes",
+            "field": "Temperature Regulating",
+            "source": "BIGCOMMERCE_CUSTOM_FIELD"
+          },
+          "Cooling Scale": {
+            "value": "Temperature Regulating",
+            "field": "Cooling Scale",
+            "source": "BIGCOMMERCE_CUSTOM_FIELD"
+          },
+          "Cooling Technology": null,
+          "Sleep Position (Suits)": {
+            "value": "Back or Stomach Sleeper",
+            "field": "Sleep Position (Suits)",
+            "source": "BIGCOMMERCE_CUSTOM_FIELD"
+          },
+          "Motion Isolation": {
+            "value": "Yes",
+            "field": "Motion Isolation",
+            "source": "BIGCOMMERCE_CUSTOM_FIELD"
+          },
+          "Pressure Relief": {
+            "value": "Yes",
+            "field": "Pressure Relief",
+            "source": "BIGCOMMERCE_CUSTOM_FIELD"
+          },
+          "Edge Support": {
+            "value": "Yes",
+            "field": "Edge Support",
+            "source": "BIGCOMMERCE_CUSTOM_FIELD"
+          },
+          "Mattress Thickness": {
+            "value": "13\"",
+            "field": "Mattress Thickness",
+            "source": "BIGCOMMERCE_CUSTOM_FIELD"
+          },
+          "Mattress Pillow Top Style": {
+            "value": "Tight Top",
+            "field": "Mattress Pillow Top Style",
+            "source": "BIGCOMMERCE_CUSTOM_FIELD"
+          },
+          "Mattress Top Style": {
+            "value": "Tight Top",
+            "field": "Mattress Top Style",
+            "source": "BIGCOMMERCE_CUSTOM_FIELD"
+          },
+          "Lumbar Support Type": {
+            "value": "Zoned",
+            "field": "Lumbar Support Type",
+            "source": "BIGCOMMERCE_CUSTOM_FIELD"
+          },
+          "Coil Count (Queen)": {
+            "value": "1518",
+            "field": "Coil Count (Queen)",
+            "source": "BIGCOMMERCE_CUSTOM_FIELD"
+          },
+          "Warranty": {
+            "value": "10",
+            "field": "Warranty",
+            "source": "BIGCOMMERCE_CUSTOM_FIELD"
+          }
+        },
+        "quality_issues": [
+          {
+            "code": "CONSTRUCTION_FALLBACK",
+            "severity": "INFO",
+            "message": "Construction field missing; using a named mattress-type field"
+          },
+          {
+            "code": "COOLING_TEMPERATURE_DISTINCTION",
+            "severity": "REVIEW",
+            "message": "Cooling=No and Temperature Regulating=Yes; distinct claims retained without reconciliation"
+          }
+        ]
+      },
+      "132": {
+        "canonical": {
+          "firmness": null,
+          "construction": null,
+          "cooling": null,
+          "materials": null
+        },
+        "additional_attributes": {
+          "Firmness Scale": null,
+          "Temperature Regulating": null,
+          "Cooling Scale": null,
+          "Cooling Technology": null,
+          "Sleep Position (Suits)": null,
+          "Motion Isolation": null,
+          "Pressure Relief": null,
+          "Edge Support": null,
+          "Mattress Thickness": null,
+          "Mattress Pillow Top Style": null,
+          "Mattress Top Style": null,
+          "Lumbar Support Type": null,
+          "Coil Count (Queen)": null,
+          "Warranty": null
+        },
+        "quality_issues": []
+      },
+      "133": {
+        "canonical": {
+          "firmness": null,
+          "construction": null,
+          "cooling": null,
+          "materials": null
+        },
+        "additional_attributes": {
+          "Firmness Scale": null,
+          "Temperature Regulating": null,
+          "Cooling Scale": null,
+          "Cooling Technology": null,
+          "Sleep Position (Suits)": null,
+          "Motion Isolation": null,
+          "Pressure Relief": null,
+          "Edge Support": null,
+          "Mattress Thickness": null,
+          "Mattress Pillow Top Style": null,
+          "Mattress Top Style": null,
+          "Lumbar Support Type": null,
+          "Coil Count (Queen)": null,
+          "Warranty": null
+        },
+        "quality_issues": []
+      },
+      "134": {
+        "canonical": {
+          "firmness": null,
+          "construction": null,
+          "cooling": null,
+          "materials": null
+        },
+        "additional_attributes": {
+          "Firmness Scale": null,
+          "Temperature Regulating": null,
+          "Cooling Scale": null,
+          "Cooling Technology": null,
+          "Sleep Position (Suits)": null,
+          "Motion Isolation": null,
+          "Pressure Relief": null,
+          "Edge Support": null,
+          "Mattress Thickness": null,
+          "Mattress Pillow Top Style": null,
+          "Mattress Top Style": null,
+          "Lumbar Support Type": null,
+          "Coil Count (Queen)": null,
+          "Warranty": null
+        },
+        "quality_issues": []
+      },
+      "135": {
+        "canonical": {
+          "firmness": null,
+          "construction": null,
+          "cooling": null,
+          "materials": null
+        },
+        "additional_attributes": {
+          "Firmness Scale": null,
+          "Temperature Regulating": null,
+          "Cooling Scale": null,
+          "Cooling Technology": null,
+          "Sleep Position (Suits)": null,
+          "Motion Isolation": null,
+          "Pressure Relief": null,
+          "Edge Support": null,
+          "Mattress Thickness": null,
+          "Mattress Pillow Top Style": null,
+          "Mattress Top Style": null,
+          "Lumbar Support Type": null,
+          "Coil Count (Queen)": null,
+          "Warranty": null
+        },
+        "quality_issues": []
+      },
+      "136": {
+        "canonical": {
+          "firmness": null,
+          "construction": null,
+          "cooling": null,
+          "materials": null
+        },
+        "additional_attributes": {
+          "Firmness Scale": null,
+          "Temperature Regulating": null,
+          "Cooling Scale": null,
+          "Cooling Technology": null,
+          "Sleep Position (Suits)": null,
+          "Motion Isolation": null,
+          "Pressure Relief": null,
+          "Edge Support": null,
+          "Mattress Thickness": null,
+          "Mattress Pillow Top Style": null,
+          "Mattress Top Style": null,
+          "Lumbar Support Type": null,
+          "Coil Count (Queen)": null,
+          "Warranty": null
+        },
+        "quality_issues": []
+      },
+      "137": {
+        "canonical": {
+          "firmness": null,
+          "construction": null,
+          "cooling": null,
+          "materials": null
+        },
+        "additional_attributes": {
+          "Firmness Scale": null,
+          "Temperature Regulating": null,
+          "Cooling Scale": null,
+          "Cooling Technology": null,
+          "Sleep Position (Suits)": null,
+          "Motion Isolation": null,
+          "Pressure Relief": null,
+          "Edge Support": null,
+          "Mattress Thickness": null,
+          "Mattress Pillow Top Style": null,
+          "Mattress Top Style": null,
+          "Lumbar Support Type": null,
+          "Coil Count (Queen)": null,
+          "Warranty": null
+        },
+        "quality_issues": []
+      },
+      "140": {
+        "canonical": {
+          "firmness": null,
+          "construction": null,
+          "cooling": null,
+          "materials": null
+        },
+        "additional_attributes": {
+          "Firmness Scale": null,
+          "Temperature Regulating": null,
+          "Cooling Scale": null,
+          "Cooling Technology": null,
+          "Sleep Position (Suits)": null,
+          "Motion Isolation": null,
+          "Pressure Relief": null,
+          "Edge Support": null,
+          "Mattress Thickness": null,
+          "Mattress Pillow Top Style": null,
+          "Mattress Top Style": null,
+          "Lumbar Support Type": null,
+          "Coil Count (Queen)": null,
+          "Warranty": null
+        },
+        "quality_issues": []
+      },
+      "141": {
+        "canonical": {
+          "firmness": null,
+          "construction": null,
+          "cooling": null,
+          "materials": null
+        },
+        "additional_attributes": {
+          "Firmness Scale": null,
+          "Temperature Regulating": null,
+          "Cooling Scale": null,
+          "Cooling Technology": null,
+          "Sleep Position (Suits)": null,
+          "Motion Isolation": null,
+          "Pressure Relief": null,
+          "Edge Support": null,
+          "Mattress Thickness": null,
+          "Mattress Pillow Top Style": null,
+          "Mattress Top Style": null,
+          "Lumbar Support Type": null,
+          "Coil Count (Queen)": null,
+          "Warranty": null
+        },
+        "quality_issues": []
+      },
+      "142": {
+        "canonical": {
+          "firmness": null,
+          "construction": null,
+          "cooling": null,
+          "materials": null
+        },
+        "additional_attributes": {
+          "Firmness Scale": null,
+          "Temperature Regulating": null,
+          "Cooling Scale": null,
+          "Cooling Technology": null,
+          "Sleep Position (Suits)": null,
+          "Motion Isolation": null,
+          "Pressure Relief": null,
+          "Edge Support": null,
+          "Mattress Thickness": null,
+          "Mattress Pillow Top Style": null,
+          "Mattress Top Style": null,
+          "Lumbar Support Type": null,
+          "Coil Count (Queen)": null,
+          "Warranty": null
+        },
+        "quality_issues": []
+      },
+      "143": {
+        "canonical": {
+          "firmness": null,
+          "construction": null,
+          "cooling": null,
+          "materials": null
+        },
+        "additional_attributes": {
+          "Firmness Scale": null,
+          "Temperature Regulating": null,
+          "Cooling Scale": null,
+          "Cooling Technology": null,
+          "Sleep Position (Suits)": null,
+          "Motion Isolation": null,
+          "Pressure Relief": null,
+          "Edge Support": null,
+          "Mattress Thickness": null,
+          "Mattress Pillow Top Style": null,
+          "Mattress Top Style": null,
+          "Lumbar Support Type": null,
+          "Coil Count (Queen)": null,
+          "Warranty": null
+        },
+        "quality_issues": []
+      },
+      "144": {
+        "canonical": {
+          "firmness": null,
+          "construction": null,
+          "cooling": null,
+          "materials": null
+        },
+        "additional_attributes": {
+          "Firmness Scale": null,
+          "Temperature Regulating": null,
+          "Cooling Scale": null,
+          "Cooling Technology": null,
+          "Sleep Position (Suits)": null,
+          "Motion Isolation": null,
+          "Pressure Relief": null,
+          "Edge Support": null,
+          "Mattress Thickness": null,
+          "Mattress Pillow Top Style": null,
+          "Mattress Top Style": null,
+          "Lumbar Support Type": null,
+          "Coil Count (Queen)": null,
+          "Warranty": null
+        },
+        "quality_issues": []
+      }
+    },
+    "T3": {
+      "query": "motion isolation and cooling features",
+      "results": [
+        {
+          "chunk_id": "e6612434016c8c602f1fd3e8533a96595b35fd511306332dd08e03de18e76843",
+          "document_id": "11e316c33da5f4ed9affeb4888c139b36fa4d0282bae7a89bad501db4478ca0c",
+          "filename": "KINGSDOWN - XTECH - EN.pdf",
+          "page_number": 3,
+          "section_type": "COMFORT_LAYERS",
+          "content_format": "TEXT",
+          "retrieval_text": "COMFORT LAYERS/UPHOLSTERY\n7 XTECH COOL (EXCLUSIVE)\nEmbedded heat-releasing graphite strips remove excess body\nheat all night long\nFLEXATRON PAD\nFLEXATRON PAD\n",
+          "product_skus": [
+            "02541M"
+          ],
+          "similarity": 0.47676012963130043
+        },
+        {
+          "chunk_id": "35dca835de7fea15d36eeaf668ada7d6d59020ffd2ccdb175c7ea581437a3db8",
+          "document_id": "11e316c33da5f4ed9affeb4888c139b36fa4d0282bae7a89bad501db4478ca0c",
+          "filename": "KINGSDOWN - XTECH - EN.pdf",
+          "page_number": 4,
+          "section_type": "COMFORT_LAYERS",
+          "content_format": "TEXT",
+          "retrieval_text": "COMFORT LAYERS/UPHOLSTERY\n7 XTECH COOL (EXCLUSIVE)\nEmbedded heat-releasing graphite strips remove excess body\nheat all night long\n8 2\u201d CONVOLUTED COMFORT FOAM\nAdvanced comfort layer that allows increased airflow and\npressure relieving comfort\n",
+          "product_skus": [
+            "02542M"
+          ],
+          "similarity": 0.4742240955529152
+        },
+        {
+          "chunk_id": "5ed38ae853bd94c0cd48f56c01528fea5c40e62e9821421ef7f8940728f9c264",
+          "document_id": "11e316c33da5f4ed9affeb4888c139b36fa4d0282bae7a89bad501db4478ca0c",
+          "filename": "KINGSDOWN - XTECH - EN.pdf",
+          "page_number": 3,
+          "section_type": "SUPPORT_SYSTEM",
+          "content_format": "TEXT",
+          "retrieval_text": "COIL SYSTEM\n8 1518 XTECH SUPPORT SYSTEM (EXCLUSIVE)\nGradient wave coils in the centre third of the mattress\noffer targeted lumbar support.\nMOTION SEPARATION FOAM\nReduces motion transfer for an undisturbed night\u2019s sleep\n10 TRANSITION EDGE (EXCLUSIVE)\nDual reinforced-edge support coils deliver a firmer\nsitting edge\n11 AIRFLOW SURROUND FOAM ENCASEMENT\nFor increased sleeping surface, a strong sitting edge,\nand enhanced cooling\n",
+          "product_skus": [
+            "02541M"
+          ],
+          "similarity": 0.46000232363762095
+        },
+        {
+          "chunk_id": "5c2a39e09741f4d86211fbf541ce2c1c6347007a11d7c66b601c0d97f65bc757",
+          "document_id": "11e316c33da5f4ed9affeb4888c139b36fa4d0282bae7a89bad501db4478ca0c",
+          "filename": "KINGSDOWN - XTECH - EN.pdf",
+          "page_number": 4,
+          "section_type": "SUPPORT_SYSTEM",
+          "content_format": "TEXT",
+          "retrieval_text": "COIL SYSTEM\n9 1518 XTECH SUPPORT SYSTEM (EXCLUSIVE)\nGradient wave coils in the centre third of the mattress\noffer targeted lumbar support.\n10 MOTION SEPARATION FOAM\nReduces motion transfer for an undisturbed night\u2019s sleep\n11 TRANSITION EDGE (EXCLUSIVE)\nDual reinforced-edge support coils deliver a firmer\nsitting edge\n12 AIRFLOW SURROUND FOAM ENCASEMENT\nFor increased sleeping surface, a strong sitting edge,\nand enhanced cooling\n",
+          "product_skus": [
+            "02542M"
+          ],
+          "similarity": 0.4592942097505305
+        },
+        {
+          "chunk_id": "9dd4936fc8c7a0382510d684bf3b48915953ebc5b021e9bf0bba9bdc0d1565c7",
+          "document_id": "11e316c33da5f4ed9affeb4888c139b36fa4d0282bae7a89bad501db4478ca0c",
+          "filename": "KINGSDOWN - XTECH - EN.pdf",
+          "page_number": 5,
+          "section_type": "SUPPORT_SYSTEM",
+          "content_format": "TEXT",
+          "retrieval_text": "COIL SYSTEM\n9 1518 XTECH SUPPORT SYSTEM (EXCLUSIVE)\nGradient wave coils in the centre third of the mattress offer\ntargeted lumbar support.\n10 MOTION SEPARATION FOAM\nReduces motion transfer for an undisturbed night\u2019s sleep\n11 TRANSITION EDGE (EXCLUSIVE)\nDual reinforced-edge support coils deliver a firmer\nsitting edge\n12 AIRFLOW SURROUND FOAM ENCASEMENT\nFor increased sleeping surface, a strong sitting edge,\nand enhanced cooling\n",
+          "product_skus": [
+            "02543M"
+          ],
+          "similarity": 0.4591689600221569
+        }
+      ],
+      "source_type": "MANUFACTURER",
+      "guidance": "Manufacturer statements are not independently verified; preserve attribution and qualifiers."
+    }
+  },
+  "initial": {
+    "ranked_skus": [
+      "3-02541M",
+      "3-02542M",
+      "3-02543M",
+      "3-1",
+      "3-2",
+      "3-52532M",
+      "3-52533M",
+      "3-52540M",
+      "3-52541M",
+      "3-52542M"
+    ],
+    "assessments": {
+      "3-02542M": [
+        {
+          "preference": "Good motion isolation",
+          "status": "SUPPORTED",
+          "reason": "The mattress has motion separation foam that reduces motion transfer for an undisturbed sleep.",
+          "evidence_refs": [
+            "5c2a39e09741f4d86211fbf541ce2c1c6347007a11d7c66b601c0d97f65bc757"
+          ]
+        },
+        {
+          "preference": "Good cooling characteristics",
+          "status": "PARTIAL",
+          "reason": "The mattress is temperature regulating but explicitly marked as not having cooling features.",
+          "evidence_refs": [
+            "T1",
+            "5c2a39e09741f4d86211fbf541ce2c1c6347007a11d7c66b601c0d97f65bc757"
+          ]
+        }
+      ],
+      "3-02543M": [
+        {
+          "preference": "Good motion isolation",
+          "status": "SUPPORTED",
+          "reason": "The mattress has motion separation foam that reduces motion transfer for an undisturbed sleep.",
+          "evidence_refs": [
+            "9dd4936fc8c7a0382510d684bf3b48915953ebc5b021e9bf0bba9bdc0d1565c7"
+          ]
+        },
+        {
+          "preference": "Good cooling characteristics",
+          "status": "PARTIAL",
+          "reason": "The mattress is temperature regulating but explicitly marked as not having cooling features.",
+          "evidence_refs": [
+            "T1",
+            "9dd4936fc8c7a0382510d684bf3b48915953ebc5b021e9bf0bba9bdc0d1565c7"
+          ]
+        }
+      ],
+      "3-02541M": [
+        {
+          "preference": "Good motion isolation",
+          "status": "SUPPORTED",
+          "reason": "The mattress has motion separation foam that reduces motion transfer for an undisturbed sleep.",
+          "evidence_refs": [
+            "5ed38ae853bd94c0cd48f56c01528fea5c40e62e9821421ef7f8940728f9c264"
+          ]
+        },
+        {
+          "preference": "Good cooling characteristics",
+          "status": "PARTIAL",
+          "reason": "The mattress is temperature regulating but explicitly marked as not having cooling features.",
+          "evidence_refs": [
+            "T1",
+            "5ed38ae853bd94c0cd48f56c01528fea5c40e62e9821421ef7f8940728f9c264"
+          ]
+        }
+      ],
+      "3-52541M": [
+        {
+          "preference": "Good motion isolation",
+          "status": "UNKNOWN",
+          "reason": "No information available on motion isolation features.",
+          "evidence_refs": []
+        },
+        {
+          "preference": "Good cooling characteristics",
+          "status": "UNKNOWN",
+          "reason": "No information available on cooling features.",
+          "evidence_refs": []
+        },
+        {
+          "preference": "Budget",
+          "status": "NOT_SUPPORTED",
+          "reason": "The price exceeds the budget by $3999.",
+          "evidence_refs": []
+        }
+      ],
+      "3-52542M": [
+        {
+          "preference": "Good motion isolation",
+          "status": "UNKNOWN",
+          "reason": "No information available on motion isolation features.",
+          "evidence_refs": []
+        },
+        {
+          "preference": "Good cooling characteristics",
+          "status": "UNKNOWN",
+          "reason": "No information available on cooling features.",
+          "evidence_refs": []
+        },
+        {
+          "preference": "Budget",
+          "status": "NOT_SUPPORTED",
+          "reason": "The price exceeds the budget by $5499.",
+          "evidence_refs": []
+        }
+      ],
+      "3-52540M": [
+        {
+          "preference": "Good motion isolation",
+          "status": "UNKNOWN",
+          "reason": "No information available on motion isolation features.",
+          "evidence_refs": []
+        },
+        {
+          "preference": "Good cooling characteristics",
+          "status": "UNKNOWN",
+          "reason": "No information available on cooling features.",
+          "evidence_refs": []
+        },
+        {
+          "preference": "Budget",
+          "status": "NOT_SUPPORTED",
+          "reason": "The price exceeds the budget by $2999.",
+          "evidence_refs": []
+        }
+      ],
+      "3-52533M": [
+        {
+          "preference": "Good motion isolation",
+          "status": "UNKNOWN",
+          "reason": "No information available on motion isolation features.",
+          "evidence_refs": []
+        },
+        {
+          "preference": "Good cooling characteristics",
+          "status": "UNKNOWN",
+          "reason": "No information available on cooling features.",
+          "evidence_refs": []
+        },
+        {
+          "preference": "Budget",
+          "status": "NOT_SUPPORTED",
+          "reason": "The price exceeds the budget by $1999.",
+          "evidence_refs": []
+        }
+      ],
+      "3-52532M": [
+        {
+          "preference": "Good motion isolation",
+          "status": "UNKNOWN",
+          "reason": "No information available on motion isolation features.",
+          "evidence_refs": []
+        },
+        {
+          "preference": "Good cooling characteristics",
+          "status": "UNKNOWN",
+          "reason": "No information available on cooling features.",
+          "evidence_refs": []
+        },
+        {
+          "preference": "Budget",
+          "status": "NOT_SUPPORTED",
+          "reason": "The price exceeds the budget by $499.",
+          "evidence_refs": []
+        }
+      ],
+      "3-1": [
+        {
+          "preference": "Good motion isolation",
+          "status": "UNKNOWN",
+          "reason": "No information available on motion isolation features.",
+          "evidence_refs": []
+        },
+        {
+          "preference": "Good cooling characteristics",
+          "status": "UNKNOWN",
+          "reason": "No information available on cooling features.",
+          "evidence_refs": []
+        }
+      ],
+      "3-2": [
+        {
+          "preference": "Good motion isolation",
+          "status": "UNKNOWN",
+          "reason": "No information available on motion isolation features.",
+          "evidence_refs": []
+        },
+        {
+          "preference": "Good cooling characteristics",
+          "status": "UNKNOWN",
+          "reason": "No information available on cooling features.",
+          "evidence_refs": []
+        }
+      ]
+    },
+    "ranking_rationale": {
+      "3-02542M": "Offers good motion isolation and partial cooling characteristics, aligning with customer preferences. Priced within budget.",
+      "3-02543M": "Similar to 3-02542M but exceeds budget slightly. Offers good motion isolation and partial cooling characteristics.",
+      "3-02541M": "Offers good motion isolation and partial cooling characteristics, aligning with customer preferences. Priced within budget.",
+      "3-52541M": "Lacks information on motion isolation and cooling features. Exceeds budget significantly.",
+      "3-52542M": "Lacks information on motion isolation and cooling features. Exceeds budget significantly.",
+      "3-52540M": "Lacks information on motion isolation and cooling features. Exceeds budget significantly.",
+      "3-52533M": "Lacks information on motion isolation and cooling features. Exceeds budget significantly.",
+      "3-52532M": "Lacks information on motion isolation and cooling features. Exceeds budget slightly.",
+      "3-1": "Lacks information on motion isolation and cooling features but is priced well below budget.",
+      "3-2": "Lacks information on motion isolation and cooling features but is priced well below budget."
+    },
+    "alternatives": [
+      {
+        "sku": "3-02543M",
+        "comparison_sku": "3-02542M",
+        "preference": "Budget",
+        "benefit": "The 3-02542M is within budget while offering similar features.",
+        "evidence_refs": [
+          "T1"
+        ]
+      }
+    ]
+  },
+  "corrected": {
+    "ranked_skus": [
+      "3-02541M",
+      "3-02542M",
+      "3-1",
+      "3-2"
+    ],
+    "assessments": {
+      "3-02542M": [
+        {
+          "preference": "Good motion isolation",
+          "status": "SUPPORTED",
+          "reason": "The mattress has motion separation foam that reduces motion transfer for an undisturbed sleep.",
+          "evidence_refs": [
+            "5c2a39e09741f4d86211fbf541ce2c1c6347007a11d7c66b601c0d97f65bc757"
+          ]
+        },
+        {
+          "preference": "Good cooling characteristics",
+          "status": "PARTIAL",
+          "reason": "The mattress is temperature regulating but explicitly marked as not having cooling features.",
+          "evidence_refs": [
+            "T1",
+            "5c2a39e09741f4d86211fbf541ce2c1c6347007a11d7c66b601c0d97f65bc757"
+          ]
+        }
+      ],
+      "3-02543M": [
+        {
+          "preference": "Good motion isolation",
+          "status": "SUPPORTED",
+          "reason": "The mattress has motion separation foam that reduces motion transfer for an undisturbed sleep.",
+          "evidence_refs": [
+            "9dd4936fc8c7a0382510d684bf3b48915953ebc5b021e9bf0bba9bdc0d1565c7"
+          ]
+        },
+        {
+          "preference": "Good cooling characteristics",
+          "status": "PARTIAL",
+          "reason": "The mattress is temperature regulating but explicitly marked as not having cooling features.",
+          "evidence_refs": [
+            "T1",
+            "9dd4936fc8c7a0382510d684bf3b48915953ebc5b021e9bf0bba9bdc0d1565c7"
+          ]
+        }
+      ],
+      "3-02541M": [
+        {
+          "preference": "Good motion isolation",
+          "status": "SUPPORTED",
+          "reason": "The mattress has motion separation foam that reduces motion transfer for an undisturbed sleep.",
+          "evidence_refs": [
+            "5ed38ae853bd94c0cd48f56c01528fea5c40e62e9821421ef7f8940728f9c264"
+          ]
+        },
+        {
+          "preference": "Good cooling characteristics",
+          "status": "PARTIAL",
+          "reason": "The mattress is temperature regulating but explicitly marked as not having cooling features.",
+          "evidence_refs": [
+            "T1",
+            "5ed38ae853bd94c0cd48f56c01528fea5c40e62e9821421ef7f8940728f9c264"
+          ]
+        }
+      ],
+      "3-52541M": [
+        {
+          "preference": "Good motion isolation",
+          "status": "UNKNOWN",
+          "reason": "No information available on motion isolation features.",
+          "evidence_refs": []
+        },
+        {
+          "preference": "Good cooling characteristics",
+          "status": "UNKNOWN",
+          "reason": "No information available on cooling features.",
+          "evidence_refs": []
+        },
+        {
+          "preference": "Budget",
+          "status": "NOT_SUPPORTED",
+          "reason": "The price exceeds the budget by $3999.",
+          "evidence_refs": []
+        }
+      ],
+      "3-52542M": [
+        {
+          "preference": "Good motion isolation",
+          "status": "UNKNOWN",
+          "reason": "No information available on motion isolation features.",
+          "evidence_refs": []
+        },
+        {
+          "preference": "Good cooling characteristics",
+          "status": "UNKNOWN",
+          "reason": "No information available on cooling features.",
+          "evidence_refs": []
+        },
+        {
+          "preference": "Budget",
+          "status": "NOT_SUPPORTED",
+          "reason": "The price exceeds the budget by $5499.",
+          "evidence_refs": []
+        }
+      ],
+      "3-52540M": [
+        {
+          "preference": "Good motion isolation",
+          "status": "UNKNOWN",
+          "reason": "No information available on motion isolation features.",
+          "evidence_refs": []
+        },
+        {
+          "preference": "Good cooling characteristics",
+          "status": "UNKNOWN",
+          "reason": "No information available on cooling features.",
+          "evidence_refs": []
+        },
+        {
+          "preference": "Budget",
+          "status": "NOT_SUPPORTED",
+          "reason": "The price exceeds the budget by $2999.",
+          "evidence_refs": []
+        }
+      ],
+      "3-52533M": [
+        {
+          "preference": "Good motion isolation",
+          "status": "UNKNOWN",
+          "reason": "No information available on motion isolation features.",
+          "evidence_refs": []
+        },
+        {
+          "preference": "Good cooling characteristics",
+          "status": "UNKNOWN",
+          "reason": "No information available on cooling features.",
+          "evidence_refs": []
+        },
+        {
+          "preference": "Budget",
+          "status": "NOT_SUPPORTED",
+          "reason": "The price exceeds the budget by $1999.",
+          "evidence_refs": []
+        }
+      ],
+      "3-52532M": [
+        {
+          "preference": "Good motion isolation",
+          "status": "UNKNOWN",
+          "reason": "No information available on motion isolation features.",
+          "evidence_refs": []
+        },
+        {
+          "preference": "Good cooling characteristics",
+          "status": "UNKNOWN",
+          "reason": "No information available on cooling features.",
+          "evidence_refs": []
+        },
+        {
+          "preference": "Budget",
+          "status": "NOT_SUPPORTED",
+          "reason": "The price exceeds the budget by $499.",
+          "evidence_refs": []
+        }
+      ],
+      "3-1": [
+        {
+          "preference": "Good motion isolation",
+          "status": "UNKNOWN",
+          "reason": "No information available on motion isolation features.",
+          "evidence_refs": []
+        },
+        {
+          "preference": "Good cooling characteristics",
+          "status": "UNKNOWN",
+          "reason": "No information available on cooling features.",
+          "evidence_refs": []
+        }
+      ],
+      "3-2": [
+        {
+          "preference": "Good motion isolation",
+          "status": "UNKNOWN",
+          "reason": "No information available on motion isolation features.",
+          "evidence_refs": []
+        },
+        {
+          "preference": "Good cooling characteristics",
+          "status": "UNKNOWN",
+          "reason": "No information available on cooling features.",
+          "evidence_refs": []
+        }
+      ]
+    },
+    "ranking_rationale": {
+      "3-02542M": "Offers good motion isolation and partial cooling characteristics, aligning with customer preferences. Priced within budget.",
+      "3-02543M": "Similar to 3-02542M but exceeds budget slightly. Offers good motion isolation and partial cooling characteristics.",
+      "3-02541M": "Offers good motion isolation and partial cooling characteristics, aligning with customer preferences. Priced within budget.",
+      "3-52541M": "Lacks information on motion isolation and cooling features. Exceeds budget significantly.",
+      "3-52542M": "Lacks information on motion isolation and cooling features. Exceeds budget significantly.",
+      "3-52540M": "Lacks information on motion isolation and cooling features. Exceeds budget significantly.",
+      "3-52533M": "Lacks information on motion isolation and cooling features. Exceeds budget significantly.",
+      "3-52532M": "Lacks information on motion isolation and cooling features. Exceeds budget slightly.",
+      "3-1": "Lacks information on motion isolation and cooling features but is priced well below budget.",
+      "3-2": "Lacks information on motion isolation and cooling features but is priced well below budget."
+    },
+    "alternatives": [
+      {
+        "sku": "3-02543M",
+        "comparison_sku": "3-02542M",
+        "preference": "Budget",
+        "benefit": "The 3-02542M is within budget while offering similar features.",
+        "evidence_refs": [
+          "T1"
+        ]
+      }
+    ]
+  },
+  "request": {
+    "preferences": [
+      "Good motion isolation",
+      "Good cooling characteristics"
+    ]
+  },
+  "trace": [
+    {
+      "ref": "T1",
+      "tool": "search_products",
+      "arguments": {
+        "size": "queen",
+        "postal_code": "77479",
+        "budget": null
+      },
+      "status": "OK"
+    },
+    {
+      "ref": "T2",
+      "tool": "check_fulfillment_feasibility",
+      "arguments": {
+        "items": [
+          {
+            "sku": "3-02542M",
+            "quantity": 1
+          },
+          {
+            "sku": "3-02543M",
+            "quantity": 1
+          },
+          {
+            "sku": "3-02540M",
+            "quantity": 1
+          },
+          {
+            "sku": "3-02541M",
+            "quantity": 1
+          },
+          {
+            "sku": "3-52541M",
+            "quantity": 1
+          },
+          {
+            "sku": "3-52542M",
+            "quantity": 1
+          },
+          {
+            "sku": "3-52540M",
+            "quantity": 1
+          },
+          {
+            "sku": "3-52530M",
+            "quantity": 1
+          },
+          {
+            "sku": "3-52533M",
+            "quantity": 1
+          },
+          {
+            "sku": "3-52532M",
+            "quantity": 1
+          },
+          {
+            "sku": "3-1",
+            "quantity": 1
+          },
+          {
+            "sku": "3-2",
+            "quantity": 1
+          },
+          {
+            "sku": "3-3",
+            "quantity": 1
+          },
+          {
+            "sku": "3-62691M",
+            "quantity": 1
+          },
+          {
+            "sku": "3-62692M",
+            "quantity": 1
+          }
+        ],
+        "postal_code": "77479",
+        "requested_delivery_date": "2026-12-04"
+      },
+      "status": "OK"
+    },
+    {
+      "ref": "T3",
+      "tool": "search_manufacturer_knowledge",
+      "arguments": {
+        "query": "motion isolation and cooling features",
+        "product_skus": [
+          "02542M",
+          "02543M",
+          "02541M",
+          "52541M",
+          "52542M",
+          "52540M",
+          "52533M",
+          "52532M",
+          "1",
+          "2"
+        ],
+        "top_k": 5
+      },
+      "status": "OK"
+    }
+  ]
+}

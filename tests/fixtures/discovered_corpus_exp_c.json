@@ -1,0 +1,1057 @@
+{
+  "manifest_version": 3,
+  "content_policy_version": 1,
+  "review_status": "DRAFT",
+  "documents": [
+    {
+      "file": "KINGSDOWN - XTECH - EN.pdf",
+      "manufacturer": "KINGSDOWN",
+      "vendor_id": "KINGSDOWN",
+      "collection": "UNSPECIFIED",
+      "content_sha256": "2d8503398d6df845c1a585c8e148a40563143154aff036ba5ade2fdaeaa340fc",
+      "document_context": {
+        "collections": [
+          "XTECH"
+        ],
+        "models": [
+          {
+            "name": "X1F",
+            "collection": "XTECH",
+            "pages": [
+              2
+            ]
+          },
+          {
+            "name": "X1",
+            "collection": "XTECH",
+            "pages": [
+              3
+            ]
+          },
+          {
+            "name": "X2",
+            "collection": "XTECH",
+            "pages": [
+              4
+            ]
+          },
+          {
+            "name": "X3",
+            "collection": "XTECH",
+            "pages": [
+              5
+            ]
+          }
+        ],
+        "page_hints": [
+          {
+            "page": 1,
+            "collection": null,
+            "model": null,
+            "scope": "UNCERTAIN"
+          },
+          {
+            "page": 2,
+            "collection": "XTECH",
+            "model": "X1F",
+            "scope": "MODEL"
+          },
+          {
+            "page": 3,
+            "collection": "XTECH",
+            "model": "X1",
+            "scope": "MODEL"
+          },
+          {
+            "page": 4,
+            "collection": "XTECH",
+            "model": "X2",
+            "scope": "MODEL"
+          },
+          {
+            "page": 5,
+            "collection": "XTECH",
+            "model": "X3",
+            "scope": "MODEL"
+          }
+        ]
+      },
+      "document_error": null,
+      "llm_audit": [
+        {
+          "raw": "{\"collections\":[ \"XTECH\"],\"models\":[{\"name\":\"X1F\",\"collection\":\"XTECH\",\"pages\":[2]},{\"name\":\"X1\",\"collection\":\"XTECH\",\"pages\":[3]},{\"name\":\"X2\",\"collection\":\"XTECH\",\"pages\":[4]},{\"name\":\"X3\",\"collection\":\"XTECH\",\"pages\":[5]}],\"page_hints\":[{\"page\":1,\"collection\":null,\"model\":null,\"scope\":\"UNCERTAIN\"},{\"page\":2,\"collection\":\"XTECH\",\"model\":\"X1F\",\"scope\":\"MODEL\"},{\"page\":3,\"collection\":\"XTECH\",\"model\":\"X1\",\"scope\":\"MODEL\"},{\"page\":4,\"collection\":\"XTECH\",\"model\":\"X2\",\"scope\":\"MODEL\"},{\"page\":5,\"collection\":\"XTECH\",\"model\":\"X3\",\"scope\":\"MODEL\"}]}",
+          "refusal": null,
+          "finish_reason": "stop"
+        },
+        {
+          "raw": "{\"scope\":\"COLLECTION\",\"collection\":\"XTECH\",\"model\":null,\"heading_evidence\":\"EXCLUSIVE TO\\n\\nKEY FEATURES\\n\\nXTECH CARBON (EXCLUSIVE)\",\"uncertainty\":\"\",\"content_type\":\"SHARED_TECHNOLOGY\",\"applicability\":{\"scope\":\"COLLECTION\",\"candidate_models\":[\"X1F\",\"X1\",\"X2\",\"X3\"],\"evidence\":\"Document context: {\\\"collections\\\": [\\\"XTECH\\\"], \\\"models\\\": [{\\\"name\\\": \\\"X1F\\\", \\\"collection\\\": \\\"XTECH\\\", \\\"pages\\\": [2]}, {\\\"name\\\": \\\"X1\\\", \\\"collection\\\": \\\"XTECH\\\", \\\"pages\\\": [3]}, {\\\"name\\\": \\\"X2\\\", \\\"collection\\\": \\\"XTECH\\\", \\\"pages\\\": [4]}, {\\\"name\\\": \\\"X3\\\", \\\"collection\\\": \\\"XTECH\\\", \\\"pages\\\": [5]}]\"},\"exclusion_reason\":\"\"}",
+          "refusal": null,
+          "finish_reason": "stop"
+        },
+        {
+          "raw": "{\"scope\":\"MODEL\",\"collection\":\"XTECH\",\"model\":\"X1F\",\"heading_evidence\":\"X1F EXTRA FIRM TIGHT TOP\",\"uncertainty\":\"\",\"content_type\":\"PRODUCT_SPECIFICATION\",\"applicability\":{\"scope\":\"MODEL\",\"candidate_models\":[\"X1F\"],\"evidence\":\"Page text explicitly mentions model X1F with detailed specifications.\"},\"exclusion_reason\":\"\"}",
+          "refusal": null,
+          "finish_reason": "stop"
+        },
+        {
+          "raw": "{\"scope\":\"MODEL\",\"collection\":\"XTECH\",\"model\":\"X1\",\"heading_evidence\":\"X1\",\"uncertainty\":\"\",\"content_type\":\"PRODUCT_SPECIFICATION\",\"applicability\":{\"scope\":\"MODEL\",\"candidate_models\":[\"X1\"],\"evidence\":\"Page text explicitly mentions model X1 with detailed specifications.\"},\"exclusion_reason\":\"\"}",
+          "refusal": null,
+          "finish_reason": "stop"
+        },
+        {
+          "raw": "{\"scope\":\"MODEL\",\"collection\":\"XTECH\",\"model\":\"X2\",\"heading_evidence\":\"X2 EUROTOP EXCLUSIVE TO\",\"uncertainty\":\"\",\"content_type\":\"PRODUCT_SPECIFICATION\",\"applicability\":{\"scope\":\"MODEL\",\"candidate_models\":[\"X2\"],\"evidence\":\"Page text explicitly mentions 'X2' and details specific features and technologies associated with this model.\"},\"exclusion_reason\":\"\"}",
+          "refusal": null,
+          "finish_reason": "stop"
+        },
+        {
+          "raw": "{\"scope\":\"MODEL\",\"collection\":\"XTECH\",\"model\":\"X3\",\"heading_evidence\":\"X3 EUROTOP EXCLUSIVE TO\",\"uncertainty\":\"\",\"content_type\":\"PRODUCT_SPECIFICATION\",\"applicability\":{\"scope\":\"MODEL\",\"candidate_models\":[\"X3\"],\"evidence\":\"Page text explicitly mentions model X3 with detailed specifications.\"},\"exclusion_reason\":\"\"}",
+          "refusal": null,
+          "finish_reason": "stop"
+        },
+        {
+          "raw": "{\"scope\":\"COLLECTION\",\"collection\":\"XTECH\",\"model\":null,\"heading_evidence\":\"EXCLUSIVE TO KEY FEATURES XTECH CARBON (EXCLUSIVE)\",\"uncertainty\":\"\",\"content_type\":\"SHARED_TECHNOLOGY\",\"applicability\":{\"scope\":\"COLLECTION\",\"candidate_models\":[\"X1F\",\"X1\",\"X2\",\"X3\"],\"evidence\":\"Document context: {\\\"collections\\\": [\\\"XTECH\\\"], \\\"models\\\": [{\\\"name\\\": \\\"X1F\\\", \\\"collection\\\": \\\"XTECH\\\", \\\"pages\\\": [2]}, {\\\"name\\\": \\\"X1\\\", \\\"collection\\\": \\\"XTECH\\\", \\\"pages\\\": [3]}, {\\\"name\\\": \\\"X2\\\", \\\"collection\\\": \\\"XTECH\\\", \\\"pages\\\": [4]}, {\\\"name\\\": \\\"X3\\\", \\\"collection\\\": \\\"XTECH\\\", \\\"pages\\\": [5]}]\"},\"exclusion_reason\":\"\"}",
+          "refusal": null,
+          "finish_reason": "stop"
+        }
+      ],
+      "sections": [
+        {
+          "page": 1,
+          "scope": "COLLECTION",
+          "collection_override": "XTECH",
+          "validation_status": "REVIEW_REQUIRED",
+          "issues": [
+            "SHARED_EVIDENCE_REVIEW_REQUIRED"
+          ],
+          "heading_evidence": "EXCLUSIVE TO KEY FEATURES XTECH CARBON (EXCLUSIVE)",
+          "content_type": "SHARED_TECHNOLOGY",
+          "applicability": {
+            "scope": "COLLECTION",
+            "candidate_models": [
+              "X1F",
+              "X1",
+              "X2",
+              "X3"
+            ],
+            "evidence": "Document context: {\"collections\": [\"XTECH\"], \"models\": [{\"name\": \"X1F\", \"collection\": \"XTECH\", \"pages\": [2]}, {\"name\": \"X1\", \"collection\": \"XTECH\", \"pages\": [3]}, {\"name\": \"X2\", \"collection\": \"XTECH\", \"pages\": [4]}, {\"name\": \"X3\", \"collection\": \"XTECH\", \"pages\": [5]}]"
+          }
+        },
+        {
+          "page": 2,
+          "scope": "MODEL",
+          "model": "X1F",
+          "collection_override": "XTECH",
+          "validation_status": "VALIDATED",
+          "issues": [],
+          "heading_evidence": "X1F EXTRA FIRM TIGHT TOP",
+          "firmness": "Extra Firm",
+          "construction_style": "Tight Top",
+          "content_type": "PRODUCT_SPECIFICATION",
+          "applicability": {
+            "scope": "MODEL",
+            "candidate_models": [
+              "X1F"
+            ],
+            "evidence": "Page text explicitly mentions model X1F with detailed specifications."
+          }
+        },
+        {
+          "page": 3,
+          "scope": "MODEL",
+          "model": "X1",
+          "collection_override": "XTECH",
+          "validation_status": "VALIDATED",
+          "issues": [],
+          "heading_evidence": "X1",
+          "content_type": "PRODUCT_SPECIFICATION",
+          "applicability": {
+            "scope": "MODEL",
+            "candidate_models": [
+              "X1"
+            ],
+            "evidence": "Page text explicitly mentions model X1 with detailed specifications."
+          }
+        },
+        {
+          "page": 4,
+          "scope": "MODEL",
+          "model": "X2",
+          "collection_override": "XTECH",
+          "validation_status": "VALIDATED",
+          "issues": [],
+          "heading_evidence": "X2 EUROTOP EXCLUSIVE TO",
+          "construction_style": "Eurotop",
+          "content_type": "PRODUCT_SPECIFICATION",
+          "applicability": {
+            "scope": "MODEL",
+            "candidate_models": [
+              "X2"
+            ],
+            "evidence": "Page text explicitly mentions 'X2' and details specific features and technologies associated with this model."
+          }
+        },
+        {
+          "page": 5,
+          "scope": "MODEL",
+          "model": "X3",
+          "collection_override": "XTECH",
+          "validation_status": "VALIDATED",
+          "issues": [],
+          "heading_evidence": "X3 EUROTOP EXCLUSIVE TO",
+          "construction_style": "Eurotop",
+          "content_type": "PRODUCT_SPECIFICATION",
+          "applicability": {
+            "scope": "MODEL",
+            "candidate_models": [
+              "X3"
+            ],
+            "evidence": "Page text explicitly mentions model X3 with detailed specifications."
+          }
+        }
+      ],
+      "discovered_pages": [
+        {
+          "page": 1,
+          "scope": "COLLECTION",
+          "collection": "XTECH",
+          "model": "",
+          "heading_evidence": "EXCLUSIVE TO KEY FEATURES XTECH CARBON (EXCLUSIVE)",
+          "visual_inspected": false,
+          "uncertainty": "",
+          "content_type": "SHARED_TECHNOLOGY",
+          "applicability": {
+            "scope": "COLLECTION",
+            "candidate_models": [
+              "X1F",
+              "X1",
+              "X2",
+              "X3"
+            ],
+            "evidence": "Document context: {\"collections\": [\"XTECH\"], \"models\": [{\"name\": \"X1F\", \"collection\": \"XTECH\", \"pages\": [2]}, {\"name\": \"X1\", \"collection\": \"XTECH\", \"pages\": [3]}, {\"name\": \"X2\", \"collection\": \"XTECH\", \"pages\": [4]}, {\"name\": \"X3\", \"collection\": \"XTECH\", \"pages\": [5]}]"
+          },
+          "exclusion_reason": "",
+          "issues": [
+            "SHARED_EVIDENCE_REVIEW_REQUIRED"
+          ],
+          "vendor_id": "KINGSDOWN",
+          "firmness": null,
+          "construction_style": null,
+          "retained_content": "EXCLUSIVE TO\n\n\nKEY FEATURES\n\nXTECH CARBON (EXCLUSIVE)\nIntroducing a nanoﬁber that wicks away the body’s\nelectrons which build naturally as we sleep.\n\nOur specialty fabric is woven with a trilobal carbon\n thread to capture the electrons and release them\n into the air. Tension ﬂows away from the body,\nresulting in a lower cortisol level for a deeper and\nmore relaxing sleep.\n\nXTECH COOL (EXCLUSIVE)\nThe secret to restful sleep is maintaining a regulated\nbody temperature, all night long. Embedded\nheat-releasing graphite strips remove excess body\nheat hour after hour.\n\nCooling strips are strategically positioned to not\nonly help heat ﬂow away from the body, but to\ndecrease heat transfer from one side of the bed\n to the other.\n\nXTECH COIL (EXCLUSIVE)\nGradient wave coils in the center third of the\nmattress oﬀer targeted lumbar support.\nMotion Separation construction uses a\nstructured foam buﬀer embedded between\nthe coils for superior motion isolation, while\ndual reinforced-edge support coils deliver a\nﬁrmer sitting edge."
+        },
+        {
+          "page": 2,
+          "scope": "MODEL",
+          "collection": "XTECH",
+          "model": "X1F",
+          "heading_evidence": "X1F EXTRA FIRM TIGHT TOP",
+          "visual_inspected": false,
+          "uncertainty": "",
+          "content_type": "PRODUCT_SPECIFICATION",
+          "applicability": {
+            "scope": "MODEL",
+            "candidate_models": [
+              "X1F"
+            ],
+            "evidence": "Page text explicitly mentions model X1F with detailed specifications."
+          },
+          "exclusion_reason": "",
+          "issues": [],
+          "vendor_id": "KINGSDOWN",
+          "firmness": "Extra Firm",
+          "construction_style": "Tight Top"
+        },
+        {
+          "page": 3,
+          "scope": "MODEL",
+          "collection": "XTECH",
+          "model": "X1",
+          "heading_evidence": "X1",
+          "visual_inspected": false,
+          "uncertainty": "",
+          "content_type": "PRODUCT_SPECIFICATION",
+          "applicability": {
+            "scope": "MODEL",
+            "candidate_models": [
+              "X1"
+            ],
+            "evidence": "Page text explicitly mentions model X1 with detailed specifications."
+          },
+          "exclusion_reason": "",
+          "issues": [],
+          "vendor_id": "KINGSDOWN",
+          "firmness": null,
+          "construction_style": null
+        },
+        {
+          "page": 4,
+          "scope": "MODEL",
+          "collection": "XTECH",
+          "model": "X2",
+          "heading_evidence": "X2 EUROTOP EXCLUSIVE TO",
+          "visual_inspected": false,
+          "uncertainty": "",
+          "content_type": "PRODUCT_SPECIFICATION",
+          "applicability": {
+            "scope": "MODEL",
+            "candidate_models": [
+              "X2"
+            ],
+            "evidence": "Page text explicitly mentions 'X2' and details specific features and technologies associated with this model."
+          },
+          "exclusion_reason": "",
+          "issues": [],
+          "vendor_id": "KINGSDOWN",
+          "firmness": null,
+          "construction_style": "Eurotop"
+        },
+        {
+          "page": 5,
+          "scope": "MODEL",
+          "collection": "XTECH",
+          "model": "X3",
+          "heading_evidence": "X3 EUROTOP EXCLUSIVE TO",
+          "visual_inspected": false,
+          "uncertainty": "",
+          "content_type": "PRODUCT_SPECIFICATION",
+          "applicability": {
+            "scope": "MODEL",
+            "candidate_models": [
+              "X3"
+            ],
+            "evidence": "Page text explicitly mentions model X3 with detailed specifications."
+          },
+          "exclusion_reason": "",
+          "issues": [],
+          "vendor_id": "KINGSDOWN",
+          "firmness": null,
+          "construction_style": "Eurotop"
+        }
+      ]
+    },
+    {
+      "file": "HUSH - 2025 LINE UP - EN.pdf",
+      "manufacturer": "HUSH",
+      "vendor_id": "HUSH",
+      "collection": "UNSPECIFIED",
+      "content_sha256": "79fda7c3b7e68dfa55b61e203fd343a544c7b5b824e6e23e98b661259de7e640",
+      "document_context": {
+        "collections": [
+          "Graph Iced Mattress"
+        ],
+        "models": [
+          {
+            "name": "Graph Iced Mattress 1",
+            "collection": "Graph Iced Mattress",
+            "pages": [
+              1
+            ]
+          },
+          {
+            "name": "Graph Iced Mattress 2",
+            "collection": "Graph Iced Mattress",
+            "pages": [
+              2
+            ]
+          },
+          {
+            "name": "Graph Iced Mattress 3",
+            "collection": "Graph Iced Mattress",
+            "pages": [
+              3
+            ]
+          }
+        ],
+        "page_hints": [
+          {
+            "page": 1,
+            "collection": "Graph Iced Mattress",
+            "model": "Graph Iced Mattress 1",
+            "scope": "MODEL"
+          },
+          {
+            "page": 2,
+            "collection": "Graph Iced Mattress",
+            "model": "Graph Iced Mattress 2",
+            "scope": "MODEL"
+          },
+          {
+            "page": 3,
+            "collection": "Graph Iced Mattress",
+            "model": "Graph Iced Mattress 3",
+            "scope": "MODEL"
+          }
+        ]
+      },
+      "document_error": null,
+      "llm_audit": [
+        {
+          "raw": "{\"collections\":[\"Graph Iced Mattress\"],\"models\":[{\"name\":\"Graph Iced Mattress 1\",\"collection\":\"Graph Iced Mattress\",\"pages\":[1]},{\"name\":\"Graph Iced Mattress 2\",\"collection\":\"Graph Iced Mattress\",\"pages\":[2]},{\"name\":\"Graph Iced Mattress 3\",\"collection\":\"Graph Iced Mattress\",\"pages\":[3]}],\"page_hints\":[{\"page\":1,\"collection\":\"Graph Iced Mattress\",\"model\":\"Graph Iced Mattress 1\",\"scope\":\"MODEL\"},{\"page\":2,\"collection\":\"Graph Iced Mattress\",\"model\":\"Graph Iced Mattress 2\",\"scope\":\"MODEL\"},{\"page\":3,\"collection\":\"Graph Iced Mattress\",\"model\":\"Graph Iced Mattress 3\",\"scope\":\"MODEL\"}]}",
+          "refusal": null,
+          "finish_reason": "stop"
+        },
+        {
+          "raw": "{\"scope\":\"MODEL\",\"collection\":\"Graph Iced Mattress\",\"model\":\"Graph Iced Mattress 1\",\"heading_evidence\":\"Graph Iced Mattress 1\",\"uncertainty\":\"\",\"content_type\":\"PRODUCT_SPECIFICATION\",\"applicability\":{\"scope\":\"MODEL\",\"candidate_models\":[\"Graph Iced Mattress 1\"],\"evidence\":\"Graph Iced Mattress 1, Firm, Hybrid, 10” Profile Mattress, Cooling Cover, Graph-Iced Dual Fusion Layer, Posterized IcedShift Band, Transition Layer, Foam Encased Pocket Coil Support, Ultra Support High Resilient Foam Base\"},\"exclusion_reason\":\"\"}",
+          "refusal": null,
+          "finish_reason": "stop"
+        },
+        {
+          "raw": "{\"scope\":\"MODEL\",\"collection\":\"Graph Iced Mattress\",\"model\":\"Graph Iced Mattress 2\",\"heading_evidence\":\"Graph Iced Mattress 2\",\"uncertainty\":\"\",\"content_type\":\"PRODUCT_SPECIFICATION\",\"applicability\":{\"scope\":\"MODEL\",\"candidate_models\":[\"Graph Iced Mattress 2\"],\"evidence\":\"Graph Iced Mattress 2\\nMedium\\nHybrid\"},\"exclusion_reason\":\"\"}",
+          "refusal": null,
+          "finish_reason": "stop"
+        },
+        {
+          "raw": "{\"scope\":\"MODEL\",\"collection\":\"Graph Iced Mattress\",\"model\":\"Graph Iced Mattress 3\",\"heading_evidence\":\"Graph Iced Mattress 3\",\"uncertainty\":\"\",\"content_type\":\"PRODUCT_SPECIFICATION\",\"applicability\":{\"scope\":\"MODEL\",\"candidate_models\":[\"Graph Iced Mattress 3\"],\"evidence\":\"Graph Iced Mattress 3 is explicitly mentioned in the page text.\"},\"exclusion_reason\":\"\"}",
+          "refusal": null,
+          "finish_reason": "stop"
+        }
+      ],
+      "sections": [
+        {
+          "page": 1,
+          "scope": "MODEL",
+          "model": "Graph Iced Mattress 1",
+          "collection_override": "Graph Iced Mattress",
+          "validation_status": "VALIDATED",
+          "issues": [],
+          "heading_evidence": "Graph Iced Mattress 1",
+          "content_type": "PRODUCT_SPECIFICATION",
+          "applicability": {
+            "scope": "MODEL",
+            "candidate_models": [
+              "Graph Iced Mattress 1"
+            ],
+            "evidence": "Graph Iced Mattress 1, Firm, Hybrid, 10” Profile Mattress, Cooling Cover, Graph-Iced Dual Fusion Layer, Posterized IcedShift Band, Transition Layer, Foam Encased Pocket Coil Support, Ultra Support High Resilient Foam Base"
+          }
+        },
+        {
+          "page": 2,
+          "scope": "MODEL",
+          "model": "Graph Iced Mattress 2",
+          "collection_override": "Graph Iced Mattress",
+          "validation_status": "VALIDATED",
+          "issues": [],
+          "heading_evidence": "Graph Iced Mattress 2",
+          "content_type": "PRODUCT_SPECIFICATION",
+          "applicability": {
+            "scope": "MODEL",
+            "candidate_models": [
+              "Graph Iced Mattress 2"
+            ],
+            "evidence": "Graph Iced Mattress 2\nMedium\nHybrid"
+          }
+        },
+        {
+          "page": 3,
+          "scope": "MODEL",
+          "model": "Graph Iced Mattress 3",
+          "collection_override": "Graph Iced Mattress",
+          "validation_status": "VALIDATED",
+          "issues": [],
+          "heading_evidence": "Graph Iced Mattress 3",
+          "content_type": "PRODUCT_SPECIFICATION",
+          "applicability": {
+            "scope": "MODEL",
+            "candidate_models": [
+              "Graph Iced Mattress 3"
+            ],
+            "evidence": "Graph Iced Mattress 3 is explicitly mentioned in the page text."
+          }
+        }
+      ],
+      "discovered_pages": [
+        {
+          "page": 1,
+          "scope": "MODEL",
+          "collection": "Graph Iced Mattress",
+          "model": "Graph Iced Mattress 1",
+          "heading_evidence": "Graph Iced Mattress 1",
+          "visual_inspected": true,
+          "uncertainty": "",
+          "content_type": "PRODUCT_SPECIFICATION",
+          "applicability": {
+            "scope": "MODEL",
+            "candidate_models": [
+              "Graph Iced Mattress 1"
+            ],
+            "evidence": "Graph Iced Mattress 1, Firm, Hybrid, 10” Profile Mattress, Cooling Cover, Graph-Iced Dual Fusion Layer, Posterized IcedShift Band, Transition Layer, Foam Encased Pocket Coil Support, Ultra Support High Resilient Foam Base"
+          },
+          "exclusion_reason": "",
+          "issues": [],
+          "vendor_id": "HUSH",
+          "firmness": null,
+          "construction_style": null
+        },
+        {
+          "page": 2,
+          "scope": "MODEL",
+          "collection": "Graph Iced Mattress",
+          "model": "Graph Iced Mattress 2",
+          "heading_evidence": "Graph Iced Mattress 2",
+          "visual_inspected": true,
+          "uncertainty": "",
+          "content_type": "PRODUCT_SPECIFICATION",
+          "applicability": {
+            "scope": "MODEL",
+            "candidate_models": [
+              "Graph Iced Mattress 2"
+            ],
+            "evidence": "Graph Iced Mattress 2\nMedium\nHybrid"
+          },
+          "exclusion_reason": "",
+          "issues": [],
+          "vendor_id": "HUSH",
+          "firmness": null,
+          "construction_style": null
+        },
+        {
+          "page": 3,
+          "scope": "MODEL",
+          "collection": "Graph Iced Mattress",
+          "model": "Graph Iced Mattress 3",
+          "heading_evidence": "Graph Iced Mattress 3",
+          "visual_inspected": false,
+          "uncertainty": "",
+          "content_type": "PRODUCT_SPECIFICATION",
+          "applicability": {
+            "scope": "MODEL",
+            "candidate_models": [
+              "Graph Iced Mattress 3"
+            ],
+            "evidence": "Graph Iced Mattress 3 is explicitly mentioned in the page text."
+          },
+          "exclusion_reason": "",
+          "issues": [],
+          "vendor_id": "HUSH",
+          "firmness": null,
+          "construction_style": null
+        }
+      ]
+    },
+    {
+      "file": "KLUFT - 2025 LINE UP - EN.pdf",
+      "manufacturer": "KLUFT",
+      "vendor_id": "KLUFT",
+      "collection": "UNSPECIFIED",
+      "content_sha256": "701fc422e11f6d6d4249571949b0dce4d20ea7d8c385d6b6be62cd88e6ed349c",
+      "document_context": {
+        "collections": [
+          "PRESTIGE COLLECTION",
+          "GRANDEUR COLLECTION"
+        ],
+        "models": [
+          {
+            "name": "ELYSIUM",
+            "collection": "PRESTIGE COLLECTION",
+            "pages": [
+              1
+            ]
+          },
+          {
+            "name": "INFINITY",
+            "collection": "PRESTIGE COLLECTION",
+            "pages": [
+              3
+            ]
+          },
+          {
+            "name": "CELESTIA",
+            "collection": "PRESTIGE COLLECTION",
+            "pages": [
+              5
+            ]
+          },
+          {
+            "name": "MAJESTY",
+            "collection": "GRANDEUR COLLECTION",
+            "pages": [
+              7
+            ]
+          },
+          {
+            "name": "SOPHISTICATE",
+            "collection": "GRANDEUR COLLECTION",
+            "pages": [
+              9
+            ]
+          },
+          {
+            "name": "NOBLE",
+            "collection": "GRANDEUR COLLECTION",
+            "pages": [
+              11
+            ]
+          }
+        ],
+        "page_hints": [
+          {
+            "page": 1,
+            "collection": "PRESTIGE COLLECTION",
+            "model": "ELYSIUM",
+            "scope": "MODEL"
+          },
+          {
+            "page": 3,
+            "collection": "PRESTIGE COLLECTION",
+            "model": "INFINITY",
+            "scope": "MODEL"
+          },
+          {
+            "page": 5,
+            "collection": "PRESTIGE COLLECTION",
+            "model": "CELESTIA",
+            "scope": "MODEL"
+          },
+          {
+            "page": 7,
+            "collection": "GRANDEUR COLLECTION",
+            "model": "MAJESTY",
+            "scope": "MODEL"
+          },
+          {
+            "page": 9,
+            "collection": "GRANDEUR COLLECTION",
+            "model": "SOPHISTICATE",
+            "scope": "MODEL"
+          },
+          {
+            "page": 11,
+            "collection": "GRANDEUR COLLECTION",
+            "model": "NOBLE",
+            "scope": "MODEL"
+          }
+        ]
+      },
+      "document_error": null,
+      "llm_audit": [
+        {
+          "raw": "{\"collections\":[\"PRESTIGE COLLECTION\",\"GRANDEUR COLLECTION\"],\"models\":[{\"name\":\"ELYSIUM\",\"collection\":\"PRESTIGE COLLECTION\",\"pages\":[1]},{\"name\":\"INFINITY\",\"collection\":\"PRESTIGE COLLECTION\",\"pages\":[3]},{\"name\":\"CELESTIA\",\"collection\":\"PRESTIGE COLLECTION\",\"pages\":[5]},{\"name\":\"MAJESTY\",\"collection\":\"GRANDEUR COLLECTION\",\"pages\":[7]},{\"name\":\"SOPHISTICATE\",\"collection\":\"GRANDEUR COLLECTION\",\"pages\":[9]},{\"name\":\"NOBLE\",\"collection\":\"GRANDEUR COLLECTION\",\"pages\":[11]}],\"page_hints\":[{\"page\":1,\"collection\":\"PRESTIGE COLLECTION\",\"model\":\"ELYSIUM\",\"scope\":\"MODEL\"},{\"page\":3,\"collection\":\"PRESTIGE COLLECTION\",\"model\":\"INFINITY\",\"scope\":\"MODEL\"},{\"page\":5,\"collection\":\"PRESTIGE COLLECTION\",\"model\":\"CELESTIA\",\"scope\":\"MODEL\"},{\"page\":7,\"collection\":\"GRANDEUR COLLECTION\",\"model\":\"MAJESTY\",\"scope\":\"MODEL\"},{\"page\":9,\"collection\":\"GRANDEUR COLLECTION\",\"model\":\"SOPHISTICATE\",\"scope\":\"MODEL\"},{\"page\":11,\"collection\":\"GRANDEUR COLLECTION\",\"model\":\"NOBLE\",\"scope\":\"MODEL\"}]}",
+          "refusal": null,
+          "finish_reason": "stop"
+        },
+        {
+          "raw": "{\"scope\":\"MODEL\",\"collection\":\"PRESTIGE COLLECTION\",\"model\":\"ELYSIUM\",\"heading_evidence\":\"PRESTIGE COLLECTION ELYSIUM LUXURY FIRM\",\"uncertainty\":\"\",\"content_type\":\"PRODUCT_SPECIFICATION\",\"applicability\":{\"scope\":\"MODEL\",\"candidate_models\":[\"ELYSIUM\"],\"evidence\":\"Page text explicitly mentions 'ELYSIUM' under 'PRESTIGE COLLECTION' with detailed specifications.\"},\"exclusion_reason\":\"\"}",
+          "refusal": null,
+          "finish_reason": "stop"
+        },
+        {
+          "raw": "{\"scope\":\"IGNORE\",\"collection\":null,\"model\":null,\"heading_evidence\":\"\",\"uncertainty\":\"\",\"content_type\":\"DECORATIVE\",\"applicability\":{\"scope\":\"NOT_APPLICABLE\",\"candidate_models\":[],\"evidence\":\"\"},\"exclusion_reason\":\"Page contains only decorative images without product-specific information.\"}",
+          "refusal": null,
+          "finish_reason": "stop"
+        },
+        {
+          "raw": "{\"scope\":\"MODEL\",\"collection\":\"PRESTIGE COLLECTION\",\"model\":\"INFINITY\",\"heading_evidence\":\"PRESTIGE COLLECTION\\n     INFINITY\\n              PLUSH\",\"uncertainty\":\"\",\"content_type\":\"PRODUCT_SPECIFICATION\",\"applicability\":{\"scope\":\"MODEL\",\"candidate_models\":[\"INFINITY\"],\"evidence\":\"Page text explicitly mentions 'INFINITY' under 'PRESTIGE COLLECTION'\"},\"exclusion_reason\":\"\"}",
+          "refusal": null,
+          "finish_reason": "stop"
+        },
+        {
+          "raw": "{\"scope\":\"IGNORE\",\"collection\":null,\"model\":null,\"heading_evidence\":\"\",\"uncertainty\":\"\",\"content_type\":\"DECORATIVE\",\"applicability\":{\"scope\":\"NOT_APPLICABLE\",\"candidate_models\":[],\"evidence\":\"\"},\"exclusion_reason\":\"Page contains only decorative images with no product or model information.\"}",
+          "refusal": null,
+          "finish_reason": "stop"
+        },
+        {
+          "raw": "{\"scope\":\"MODEL\",\"collection\":\"PRESTIGE COLLECTION\",\"model\":\"CELESTIA\",\"heading_evidence\":\"PRESTIGE COLLECTION\\n     CELESTIA\\n               FIRM\",\"uncertainty\":\"\",\"content_type\":\"PRODUCT_SPECIFICATION\",\"applicability\":{\"scope\":\"MODEL\",\"candidate_models\":[\"CELESTIA\"],\"evidence\":\"Page text specifies 'CELESTIA' under 'PRESTIGE COLLECTION' with detailed product specifications.\"},\"exclusion_reason\":\"\"}",
+          "refusal": null,
+          "finish_reason": "stop"
+        },
+        {
+          "raw": "{\"scope\":\"IGNORE\",\"collection\":null,\"model\":null,\"heading_evidence\":\"\",\"uncertainty\":\"\",\"content_type\":\"DECORATIVE\",\"applicability\":{\"scope\":\"NOT_APPLICABLE\",\"candidate_models\":[],\"evidence\":\"\"},\"exclusion_reason\":\"Page contains only decorative images and branding.\"}",
+          "refusal": null,
+          "finish_reason": "stop"
+        },
+        {
+          "raw": "{\"scope\":\"MODEL\",\"collection\":\"GRANDEUR COLLECTION\",\"model\":\"MAJESTY\",\"heading_evidence\":\"GRANDEUR COLLECTION MAJESTY ULTRA FIRM\",\"uncertainty\":\"\",\"content_type\":\"PRODUCT_SPECIFICATION\",\"applicability\":{\"scope\":\"MODEL\",\"candidate_models\":[\"MAJESTY\"],\"evidence\":\"Page text explicitly mentions 'MAJESTY' under 'GRANDEUR COLLECTION' with detailed specifications.\"},\"exclusion_reason\":\"\"}",
+          "refusal": null,
+          "finish_reason": "stop"
+        },
+        {
+          "raw": "{\"scope\":\"IGNORE\",\"collection\":null,\"model\":null,\"heading_evidence\":\"\",\"uncertainty\":\"\",\"content_type\":\"DECORATIVE\",\"applicability\":{\"scope\":\"NOT_APPLICABLE\",\"candidate_models\":[],\"evidence\":\"\"},\"exclusion_reason\":\"Page contains only decorative images without product-specific information.\"}",
+          "refusal": null,
+          "finish_reason": "stop"
+        },
+        {
+          "raw": "{\"scope\":\"MODEL\",\"collection\":\"GRANDEUR COLLECTION\",\"model\":\"SOPHISTICATE\",\"heading_evidence\":\"SOPHISTICATE\",\"uncertainty\":\"\",\"content_type\":\"PRODUCT_SPECIFICATION\",\"applicability\":{\"scope\":\"MODEL\",\"candidate_models\":[\"SOPHISTICATE\"],\"evidence\":\"Page text explicitly mentions 'SOPHISTICATE' under 'GRANDEUR COLLECTION'.\"},\"exclusion_reason\":\"\"}",
+          "refusal": null,
+          "finish_reason": "stop"
+        },
+        {
+          "raw": "{\"scope\":\"IGNORE\",\"collection\":null,\"model\":null,\"heading_evidence\":\"\",\"uncertainty\":\"\",\"content_type\":\"DECORATIVE\",\"applicability\":{\"scope\":\"NOT_APPLICABLE\",\"candidate_models\":[],\"evidence\":\"\"},\"exclusion_reason\":\"Page contains only decorative images and branding without specific product information.\"}",
+          "refusal": null,
+          "finish_reason": "stop"
+        },
+        {
+          "raw": "{\"scope\":\"MODEL\",\"collection\":\"GRANDEUR COLLECTION\",\"model\":\"NOBLE\",\"heading_evidence\":\"GRANDEUR COLLECTION\\n      NOBLE\\n           LUXURY FIRM\\n       PATENTED KLUFT STANDARD ™ • OUTER-TUFTED\",\"uncertainty\":\"\",\"content_type\":\"PRODUCT_SPECIFICATION\",\"applicability\":{\"scope\":\"MODEL\",\"candidate_models\":[\"NOBLE\"],\"evidence\":\"Page text explicitly mentions 'NOBLE' under 'GRANDEUR COLLECTION' with detailed specifications.\"},\"exclusion_reason\":\"\"}",
+          "refusal": null,
+          "finish_reason": "stop"
+        },
+        {
+          "raw": "{\"scope\":\"IGNORE\",\"collection\":null,\"model\":null,\"heading_evidence\":\"\",\"uncertainty\":\"\",\"content_type\":\"DECORATIVE\",\"applicability\":{\"scope\":\"NOT_APPLICABLE\",\"candidate_models\":[],\"evidence\":\"\"},\"exclusion_reason\":\"Page contains only decorative images without product-specific information.\"}",
+          "refusal": null,
+          "finish_reason": "stop"
+        }
+      ],
+      "sections": [
+        {
+          "page": 1,
+          "scope": "MODEL",
+          "model": "ELYSIUM",
+          "collection_override": "PRESTIGE COLLECTION",
+          "validation_status": "VALIDATED",
+          "issues": [],
+          "heading_evidence": "PRESTIGE COLLECTION ELYSIUM LUXURY FIRM",
+          "firmness": "Luxury Firm",
+          "content_type": "PRODUCT_SPECIFICATION",
+          "applicability": {
+            "scope": "MODEL",
+            "candidate_models": [
+              "ELYSIUM"
+            ],
+            "evidence": "Page text explicitly mentions 'ELYSIUM' under 'PRESTIGE COLLECTION' with detailed specifications."
+          }
+        },
+        {
+          "page": 3,
+          "scope": "MODEL",
+          "model": "INFINITY",
+          "collection_override": "PRESTIGE COLLECTION",
+          "validation_status": "VALIDATED",
+          "issues": [],
+          "heading_evidence": "PRESTIGE COLLECTION INFINITY PLUSH",
+          "firmness": "Plush",
+          "content_type": "PRODUCT_SPECIFICATION",
+          "applicability": {
+            "scope": "MODEL",
+            "candidate_models": [
+              "INFINITY"
+            ],
+            "evidence": "Page text explicitly mentions 'INFINITY' under 'PRESTIGE COLLECTION'"
+          }
+        },
+        {
+          "page": 5,
+          "scope": "MODEL",
+          "model": "CELESTIA",
+          "collection_override": "PRESTIGE COLLECTION",
+          "validation_status": "VALIDATED",
+          "issues": [],
+          "heading_evidence": "PRESTIGE COLLECTION CELESTIA FIRM",
+          "firmness": "Firm",
+          "content_type": "PRODUCT_SPECIFICATION",
+          "applicability": {
+            "scope": "MODEL",
+            "candidate_models": [
+              "CELESTIA"
+            ],
+            "evidence": "Page text specifies 'CELESTIA' under 'PRESTIGE COLLECTION' with detailed product specifications."
+          }
+        },
+        {
+          "page": 7,
+          "scope": "MODEL",
+          "model": "MAJESTY",
+          "collection_override": "GRANDEUR COLLECTION",
+          "validation_status": "VALIDATED",
+          "issues": [],
+          "heading_evidence": "GRANDEUR COLLECTION MAJESTY ULTRA FIRM",
+          "firmness": "Ultra Firm",
+          "content_type": "PRODUCT_SPECIFICATION",
+          "applicability": {
+            "scope": "MODEL",
+            "candidate_models": [
+              "MAJESTY"
+            ],
+            "evidence": "Page text explicitly mentions 'MAJESTY' under 'GRANDEUR COLLECTION' with detailed specifications."
+          }
+        },
+        {
+          "page": 9,
+          "scope": "MODEL",
+          "model": "SOPHISTICATE",
+          "collection_override": "GRANDEUR COLLECTION",
+          "validation_status": "VALIDATED",
+          "issues": [],
+          "heading_evidence": "SOPHISTICATE",
+          "content_type": "PRODUCT_SPECIFICATION",
+          "applicability": {
+            "scope": "MODEL",
+            "candidate_models": [
+              "SOPHISTICATE"
+            ],
+            "evidence": "Page text explicitly mentions 'SOPHISTICATE' under 'GRANDEUR COLLECTION'."
+          }
+        },
+        {
+          "page": 11,
+          "scope": "MODEL",
+          "model": "NOBLE",
+          "collection_override": "GRANDEUR COLLECTION",
+          "validation_status": "VALIDATED",
+          "issues": [],
+          "heading_evidence": "GRANDEUR COLLECTION NOBLE LUXURY FIRM PATENTED KLUFT STANDARD ™ • OUTER-TUFTED",
+          "firmness": "Luxury Firm",
+          "content_type": "PRODUCT_SPECIFICATION",
+          "applicability": {
+            "scope": "MODEL",
+            "candidate_models": [
+              "NOBLE"
+            ],
+            "evidence": "Page text explicitly mentions 'NOBLE' under 'GRANDEUR COLLECTION' with detailed specifications."
+          }
+        }
+      ],
+      "discovered_pages": [
+        {
+          "page": 1,
+          "scope": "MODEL",
+          "collection": "PRESTIGE COLLECTION",
+          "model": "ELYSIUM",
+          "heading_evidence": "PRESTIGE COLLECTION ELYSIUM LUXURY FIRM",
+          "visual_inspected": false,
+          "uncertainty": "",
+          "content_type": "PRODUCT_SPECIFICATION",
+          "applicability": {
+            "scope": "MODEL",
+            "candidate_models": [
+              "ELYSIUM"
+            ],
+            "evidence": "Page text explicitly mentions 'ELYSIUM' under 'PRESTIGE COLLECTION' with detailed specifications."
+          },
+          "exclusion_reason": "",
+          "issues": [],
+          "vendor_id": "KLUFT",
+          "firmness": "Luxury Firm",
+          "construction_style": null
+        },
+        {
+          "page": 2,
+          "scope": "IGNORE",
+          "collection": "",
+          "model": "",
+          "heading_evidence": "",
+          "visual_inspected": true,
+          "uncertainty": "",
+          "content_type": "DECORATIVE",
+          "applicability": {
+            "scope": "NOT_APPLICABLE",
+            "candidate_models": [],
+            "evidence": ""
+          },
+          "exclusion_reason": "Page contains only decorative images without product-specific information.",
+          "issues": [],
+          "vendor_id": "KLUFT",
+          "firmness": null,
+          "construction_style": null
+        },
+        {
+          "page": 3,
+          "scope": "MODEL",
+          "collection": "PRESTIGE COLLECTION",
+          "model": "INFINITY",
+          "heading_evidence": "PRESTIGE COLLECTION INFINITY PLUSH",
+          "visual_inspected": false,
+          "uncertainty": "",
+          "content_type": "PRODUCT_SPECIFICATION",
+          "applicability": {
+            "scope": "MODEL",
+            "candidate_models": [
+              "INFINITY"
+            ],
+            "evidence": "Page text explicitly mentions 'INFINITY' under 'PRESTIGE COLLECTION'"
+          },
+          "exclusion_reason": "",
+          "issues": [],
+          "vendor_id": "KLUFT",
+          "firmness": "Plush",
+          "construction_style": null
+        },
+        {
+          "page": 4,
+          "scope": "IGNORE",
+          "collection": "",
+          "model": "",
+          "heading_evidence": "",
+          "visual_inspected": true,
+          "uncertainty": "",
+          "content_type": "DECORATIVE",
+          "applicability": {
+            "scope": "NOT_APPLICABLE",
+            "candidate_models": [],
+            "evidence": ""
+          },
+          "exclusion_reason": "Page contains only decorative images with no product or model information.",
+          "issues": [],
+          "vendor_id": "KLUFT",
+          "firmness": null,
+          "construction_style": null
+        },
+        {
+          "page": 5,
+          "scope": "MODEL",
+          "collection": "PRESTIGE COLLECTION",
+          "model": "CELESTIA",
+          "heading_evidence": "PRESTIGE COLLECTION CELESTIA FIRM",
+          "visual_inspected": false,
+          "uncertainty": "",
+          "content_type": "PRODUCT_SPECIFICATION",
+          "applicability": {
+            "scope": "MODEL",
+            "candidate_models": [
+              "CELESTIA"
+            ],
+            "evidence": "Page text specifies 'CELESTIA' under 'PRESTIGE COLLECTION' with detailed product specifications."
+          },
+          "exclusion_reason": "",
+          "issues": [],
+          "vendor_id": "KLUFT",
+          "firmness": "Firm",
+          "construction_style": null
+        },
+        {
+          "page": 6,
+          "scope": "IGNORE",
+          "collection": "",
+          "model": "",
+          "heading_evidence": "",
+          "visual_inspected": true,
+          "uncertainty": "",
+          "content_type": "DECORATIVE",
+          "applicability": {
+            "scope": "NOT_APPLICABLE",
+            "candidate_models": [],
+            "evidence": ""
+          },
+          "exclusion_reason": "Page contains only decorative images and branding.",
+          "issues": [],
+          "vendor_id": "KLUFT",
+          "firmness": null,
+          "construction_style": null
+        },
+        {
+          "page": 7,
+          "scope": "MODEL",
+          "collection": "GRANDEUR COLLECTION",
+          "model": "MAJESTY",
+          "heading_evidence": "GRANDEUR COLLECTION MAJESTY ULTRA FIRM",
+          "visual_inspected": false,
+          "uncertainty": "",
+          "content_type": "PRODUCT_SPECIFICATION",
+          "applicability": {
+            "scope": "MODEL",
+            "candidate_models": [
+              "MAJESTY"
+            ],
+            "evidence": "Page text explicitly mentions 'MAJESTY' under 'GRANDEUR COLLECTION' with detailed specifications."
+          },
+          "exclusion_reason": "",
+          "issues": [],
+          "vendor_id": "KLUFT",
+          "firmness": "Ultra Firm",
+          "construction_style": null
+        },
+        {
+          "page": 8,
+          "scope": "IGNORE",
+          "collection": "",
+          "model": "",
+          "heading_evidence": "",
+          "visual_inspected": true,
+          "uncertainty": "",
+          "content_type": "DECORATIVE",
+          "applicability": {
+            "scope": "NOT_APPLICABLE",
+            "candidate_models": [],
+            "evidence": ""
+          },
+          "exclusion_reason": "Page contains only decorative images without product-specific information.",
+          "issues": [],
+          "vendor_id": "KLUFT",
+          "firmness": null,
+          "construction_style": null
+        },
+        {
+          "page": 9,
+          "scope": "MODEL",
+          "collection": "GRANDEUR COLLECTION",
+          "model": "SOPHISTICATE",
+          "heading_evidence": "SOPHISTICATE",
+          "visual_inspected": false,
+          "uncertainty": "",
+          "content_type": "PRODUCT_SPECIFICATION",
+          "applicability": {
+            "scope": "MODEL",
+            "candidate_models": [
+              "SOPHISTICATE"
+            ],
+            "evidence": "Page text explicitly mentions 'SOPHISTICATE' under 'GRANDEUR COLLECTION'."
+          },
+          "exclusion_reason": "",
+          "issues": [],
+          "vendor_id": "KLUFT",
+          "firmness": null,
+          "construction_style": null
+        },
+        {
+          "page": 10,
+          "scope": "IGNORE",
+          "collection": "",
+          "model": "",
+          "heading_evidence": "",
+          "visual_inspected": true,
+          "uncertainty": "",
+          "content_type": "DECORATIVE",
+          "applicability": {
+            "scope": "NOT_APPLICABLE",
+            "candidate_models": [],
+            "evidence": ""
+          },
+          "exclusion_reason": "Page contains only decorative images and branding without specific product information.",
+          "issues": [],
+          "vendor_id": "KLUFT",
+          "firmness": null,
+          "construction_style": null
+        },
+        {
+          "page": 11,
+          "scope": "MODEL",
+          "collection": "GRANDEUR COLLECTION",
+          "model": "NOBLE",
+          "heading_evidence": "GRANDEUR COLLECTION NOBLE LUXURY FIRM PATENTED KLUFT STANDARD ™ • OUTER-TUFTED",
+          "visual_inspected": false,
+          "uncertainty": "",
+          "content_type": "PRODUCT_SPECIFICATION",
+          "applicability": {
+            "scope": "MODEL",
+            "candidate_models": [
+              "NOBLE"
+            ],
+            "evidence": "Page text explicitly mentions 'NOBLE' under 'GRANDEUR COLLECTION' with detailed specifications."
+          },
+          "exclusion_reason": "",
+          "issues": [],
+          "vendor_id": "KLUFT",
+          "firmness": "Luxury Firm",
+          "construction_style": null
+        },
+        {
+          "page": 12,
+          "scope": "IGNORE",
+          "collection": "",
+          "model": "",
+          "heading_evidence": "",
+          "visual_inspected": true,
+          "uncertainty": "",
+          "content_type": "DECORATIVE",
+          "applicability": {
+            "scope": "NOT_APPLICABLE",
+            "candidate_models": [],
+            "evidence": ""
+          },
+          "exclusion_reason": "Page contains only decorative images without product-specific information.",
+          "issues": [],
+          "vendor_id": "KLUFT",
+          "firmness": null,
+          "construction_style": null
+        }
+      ]
+    }
+  ]
+}

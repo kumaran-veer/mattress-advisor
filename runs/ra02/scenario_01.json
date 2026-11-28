@@ -1,0 +1,14 @@
+{
+  "size": "queen",
+  "postal_code": "77479",
+  "budget": 3000,
+  "budget_flexible": true,
+  "delivery_date": "2026-12-04",
+  "delivery_flexible": false,
+  "constraints": [],
+  "preferences": [
+    "Good motion isolation",
+    "Good cooling characteristics"
+  ],
+  "language": "en"
+}

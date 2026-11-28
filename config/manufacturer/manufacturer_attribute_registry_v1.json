@@ -1,0 +1,296 @@
+{
+  "version": 1,
+  "attributes": [
+    {
+      "code": "overall_firmness",
+      "definition": "overall firmness",
+      "type": "enum",
+      "cardinality": "single",
+      "scopes": [
+        "product"
+      ],
+      "vocabulary": "firmness",
+      "assessment": "direct",
+      "dependencies": []
+    },
+    {
+      "code": "construction_type",
+      "definition": "construction type",
+      "type": "enum",
+      "cardinality": "single",
+      "scopes": [
+        "product"
+      ],
+      "vocabulary": "construction",
+      "assessment": "direct",
+      "dependencies": []
+    },
+    {
+      "code": "mattress_height",
+      "definition": "mattress height",
+      "type": "measurement",
+      "cardinality": "single",
+      "scopes": [
+        "product",
+        "size"
+      ],
+      "vocabulary": null,
+      "assessment": "direct",
+      "dependencies": []
+    },
+    {
+      "code": "top_style",
+      "definition": "top style",
+      "type": "enum",
+      "cardinality": "single",
+      "scopes": [
+        "product"
+      ],
+      "vocabulary": "top_style",
+      "assessment": "direct",
+      "dependencies": []
+    },
+    {
+      "code": "zoned_support",
+      "definition": "zoned support",
+      "type": "boolean",
+      "cardinality": "single",
+      "scopes": [
+        "product"
+      ],
+      "vocabulary": null,
+      "assessment": "direct",
+      "dependencies": []
+    },
+    {
+      "code": "comfort_layer_materials",
+      "definition": "comfort layer materials",
+      "type": "enum",
+      "cardinality": "multiple",
+      "scopes": [
+        "product",
+        "component"
+      ],
+      "vocabulary": "materials",
+      "assessment": "direct",
+      "dependencies": []
+    },
+    {
+      "code": "support_core_materials",
+      "definition": "support core materials",
+      "type": "enum",
+      "cardinality": "multiple",
+      "scopes": [
+        "product",
+        "component"
+      ],
+      "vocabulary": "materials",
+      "assessment": "direct",
+      "dependencies": []
+    },
+    {
+      "code": "contains_latex",
+      "definition": "contains latex",
+      "type": "boolean",
+      "cardinality": "single",
+      "scopes": [
+        "product"
+      ],
+      "vocabulary": null,
+      "assessment": "derived",
+      "dependencies": [
+        "comfort_layer_materials",
+        "support_core_materials",
+        "cover_quilting_materials"
+      ]
+    },
+    {
+      "code": "contains_memory_foam",
+      "definition": "contains memory foam",
+      "type": "boolean",
+      "cardinality": "single",
+      "scopes": [
+        "product"
+      ],
+      "vocabulary": null,
+      "assessment": "derived",
+      "dependencies": [
+        "comfort_layer_materials",
+        "support_core_materials",
+        "cover_quilting_materials"
+      ]
+    },
+    {
+      "code": "contains_natural_materials",
+      "definition": "contains natural materials",
+      "type": "boolean",
+      "cardinality": "single",
+      "scopes": [
+        "product"
+      ],
+      "vocabulary": null,
+      "assessment": "derived",
+      "dependencies": [
+        "comfort_layer_materials",
+        "support_core_materials",
+        "cover_quilting_materials"
+      ]
+    },
+    {
+      "code": "cover_quilting_materials",
+      "definition": "cover quilting materials",
+      "type": "enum",
+      "cardinality": "multiple",
+      "scopes": [
+        "product",
+        "component"
+      ],
+      "vocabulary": "materials",
+      "assessment": "direct",
+      "dependencies": []
+    },
+    {
+      "code": "certified_organic_materials",
+      "definition": "certified organic materials",
+      "type": "certification",
+      "cardinality": "multiple",
+      "scopes": [
+        "product",
+        "component"
+      ],
+      "vocabulary": null,
+      "assessment": "derived",
+      "dependencies": [
+        "certifications"
+      ]
+    },
+    {
+      "code": "coil_system_type",
+      "definition": "coil system type",
+      "type": "enum",
+      "cardinality": "multiple",
+      "scopes": [
+        "product",
+        "component"
+      ],
+      "vocabulary": "coil_system",
+      "assessment": "direct",
+      "dependencies": []
+    },
+    {
+      "code": "coil_count",
+      "definition": "coil count",
+      "type": "integer",
+      "cardinality": "multiple",
+      "scopes": [
+        "size",
+        "component"
+      ],
+      "vocabulary": null,
+      "assessment": "direct",
+      "dependencies": []
+    },
+    {
+      "code": "edge_support_construction",
+      "definition": "edge support construction",
+      "type": "enum",
+      "cardinality": "multiple",
+      "scopes": [
+        "product"
+      ],
+      "vocabulary": "edge",
+      "assessment": "direct",
+      "dependencies": []
+    },
+    {
+      "code": "motion_isolation_features",
+      "definition": "motion isolation features",
+      "type": "enum",
+      "cardinality": "multiple",
+      "scopes": [
+        "product"
+      ],
+      "vocabulary": "motion",
+      "assessment": "direct",
+      "dependencies": []
+    },
+    {
+      "code": "cooling_construction_features",
+      "definition": "cooling construction features",
+      "type": "enum",
+      "cardinality": "multiple",
+      "scopes": [
+        "product"
+      ],
+      "vocabulary": "cooling",
+      "assessment": "direct",
+      "dependencies": []
+    },
+    {
+      "code": "adjustable_base_compatible",
+      "definition": "adjustable base compatible",
+      "type": "boolean",
+      "cardinality": "single",
+      "scopes": [
+        "product",
+        "size"
+      ],
+      "vocabulary": null,
+      "assessment": "direct",
+      "dependencies": []
+    },
+    {
+      "code": "foundation_requirements",
+      "definition": "foundation requirements",
+      "type": "compatibility",
+      "cardinality": "multiple",
+      "scopes": [
+        "product",
+        "size"
+      ],
+      "vocabulary": "foundation",
+      "assessment": "direct",
+      "dependencies": []
+    },
+    {
+      "code": "warranty_duration",
+      "definition": "warranty duration",
+      "type": "duration",
+      "cardinality": "single",
+      "scopes": [
+        "product",
+        "size",
+        "component"
+      ],
+      "vocabulary": null,
+      "assessment": "direct",
+      "dependencies": []
+    },
+    {
+      "code": "certifications",
+      "definition": "certifications",
+      "type": "certification",
+      "cardinality": "multiple",
+      "scopes": [
+        "product",
+        "component"
+      ],
+      "vocabulary": "certification",
+      "assessment": "direct",
+      "dependencies": []
+    },
+    {
+      "code": "country_of_manufacture",
+      "definition": "country of manufacture",
+      "type": "country",
+      "cardinality": "multiple",
+      "scopes": [
+        "product",
+        "size"
+      ],
+      "vocabulary": null,
+      "assessment": "direct",
+      "dependencies": []
+    }
+  ]
+}

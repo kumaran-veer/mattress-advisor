@@ -1,0 +1,317 @@
+{
+  "version": 1,
+  "vocabularies": {
+    "firmness": [
+      {
+        "code": "EXTRA_FIRM",
+        "aliases": [
+          "EXTRA FIRM"
+        ]
+      },
+      {
+        "code": "FIRM",
+        "aliases": [
+          "FIRM"
+        ]
+      },
+      {
+        "code": "MEDIUM_FIRM",
+        "aliases": [
+          "MEDIUM FIRM"
+        ]
+      },
+      {
+        "code": "MEDIUM",
+        "aliases": [
+          "MEDIUM"
+        ]
+      },
+      {
+        "code": "MEDIUM_SOFT",
+        "aliases": [
+          "MEDIUM SOFT"
+        ]
+      },
+      {
+        "code": "SOFT",
+        "aliases": [
+          "SOFT"
+        ]
+      },
+      {
+        "code": "EXTRA_SOFT",
+        "aliases": [
+          "EXTRA SOFT"
+        ]
+      }
+    ],
+    "construction": [
+      {
+        "code": "INNERSPRING",
+        "aliases": [
+          "INNERSPRING"
+        ]
+      },
+      {
+        "code": "HYBRID",
+        "aliases": [
+          "HYBRID"
+        ]
+      },
+      {
+        "code": "ALL_FOAM",
+        "aliases": [
+          "ALL FOAM"
+        ]
+      },
+      {
+        "code": "ALL_LATEX",
+        "aliases": [
+          "ALL LATEX"
+        ]
+      },
+      {
+        "code": "AIRBED",
+        "aliases": [
+          "AIRBED"
+        ]
+      },
+      {
+        "code": "WATERBED",
+        "aliases": [
+          "WATERBED"
+        ]
+      },
+      {
+        "code": "OTHER",
+        "aliases": [
+          "OTHER"
+        ]
+      }
+    ],
+    "top_style": [
+      {
+        "code": "TIGHT_TOP",
+        "aliases": [
+          "TIGHT TOP"
+        ]
+      },
+      {
+        "code": "PILLOW_TOP",
+        "aliases": [
+          "PILLOW TOP"
+        ]
+      },
+      {
+        "code": "EURO_TOP",
+        "aliases": [
+          "EURO TOP"
+        ]
+      },
+      {
+        "code": "OTHER",
+        "aliases": [
+          "OTHER"
+        ]
+      }
+    ],
+    "coil_system": [
+      {
+        "code": "POCKETED",
+        "aliases": [
+          "POCKETED"
+        ]
+      },
+      {
+        "code": "BONNELL",
+        "aliases": [
+          "BONNELL"
+        ]
+      },
+      {
+        "code": "CONTINUOUS",
+        "aliases": [
+          "CONTINUOUS"
+        ]
+      },
+      {
+        "code": "OFFSET",
+        "aliases": [
+          "OFFSET"
+        ]
+      },
+      {
+        "code": "MICROCOIL",
+        "aliases": [
+          "MICROCOIL"
+        ]
+      },
+      {
+        "code": "OTHER",
+        "aliases": [
+          "OTHER"
+        ]
+      }
+    ],
+    "edge": [
+      {
+        "code": "REINFORCED_PERIMETER_COILS",
+        "aliases": [
+          "REINFORCED PERIMETER COILS"
+        ]
+      },
+      {
+        "code": "FOAM_ENCASEMENT",
+        "aliases": [
+          "FOAM ENCASEMENT"
+        ]
+      },
+      {
+        "code": "REINFORCED_PERIMETER_FOAM",
+        "aliases": [
+          "REINFORCED PERIMETER FOAM"
+        ]
+      },
+      {
+        "code": "OTHER",
+        "aliases": [
+          "OTHER"
+        ]
+      }
+    ],
+    "motion": [
+      {
+        "code": "INDIVIDUALLY_POCKETED_COILS",
+        "aliases": [
+          "INDIVIDUALLY POCKETED COILS"
+        ]
+      },
+      {
+        "code": "MOTION_SEPARATION_FOAM",
+        "aliases": [
+          "MOTION SEPARATION FOAM"
+        ]
+      },
+      {
+        "code": "SPLIT_CONSTRUCTION",
+        "aliases": [
+          "SPLIT CONSTRUCTION"
+        ]
+      },
+      {
+        "code": "OTHER",
+        "aliases": [
+          "OTHER"
+        ]
+      }
+    ],
+    "cooling": [
+      {
+        "code": "GRAPHITE_INFUSION",
+        "aliases": [
+          "GRAPHITE INFUSION"
+        ]
+      },
+      {
+        "code": "GEL_INFUSION",
+        "aliases": [
+          "GEL INFUSION"
+        ]
+      },
+      {
+        "code": "COPPER_INFUSION",
+        "aliases": [
+          "COPPER INFUSION"
+        ]
+      },
+      {
+        "code": "VENTILATION_CHANNELS",
+        "aliases": [
+          "VENTILATION CHANNELS"
+        ]
+      },
+      {
+        "code": "PHASE_CHANGE_MATERIAL",
+        "aliases": [
+          "PHASE CHANGE MATERIAL"
+        ]
+      },
+      {
+        "code": "OTHER",
+        "aliases": [
+          "OTHER"
+        ]
+      }
+    ],
+    "foundation": [
+      {
+        "code": "PLATFORM",
+        "aliases": [
+          "PLATFORM"
+        ]
+      },
+      {
+        "code": "SLATTED",
+        "aliases": [
+          "SLATTED"
+        ]
+      },
+      {
+        "code": "SOLID",
+        "aliases": [
+          "SOLID"
+        ]
+      },
+      {
+        "code": "BOX_SPRING",
+        "aliases": [
+          "BOX SPRING"
+        ]
+      },
+      {
+        "code": "WOOD",
+        "aliases": [
+          "WOOD"
+        ]
+      },
+      {
+        "code": "ADJUSTABLE",
+        "aliases": [
+          "ADJUSTABLE"
+        ]
+      },
+      {
+        "code": "OTHER",
+        "aliases": [
+          "OTHER"
+        ]
+      }
+    ],
+    "certification": [
+      {
+        "code": "CERTIPUR_US",
+        "aliases": [
+          "CERTIPUR US"
+        ]
+      },
+      {
+        "code": "GOTS",
+        "aliases": [
+          "GOTS"
+        ]
+      },
+      {
+        "code": "GOLS",
+        "aliases": [
+          "GOLS"
+        ]
+      },
+      {
+        "code": "OEKO_TEX",
+        "aliases": [
+          "OEKO TEX"
+        ]
+      }
+    ]
+  }
+}

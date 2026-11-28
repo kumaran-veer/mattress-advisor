@@ -1,0 +1,4 @@
+# Increment 5.2B
+Separates shared source terminology and visual transcription from historical extraction and page planning. Compatibility entry points remain. No deletions authorized. The inventory covers manufacturer Python modules, manifests, tests, manufacturer config and knowledge schema; archive candidates require repository-wide review. Static imports are conservative; the three roots include subprocess entry points. Offline isolated replay is not a live ingestion test.
+
+Run `python tools/manufacturer_dependency_audit.py --output manufacturer_disposition_5_2b.csv` and the existing ingestion replay command. For unit tests set PIPELINE_REPLAY_DIR to the complete accepted run and MANUFACTURER_PDF_DIR to the original PDFs. Keep historical fixtures and original vocabulary snapshot for regression. No database writes.

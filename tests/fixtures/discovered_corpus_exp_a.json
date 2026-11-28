@@ -1,0 +1,788 @@
+{
+  "manifest_version": 3,
+  "review_status": "DRAFT",
+  "documents": [
+    {
+      "file": "KINGSDOWN - XTECH - EN.pdf",
+      "manufacturer": "KINGSDOWN",
+      "vendor_id": "KINGSDOWN",
+      "collection": "UNSPECIFIED",
+      "content_sha256": "2d8503398d6df845c1a585c8e148a40563143154aff036ba5ade2fdaeaa340fc",
+      "document_context": {
+        "collections": [
+          "X1",
+          "X2",
+          "X3"
+        ],
+        "models": [
+          {
+            "name": "X1F",
+            "collection": "X1",
+            "pages": [
+              2
+            ]
+          },
+          {
+            "name": "X1",
+            "collection": "X1",
+            "pages": [
+              3
+            ]
+          },
+          {
+            "name": "X2",
+            "collection": "X2",
+            "pages": [
+              4
+            ]
+          },
+          {
+            "name": "X3",
+            "collection": "X3",
+            "pages": [
+              5
+            ]
+          }
+        ],
+        "page_hints": [
+          {
+            "page": 2,
+            "collection": "X1",
+            "model": "X1F",
+            "scope": "MODEL"
+          },
+          {
+            "page": 3,
+            "collection": "X1",
+            "model": "X1",
+            "scope": "MODEL"
+          },
+          {
+            "page": 4,
+            "collection": "X2",
+            "model": "X2",
+            "scope": "MODEL"
+          },
+          {
+            "page": 5,
+            "collection": "X3",
+            "model": "X3",
+            "scope": "MODEL"
+          }
+        ]
+      },
+      "document_error": null,
+      "llm_audit": [
+        {
+          "raw": "{\"collections\":[\"X1\",\"X2\",\"X3\"],\"models\":[{\"name\":\"X1F\",\"collection\":\"X1\",\"pages\":[2]},{\"name\":\"X1\",\"collection\":\"X1\",\"pages\":[3]},{\"name\":\"X2\",\"collection\":\"X2\",\"pages\":[4]},{\"name\":\"X3\",\"collection\":\"X3\",\"pages\":[5]}],\"page_hints\":[{\"page\":2,\"collection\":\"X1\",\"model\":\"X1F\",\"scope\":\"MODEL\"},{\"page\":3,\"collection\":\"X1\",\"model\":\"X1\",\"scope\":\"MODEL\"},{\"page\":4,\"collection\":\"X2\",\"model\":\"X2\",\"scope\":\"MODEL\"},{\"page\":5,\"collection\":\"X3\",\"model\":\"X3\",\"scope\":\"MODEL\"}]}",
+          "refusal": null,
+          "finish_reason": "stop"
+        },
+        {
+          "raw": "{\"scope\":\"IGNORE\",\"collection\":\"\",\"model\":null,\"heading_evidence\":\"\",\"uncertainty\":\"\"}",
+          "refusal": null,
+          "finish_reason": "stop"
+        },
+        {
+          "raw": "{\"scope\":\"MODEL\",\"collection\":\"X1\",\"model\":\"X1F\",\"heading_evidence\":\"X1F EXTRA FIRM TIGHT TOP\",\"uncertainty\":\"\"}",
+          "refusal": null,
+          "finish_reason": "stop"
+        },
+        {
+          "raw": "{\"scope\":\"MODEL\",\"collection\":\"X1\",\"model\":\"X1\",\"heading_evidence\":\"X1 TIGHT TOP\",\"uncertainty\":\"\"}",
+          "refusal": null,
+          "finish_reason": "stop"
+        },
+        {
+          "raw": "{\"scope\":\"MODEL\",\"collection\":\"X2\",\"model\":\"X2\",\"heading_evidence\":\"X2 EUROTOP EXCLUSIVE TO\",\"uncertainty\":\"\"}",
+          "refusal": null,
+          "finish_reason": "stop"
+        },
+        {
+          "raw": "{\"scope\":\"MODEL\",\"collection\":\"X3\",\"model\":\"X3\",\"heading_evidence\":\"X3 EUROTOP EXCLUSIVE TO\",\"uncertainty\":\"\"}",
+          "refusal": null,
+          "finish_reason": "stop"
+        },
+        {
+          "raw": "{\"scope\":\"MODEL\",\"collection\":\"\",\"model\":\"X1F\",\"heading_evidence\":\"X1F EXTRA FIRM TIGHT TOP\",\"uncertainty\":\"\"}",
+          "refusal": null,
+          "finish_reason": "stop"
+        },
+        {
+          "raw": "{\"scope\":\"MODEL\",\"collection\":\"\",\"model\":\"X1\",\"heading_evidence\":\"X1 TIGHT TOP\",\"uncertainty\":\"\"}",
+          "refusal": null,
+          "finish_reason": "stop"
+        },
+        {
+          "raw": "{\"scope\":\"MODEL\",\"collection\":\"\",\"model\":\"X2\",\"heading_evidence\":\"X2 EUROTOP EXCLUSIVE TO\",\"uncertainty\":\"\"}",
+          "refusal": null,
+          "finish_reason": "stop"
+        },
+        {
+          "raw": "{\"scope\":\"MODEL\",\"collection\":\"\",\"model\":\"X3\",\"heading_evidence\":\"X3 EUROTOP EXCLUSIVE TO\",\"uncertainty\":\"\"}",
+          "refusal": null,
+          "finish_reason": "stop"
+        }
+      ],
+      "sections": [
+        {
+          "page": 2,
+          "scope": "MODEL",
+          "model": "X1F",
+          "collection_override": "UNSPECIFIED",
+          "validation_status": "REVIEW_REQUIRED",
+          "issues": [
+            "COLLECTION_UNRESOLVED",
+            "MODEL_AS_COLLECTION"
+          ],
+          "heading_evidence": "X1F EXTRA FIRM TIGHT TOP",
+          "firmness": "Extra Firm",
+          "construction_style": "Tight Top"
+        },
+        {
+          "page": 3,
+          "scope": "MODEL",
+          "model": "X1",
+          "collection_override": "UNSPECIFIED",
+          "validation_status": "REVIEW_REQUIRED",
+          "issues": [
+            "COLLECTION_UNRESOLVED",
+            "MODEL_AS_COLLECTION"
+          ],
+          "heading_evidence": "X1 TIGHT TOP",
+          "construction_style": "Tight Top"
+        },
+        {
+          "page": 4,
+          "scope": "MODEL",
+          "model": "X2",
+          "collection_override": "UNSPECIFIED",
+          "validation_status": "REVIEW_REQUIRED",
+          "issues": [
+            "COLLECTION_UNRESOLVED",
+            "MODEL_AS_COLLECTION"
+          ],
+          "heading_evidence": "X2 EUROTOP EXCLUSIVE TO",
+          "construction_style": "Eurotop"
+        },
+        {
+          "page": 5,
+          "scope": "MODEL",
+          "model": "X3",
+          "collection_override": "UNSPECIFIED",
+          "validation_status": "REVIEW_REQUIRED",
+          "issues": [
+            "COLLECTION_UNRESOLVED",
+            "MODEL_AS_COLLECTION"
+          ],
+          "heading_evidence": "X3 EUROTOP EXCLUSIVE TO",
+          "construction_style": "Eurotop"
+        }
+      ],
+      "discovered_pages": [
+        {
+          "page": 1,
+          "scope": "IGNORE",
+          "collection": "",
+          "model": "",
+          "heading_evidence": "",
+          "visual_inspected": false,
+          "uncertainty": "",
+          "issues": [],
+          "vendor_id": "KINGSDOWN",
+          "firmness": null,
+          "construction_style": null
+        },
+        {
+          "page": 2,
+          "scope": "MODEL",
+          "collection": "",
+          "model": "X1F",
+          "heading_evidence": "X1F EXTRA FIRM TIGHT TOP",
+          "visual_inspected": false,
+          "uncertainty": "",
+          "issues": [
+            "COLLECTION_UNRESOLVED",
+            "MODEL_AS_COLLECTION"
+          ],
+          "vendor_id": "KINGSDOWN",
+          "firmness": "Extra Firm",
+          "construction_style": "Tight Top"
+        },
+        {
+          "page": 3,
+          "scope": "MODEL",
+          "collection": "",
+          "model": "X1",
+          "heading_evidence": "X1 TIGHT TOP",
+          "visual_inspected": false,
+          "uncertainty": "",
+          "issues": [
+            "COLLECTION_UNRESOLVED",
+            "MODEL_AS_COLLECTION"
+          ],
+          "vendor_id": "KINGSDOWN",
+          "firmness": null,
+          "construction_style": "Tight Top"
+        },
+        {
+          "page": 4,
+          "scope": "MODEL",
+          "collection": "",
+          "model": "X2",
+          "heading_evidence": "X2 EUROTOP EXCLUSIVE TO",
+          "visual_inspected": false,
+          "uncertainty": "",
+          "issues": [
+            "COLLECTION_UNRESOLVED",
+            "MODEL_AS_COLLECTION"
+          ],
+          "vendor_id": "KINGSDOWN",
+          "firmness": null,
+          "construction_style": "Eurotop"
+        },
+        {
+          "page": 5,
+          "scope": "MODEL",
+          "collection": "",
+          "model": "X3",
+          "heading_evidence": "X3 EUROTOP EXCLUSIVE TO",
+          "visual_inspected": false,
+          "uncertainty": "",
+          "issues": [
+            "COLLECTION_UNRESOLVED",
+            "MODEL_AS_COLLECTION"
+          ],
+          "vendor_id": "KINGSDOWN",
+          "firmness": null,
+          "construction_style": "Eurotop"
+        }
+      ]
+    },
+    {
+      "file": "HUSH - 2025 LINE UP - EN.pdf",
+      "manufacturer": "HUSH",
+      "vendor_id": "HUSH",
+      "collection": "UNSPECIFIED",
+      "content_sha256": "79fda7c3b7e68dfa55b61e203fd343a544c7b5b824e6e23e98b661259de7e640",
+      "document_context": {
+        "collections": [
+          "Graph Iced"
+        ],
+        "models": [
+          {
+            "name": "Graph Iced Mattress 1",
+            "collection": "Graph Iced",
+            "pages": [
+              1
+            ]
+          },
+          {
+            "name": "Graph Iced Mattress 2",
+            "collection": "Graph Iced",
+            "pages": [
+              2
+            ]
+          },
+          {
+            "name": "Graph Iced Mattress 3",
+            "collection": "Graph Iced",
+            "pages": [
+              3
+            ]
+          }
+        ],
+        "page_hints": [
+          {
+            "page": 1,
+            "collection": "Graph Iced",
+            "model": "Graph Iced Mattress 1",
+            "scope": "MODEL"
+          },
+          {
+            "page": 2,
+            "collection": "Graph Iced",
+            "model": "Graph Iced Mattress 2",
+            "scope": "MODEL"
+          },
+          {
+            "page": 3,
+            "collection": "Graph Iced",
+            "model": "Graph Iced Mattress 3",
+            "scope": "MODEL"
+          }
+        ]
+      },
+      "document_error": null,
+      "llm_audit": [
+        {
+          "raw": "{\"collections\":[\"Graph Iced\"],\"models\":[{\"name\":\"Graph Iced Mattress 1\",\"collection\":\"Graph Iced\",\"pages\":[1]},{\"name\":\"Graph Iced Mattress 2\",\"collection\":\"Graph Iced\",\"pages\":[2]},{\"name\":\"Graph Iced Mattress 3\",\"collection\":\"Graph Iced\",\"pages\":[3]}],\"page_hints\":[{\"page\":1,\"collection\":\"Graph Iced\",\"model\":\"Graph Iced Mattress 1\",\"scope\":\"MODEL\"},{\"page\":2,\"collection\":\"Graph Iced\",\"model\":\"Graph Iced Mattress 2\",\"scope\":\"MODEL\"},{\"page\":3,\"collection\":\"Graph Iced\",\"model\":\"Graph Iced Mattress 3\",\"scope\":\"MODEL\"}]}",
+          "refusal": null,
+          "finish_reason": "stop"
+        },
+        {
+          "raw": "{\"scope\":\"MODEL\",\"collection\":\"Graph Iced\",\"model\":\"Graph Iced Mattress 1\",\"heading_evidence\":\"Graph Iced Mattress 1\",\"uncertainty\":\"null\"}",
+          "refusal": null,
+          "finish_reason": "stop"
+        },
+        {
+          "raw": "{\"scope\":\"MODEL\",\"collection\":\"Graph Iced\",\"model\":\"Graph Iced Mattress 2\",\"heading_evidence\":\"Graph Iced Mattress 2\",\"uncertainty\":\"\"}",
+          "refusal": null,
+          "finish_reason": "stop"
+        },
+        {
+          "raw": "{\"scope\":\"MODEL\",\"collection\":\"Graph Iced\",\"model\":\"Graph Iced Mattress 3\",\"heading_evidence\":\"Graph Iced Mattress 3\",\"uncertainty\":\"\"}",
+          "refusal": null,
+          "finish_reason": "stop"
+        }
+      ],
+      "sections": [
+        {
+          "page": 1,
+          "scope": "MODEL",
+          "model": "Graph Iced Mattress 1",
+          "collection_override": "Graph Iced",
+          "validation_status": "VALIDATED",
+          "issues": [],
+          "heading_evidence": "Graph Iced Mattress 1"
+        },
+        {
+          "page": 2,
+          "scope": "MODEL",
+          "model": "Graph Iced Mattress 2",
+          "collection_override": "Graph Iced",
+          "validation_status": "VALIDATED",
+          "issues": [],
+          "heading_evidence": "Graph Iced Mattress 2"
+        },
+        {
+          "page": 3,
+          "scope": "MODEL",
+          "model": "Graph Iced Mattress 3",
+          "collection_override": "Graph Iced",
+          "validation_status": "VALIDATED",
+          "issues": [],
+          "heading_evidence": "Graph Iced Mattress 3"
+        }
+      ],
+      "discovered_pages": [
+        {
+          "page": 1,
+          "scope": "MODEL",
+          "collection": "Graph Iced",
+          "model": "Graph Iced Mattress 1",
+          "heading_evidence": "Graph Iced Mattress 1",
+          "visual_inspected": true,
+          "uncertainty": "null",
+          "issues": [],
+          "vendor_id": "HUSH",
+          "firmness": null,
+          "construction_style": null
+        },
+        {
+          "page": 2,
+          "scope": "MODEL",
+          "collection": "Graph Iced",
+          "model": "Graph Iced Mattress 2",
+          "heading_evidence": "Graph Iced Mattress 2",
+          "visual_inspected": true,
+          "uncertainty": "",
+          "issues": [],
+          "vendor_id": "HUSH",
+          "firmness": null,
+          "construction_style": null
+        },
+        {
+          "page": 3,
+          "scope": "MODEL",
+          "collection": "Graph Iced",
+          "model": "Graph Iced Mattress 3",
+          "heading_evidence": "Graph Iced Mattress 3",
+          "visual_inspected": false,
+          "uncertainty": "",
+          "issues": [],
+          "vendor_id": "HUSH",
+          "firmness": null,
+          "construction_style": null
+        }
+      ]
+    },
+    {
+      "file": "KLUFT - 2025 LINE UP - EN.pdf",
+      "manufacturer": "KLUFT",
+      "vendor_id": "KLUFT",
+      "collection": "UNSPECIFIED",
+      "content_sha256": "701fc422e11f6d6d4249571949b0dce4d20ea7d8c385d6b6be62cd88e6ed349c",
+      "document_context": {
+        "collections": [
+          "PRESTIGE COLLECTION",
+          "GRANDEUR COLLECTION"
+        ],
+        "models": [
+          {
+            "name": "ELYSIUM",
+            "collection": "PRESTIGE COLLECTION",
+            "pages": [
+              1
+            ]
+          },
+          {
+            "name": "INFINITY",
+            "collection": "PRESTIGE COLLECTION",
+            "pages": [
+              3
+            ]
+          },
+          {
+            "name": "CELESTIA",
+            "collection": "PRESTIGE COLLECTION",
+            "pages": [
+              5
+            ]
+          },
+          {
+            "name": "MAJESTY",
+            "collection": "GRANDEUR COLLECTION",
+            "pages": [
+              7
+            ]
+          },
+          {
+            "name": "SOPHISTICATE",
+            "collection": "GRANDEUR COLLECTION",
+            "pages": [
+              9
+            ]
+          },
+          {
+            "name": "NOBLE",
+            "collection": "GRANDEUR COLLECTION",
+            "pages": [
+              11
+            ]
+          }
+        ],
+        "page_hints": [
+          {
+            "page": 1,
+            "collection": "PRESTIGE COLLECTION",
+            "model": "ELYSIUM",
+            "scope": "MODEL"
+          },
+          {
+            "page": 3,
+            "collection": "PRESTIGE COLLECTION",
+            "model": "INFINITY",
+            "scope": "MODEL"
+          },
+          {
+            "page": 5,
+            "collection": "PRESTIGE COLLECTION",
+            "model": "CELESTIA",
+            "scope": "MODEL"
+          },
+          {
+            "page": 7,
+            "collection": "GRANDEUR COLLECTION",
+            "model": "MAJESTY",
+            "scope": "MODEL"
+          },
+          {
+            "page": 9,
+            "collection": "GRANDEUR COLLECTION",
+            "model": "SOPHISTICATE",
+            "scope": "MODEL"
+          },
+          {
+            "page": 11,
+            "collection": "GRANDEUR COLLECTION",
+            "model": "NOBLE",
+            "scope": "MODEL"
+          }
+        ]
+      },
+      "document_error": null,
+      "llm_audit": [
+        {
+          "raw": "{\"collections\":[\"PRESTIGE COLLECTION\",\"GRANDEUR COLLECTION\"],\"models\":[{\"name\":\"ELYSIUM\",\"collection\":\"PRESTIGE COLLECTION\",\"pages\":[1]},{\"name\":\"INFINITY\",\"collection\":\"PRESTIGE COLLECTION\",\"pages\":[3]},{\"name\":\"CELESTIA\",\"collection\":\"PRESTIGE COLLECTION\",\"pages\":[5]},{\"name\":\"MAJESTY\",\"collection\":\"GRANDEUR COLLECTION\",\"pages\":[7]},{\"name\":\"SOPHISTICATE\",\"collection\":\"GRANDEUR COLLECTION\",\"pages\":[9]},{\"name\":\"NOBLE\",\"collection\":\"GRANDEUR COLLECTION\",\"pages\":[11]}],\"page_hints\":[{\"page\":1,\"collection\":\"PRESTIGE COLLECTION\",\"model\":\"ELYSIUM\",\"scope\":\"MODEL\"},{\"page\":3,\"collection\":\"PRESTIGE COLLECTION\",\"model\":\"INFINITY\",\"scope\":\"MODEL\"},{\"page\":5,\"collection\":\"PRESTIGE COLLECTION\",\"model\":\"CELESTIA\",\"scope\":\"MODEL\"},{\"page\":7,\"collection\":\"GRANDEUR COLLECTION\",\"model\":\"MAJESTY\",\"scope\":\"MODEL\"},{\"page\":9,\"collection\":\"GRANDEUR COLLECTION\",\"model\":\"SOPHISTICATE\",\"scope\":\"MODEL\"},{\"page\":11,\"collection\":\"GRANDEUR COLLECTION\",\"model\":\"NOBLE\",\"scope\":\"MODEL\"}]}",
+          "refusal": null,
+          "finish_reason": "stop"
+        },
+        {
+          "raw": "{\"scope\":\"MODEL\",\"collection\":\"PRESTIGE COLLECTION\",\"model\":\"ELYSIUM\",\"heading_evidence\":\"PRESTIGE COLLECTION ELYSIUM\",\"uncertainty\":\"\"}",
+          "refusal": null,
+          "finish_reason": "stop"
+        },
+        {
+          "raw": "{\"scope\":\"IGNORE\",\"collection\":\"\",\"model\":null,\"heading_evidence\":\"\",\"uncertainty\":\"\"}",
+          "refusal": null,
+          "finish_reason": "stop"
+        },
+        {
+          "raw": "{\"scope\":\"MODEL\",\"collection\":\"PRESTIGE COLLECTION\",\"model\":\"INFINITY\",\"heading_evidence\":\"PRESTIGE COLLECTION INFINITY\",\"uncertainty\":\"\"}",
+          "refusal": null,
+          "finish_reason": "stop"
+        },
+        {
+          "raw": "{\"scope\":\"IGNORE\",\"collection\":\"\",\"model\":null,\"heading_evidence\":\"\",\"uncertainty\":\"\"}",
+          "refusal": null,
+          "finish_reason": "stop"
+        },
+        {
+          "raw": "{\"scope\":\"MODEL\",\"collection\":\"PRESTIGE COLLECTION\",\"model\":\"CELESTIA\",\"heading_evidence\":\"PRESTIGE COLLECTION CELESTIA\",\"uncertainty\":\"\"}",
+          "refusal": null,
+          "finish_reason": "stop"
+        },
+        {
+          "raw": "{\"scope\":\"IGNORE\",\"collection\":\"\",\"model\":null,\"heading_evidence\":\"\",\"uncertainty\":\"\"}",
+          "refusal": null,
+          "finish_reason": "stop"
+        },
+        {
+          "raw": "{\"scope\":\"MODEL\",\"collection\":\"GRANDEUR COLLECTION\",\"model\":\"MAJESTY\",\"heading_evidence\":\"GRANDEUR COLLECTION MAJESTY\",\"uncertainty\":\"\"}",
+          "refusal": null,
+          "finish_reason": "stop"
+        },
+        {
+          "raw": "{\"scope\":\"IGNORE\",\"collection\":\"\",\"model\":null,\"heading_evidence\":\"\",\"uncertainty\":\"\"}",
+          "refusal": null,
+          "finish_reason": "stop"
+        },
+        {
+          "raw": "{\"scope\":\"MODEL\",\"collection\":\"GRANDEUR COLLECTION\",\"model\":\"SOPHISTICATE\",\"heading_evidence\":\"GRANDEUR COLLECTION SOPHISTICATE\",\"uncertainty\":\"\"}",
+          "refusal": null,
+          "finish_reason": "stop"
+        },
+        {
+          "raw": "{\"scope\":\"IGNORE\",\"collection\":\"\",\"model\":null,\"heading_evidence\":\"\",\"uncertainty\":\"\"}",
+          "refusal": null,
+          "finish_reason": "stop"
+        },
+        {
+          "raw": "{\"scope\":\"MODEL\",\"collection\":\"GRANDEUR COLLECTION\",\"model\":\"NOBLE\",\"heading_evidence\":\"GRANDEUR COLLECTION NOBLE\",\"uncertainty\":\"\"}",
+          "refusal": null,
+          "finish_reason": "stop"
+        },
+        {
+          "raw": "{\"scope\":\"IGNORE\",\"collection\":\"\",\"model\":null,\"heading_evidence\":\"\",\"uncertainty\":\"\"}",
+          "refusal": null,
+          "finish_reason": "stop"
+        }
+      ],
+      "sections": [
+        {
+          "page": 1,
+          "scope": "MODEL",
+          "model": "ELYSIUM",
+          "collection_override": "PRESTIGE COLLECTION",
+          "validation_status": "VALIDATED",
+          "issues": [],
+          "heading_evidence": "PRESTIGE COLLECTION ELYSIUM"
+        },
+        {
+          "page": 3,
+          "scope": "MODEL",
+          "model": "INFINITY",
+          "collection_override": "PRESTIGE COLLECTION",
+          "validation_status": "VALIDATED",
+          "issues": [],
+          "heading_evidence": "PRESTIGE COLLECTION INFINITY"
+        },
+        {
+          "page": 5,
+          "scope": "MODEL",
+          "model": "CELESTIA",
+          "collection_override": "PRESTIGE COLLECTION",
+          "validation_status": "VALIDATED",
+          "issues": [],
+          "heading_evidence": "PRESTIGE COLLECTION CELESTIA"
+        },
+        {
+          "page": 7,
+          "scope": "MODEL",
+          "model": "MAJESTY",
+          "collection_override": "GRANDEUR COLLECTION",
+          "validation_status": "VALIDATED",
+          "issues": [],
+          "heading_evidence": "GRANDEUR COLLECTION MAJESTY"
+        },
+        {
+          "page": 9,
+          "scope": "MODEL",
+          "model": "SOPHISTICATE",
+          "collection_override": "GRANDEUR COLLECTION",
+          "validation_status": "VALIDATED",
+          "issues": [],
+          "heading_evidence": "GRANDEUR COLLECTION SOPHISTICATE"
+        },
+        {
+          "page": 11,
+          "scope": "MODEL",
+          "model": "NOBLE",
+          "collection_override": "GRANDEUR COLLECTION",
+          "validation_status": "VALIDATED",
+          "issues": [],
+          "heading_evidence": "GRANDEUR COLLECTION NOBLE"
+        }
+      ],
+      "discovered_pages": [
+        {
+          "page": 1,
+          "scope": "MODEL",
+          "collection": "PRESTIGE COLLECTION",
+          "model": "ELYSIUM",
+          "heading_evidence": "PRESTIGE COLLECTION ELYSIUM",
+          "visual_inspected": false,
+          "uncertainty": "",
+          "issues": [],
+          "vendor_id": "KLUFT",
+          "firmness": null,
+          "construction_style": null
+        },
+        {
+          "page": 2,
+          "scope": "IGNORE",
+          "collection": "",
+          "model": "",
+          "heading_evidence": "",
+          "visual_inspected": true,
+          "uncertainty": "",
+          "issues": [],
+          "vendor_id": "KLUFT",
+          "firmness": null,
+          "construction_style": null
+        },
+        {
+          "page": 3,
+          "scope": "MODEL",
+          "collection": "PRESTIGE COLLECTION",
+          "model": "INFINITY",
+          "heading_evidence": "PRESTIGE COLLECTION INFINITY",
+          "visual_inspected": false,
+          "uncertainty": "",
+          "issues": [],
+          "vendor_id": "KLUFT",
+          "firmness": null,
+          "construction_style": null
+        },
+        {
+          "page": 4,
+          "scope": "IGNORE",
+          "collection": "",
+          "model": "",
+          "heading_evidence": "",
+          "visual_inspected": true,
+          "uncertainty": "",
+          "issues": [],
+          "vendor_id": "KLUFT",
+          "firmness": null,
+          "construction_style": null
+        },
+        {
+          "page": 5,
+          "scope": "MODEL",
+          "collection": "PRESTIGE COLLECTION",
+          "model": "CELESTIA",
+          "heading_evidence": "PRESTIGE COLLECTION CELESTIA",
+          "visual_inspected": false,
+          "uncertainty": "",
+          "issues": [],
+          "vendor_id": "KLUFT",
+          "firmness": null,
+          "construction_style": null
+        },
+        {
+          "page": 6,
+          "scope": "IGNORE",
+          "collection": "",
+          "model": "",
+          "heading_evidence": "",
+          "visual_inspected": true,
+          "uncertainty": "",
+          "issues": [],
+          "vendor_id": "KLUFT",
+          "firmness": null,
+          "construction_style": null
+        },
+        {
+          "page": 7,
+          "scope": "MODEL",
+          "collection": "GRANDEUR COLLECTION",
+          "model": "MAJESTY",
+          "heading_evidence": "GRANDEUR COLLECTION MAJESTY",
+          "visual_inspected": false,
+          "uncertainty": "",
+          "issues": [],
+          "vendor_id": "KLUFT",
+          "firmness": null,
+          "construction_style": null
+        },
+        {
+          "page": 8,
+          "scope": "IGNORE",
+          "collection": "",
+          "model": "",
+          "heading_evidence": "",
+          "visual_inspected": true,
+          "uncertainty": "",
+          "issues": [],
+          "vendor_id": "KLUFT",
+          "firmness": null,
+          "construction_style": null
+        },
+        {
+          "page": 9,
+          "scope": "MODEL",
+          "collection": "GRANDEUR COLLECTION",
+          "model": "SOPHISTICATE",
+          "heading_evidence": "GRANDEUR COLLECTION SOPHISTICATE",
+          "visual_inspected": false,
+          "uncertainty": "",
+          "issues": [],
+          "vendor_id": "KLUFT",
+          "firmness": null,
+          "construction_style": null
+        },
+        {
+          "page": 10,
+          "scope": "IGNORE",
+          "collection": "",
+          "model": "",
+          "heading_evidence": "",
+          "visual_inspected": true,
+          "uncertainty": "",
+          "issues": [],
+          "vendor_id": "KLUFT",
+          "firmness": null,
+          "construction_style": null
+        },
+        {
+          "page": 11,
+          "scope": "MODEL",
+          "collection": "GRANDEUR COLLECTION",
+          "model": "NOBLE",
+          "heading_evidence": "GRANDEUR COLLECTION NOBLE",
+          "visual_inspected": false,
+          "uncertainty": "",
+          "issues": [],
+          "vendor_id": "KLUFT",
+          "firmness": null,
+          "construction_style": null
+        },
+        {
+          "page": 12,
+          "scope": "IGNORE",
+          "collection": "",
+          "model": "",
+          "heading_evidence": "",
+          "visual_inspected": true,
+          "uncertainty": "",
+          "issues": [],
+          "vendor_id": "KLUFT",
+          "firmness": null,
+          "construction_style": null
+        }
+      ]
+    }
+  ]
+}

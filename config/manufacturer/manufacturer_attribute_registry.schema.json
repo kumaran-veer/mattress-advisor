@@ -1,0 +1,92 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "attributes"
+  ],
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "attributes": {
+      "type": "array",
+      "minItems": 22,
+      "maxItems": 22,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "code",
+          "definition",
+          "type",
+          "cardinality",
+          "scopes",
+          "vocabulary",
+          "assessment",
+          "dependencies"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "pattern": "^[a-z][a-z_]*$"
+          },
+          "definition": {
+            "type": "string",
+            "minLength": 1
+          },
+          "type": {
+            "enum": [
+              "enum",
+              "measurement",
+              "boolean",
+              "certification",
+              "integer",
+              "compatibility",
+              "duration",
+              "country"
+            ]
+          },
+          "cardinality": {
+            "enum": [
+              "single",
+              "multiple"
+            ]
+          },
+          "scopes": {
+            "type": "array",
+            "minItems": 1,
+            "uniqueItems": true,
+            "items": {
+              "enum": [
+                "product",
+                "size",
+                "component"
+              ]
+            }
+          },
+          "vocabulary": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "assessment": {
+            "enum": [
+              "direct",
+              "derived"
+            ]
+          },
+          "dependencies": {
+            "type": "array",
+            "uniqueItems": true,
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    }
+  }
+}

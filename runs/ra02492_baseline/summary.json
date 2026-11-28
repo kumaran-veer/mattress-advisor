@@ -1,0 +1,190 @@
+[
+  {
+    "id": "S01",
+    "status": "PARTIAL",
+    "stages": {
+      "ASSESSMENT": "FAILED"
+    },
+    "ranking_mode": "COMMERCIAL_FALLBACK",
+    "investigation_stop": "PLANNER_FINISHED",
+    "seconds": 48.56,
+    "top_skus": [
+      "3-1",
+      "3-2",
+      "3-02541M"
+    ],
+    "comparisons": 0,
+    "semantic_review": "PENDING",
+    "structural_pass": false
+  },
+  {
+    "id": "S02",
+    "status": "COMPLETE",
+    "stages": {
+      "ASSESSMENT": "PASS",
+      "COMPARISON": "PASS",
+      "RANKING": "PASS"
+    },
+    "ranking_mode": "LLM",
+    "investigation_stop": "PLANNER_FINISHED",
+    "seconds": 27.89,
+    "top_skus": [
+      "3-1",
+      "3-02541M",
+      "3-2"
+    ],
+    "comparisons": 6,
+    "semantic_review": "PENDING",
+    "structural_pass": true
+  },
+  {
+    "id": "S03",
+    "status": "PARTIAL",
+    "stages": {
+      "ASSESSMENT": "PASS",
+      "COMPARISON": "PASS",
+      "RANKING": "FAILED"
+    },
+    "ranking_mode": "COMMERCIAL_FALLBACK",
+    "investigation_stop": "PLANNER_FINISHED",
+    "seconds": 37.17,
+    "top_skus": [
+      "3-1",
+      "3-2",
+      "3-02541M"
+    ],
+    "comparisons": 6,
+    "semantic_review": "PENDING",
+    "structural_pass": false
+  },
+  {
+    "id": "S04",
+    "status": "PARTIAL",
+    "stages": {
+      "ASSESSMENT": "FAILED"
+    },
+    "ranking_mode": "COMMERCIAL_FALLBACK",
+    "investigation_stop": "PLANNER_FINISHED",
+    "seconds": 19.38,
+    "top_skus": [
+      "3-1",
+      "3-2",
+      "3-02541M"
+    ],
+    "comparisons": 0,
+    "semantic_review": "PENDING",
+    "structural_pass": false
+  },
+  {
+    "id": "S05",
+    "status": "PARTIAL",
+    "stages": {
+      "ASSESSMENT": "PASS",
+      "COMPARISON": "PASS",
+      "RANKING": "FAILED"
+    },
+    "ranking_mode": "COMMERCIAL_FALLBACK",
+    "investigation_stop": "PLANNER_FINISHED",
+    "seconds": 25.17,
+    "top_skus": [
+      "3-1",
+      "3-2",
+      "3-02541M"
+    ],
+    "comparisons": 6,
+    "semantic_review": "PENDING",
+    "structural_pass": false
+  },
+  {
+    "id": "S06",
+    "status": "PARTIAL",
+    "stages": {
+      "ASSESSMENT": "FAILED"
+    },
+    "ranking_mode": "COMMERCIAL_FALLBACK",
+    "investigation_stop": "PLANNER_FINISHED",
+    "seconds": 38.46,
+    "top_skus": [
+      "3-1",
+      "3-2",
+      "3-02541M"
+    ],
+    "comparisons": 0,
+    "semantic_review": "PENDING",
+    "structural_pass": false
+  },
+  {
+    "id": "S07",
+    "status": "PARTIAL",
+    "stages": {
+      "ASSESSMENT": "FAILED"
+    },
+    "ranking_mode": "COMMERCIAL_FALLBACK",
+    "investigation_stop": "PLANNER_ERROR",
+    "seconds": 30.62,
+    "top_skus": [
+      "3-1",
+      "3-2",
+      "3-02541M"
+    ],
+    "comparisons": 0,
+    "semantic_review": "PENDING",
+    "structural_pass": false
+  },
+  {
+    "id": "S08",
+    "status": "PARTIAL",
+    "stages": {
+      "ASSESSMENT": "FAILED"
+    },
+    "ranking_mode": "COMMERCIAL_FALLBACK",
+    "investigation_stop": "STEP_LIMIT",
+    "seconds": 36.98,
+    "top_skus": [
+      "3-1",
+      "3-2",
+      "3-02541M"
+    ],
+    "comparisons": 0,
+    "semantic_review": "PENDING",
+    "structural_pass": false
+  },
+  {
+    "id": "S09",
+    "status": "PARTIAL",
+    "stages": {
+      "ASSESSMENT": "FAILED"
+    },
+    "ranking_mode": "COMMERCIAL_FALLBACK",
+    "investigation_stop": "PLANNER_FINISHED",
+    "seconds": 15.93,
+    "top_skus": [
+      "3-1",
+      "3-2",
+      "3-02541M"
+    ],
+    "comparisons": 0,
+    "semantic_review": "PENDING",
+    "structural_pass": false
+  },
+  {
+    "id": "S10",
+    "status": "PARTIAL",
+    "stages": {
+      "ASSESSMENT": "PASS",
+      "COMPARISON": "PASS",
+      "RANKING": "FAILED"
+    },
+    "ranking_mode": "COMMERCIAL_FALLBACK",
+    "investigation_stop": "PLANNER_FINISHED",
+    "seconds": 31.84,
+    "top_skus": [
+      "3-1",
+      "3-2",
+      "3-02541M"
+    ],
+    "comparisons": 6,
+    "semantic_review": "PENDING",
+    "structural_pass": false
+  }
+]

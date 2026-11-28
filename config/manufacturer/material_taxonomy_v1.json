@@ -1,0 +1,165 @@
+{
+  "version": 1,
+  "materials": [
+    {
+      "code": "POLYURETHANE_FOAM",
+      "aliases": [
+        "POLYURETHANE FOAM"
+      ],
+      "family": "POLYURETHANE",
+      "natural": false
+    },
+    {
+      "code": "HIGH_RESILIENCE_FOAM",
+      "aliases": [
+        "HIGH RESILIENCE FOAM"
+      ],
+      "family": "POLYURETHANE",
+      "natural": false
+    },
+    {
+      "code": "MEMORY_FOAM",
+      "aliases": [
+        "MEMORY FOAM"
+      ],
+      "family": "POLYURETHANE",
+      "natural": false
+    },
+    {
+      "code": "NATURAL_LATEX",
+      "aliases": [
+        "NATURAL LATEX"
+      ],
+      "family": "LATEX",
+      "natural": true
+    },
+    {
+      "code": "SYNTHETIC_LATEX",
+      "aliases": [
+        "SYNTHETIC LATEX"
+      ],
+      "family": "LATEX",
+      "natural": false
+    },
+    {
+      "code": "BLENDED_LATEX",
+      "aliases": [
+        "BLENDED LATEX"
+      ],
+      "family": "LATEX",
+      "natural": null
+    },
+    {
+      "code": "LATEX_UNSPECIFIED",
+      "aliases": [
+        "LATEX UNSPECIFIED"
+      ],
+      "family": "LATEX",
+      "natural": null
+    },
+    {
+      "code": "WOOL",
+      "aliases": [
+        "WOOL"
+      ],
+      "family": "ANIMAL_FIBER",
+      "natural": true
+    },
+    {
+      "code": "SILK",
+      "aliases": [
+        "SILK"
+      ],
+      "family": "ANIMAL_FIBER",
+      "natural": true
+    },
+    {
+      "code": "ALPACA",
+      "aliases": [
+        "ALPACA"
+      ],
+      "family": "ANIMAL_FIBER",
+      "natural": true
+    },
+    {
+      "code": "CASHMERE",
+      "aliases": [
+        "CASHMERE"
+      ],
+      "family": "ANIMAL_FIBER",
+      "natural": true
+    },
+    {
+      "code": "HORSEHAIR",
+      "aliases": [
+        "HORSEHAIR"
+      ],
+      "family": "ANIMAL_FIBER",
+      "natural": true
+    },
+    {
+      "code": "COTTON",
+      "aliases": [
+        "COTTON"
+      ],
+      "family": "PLANT_FIBER",
+      "natural": true
+    },
+    {
+      "code": "LINEN",
+      "aliases": [
+        "LINEN"
+      ],
+      "family": "PLANT_FIBER",
+      "natural": true
+    },
+    {
+      "code": "POLYESTER",
+      "aliases": [
+        "POLYESTER"
+      ],
+      "family": "MANUFACTURED_FIBER",
+      "natural": false
+    },
+    {
+      "code": "RAYON",
+      "aliases": [
+        "RAYON"
+      ],
+      "family": "MANUFACTURED_FIBER",
+      "natural": false
+    },
+    {
+      "code": "LYOCELL",
+      "aliases": [
+        "LYOCELL"
+      ],
+      "family": "MANUFACTURED_FIBER",
+      "natural": false
+    },
+    {
+      "code": "STEEL_COILS",
+      "aliases": [
+        "STEEL COILS"
+      ],
+      "family": "METAL",
+      "natural": false
+    },
+    {
+      "code": "GEL",
+      "aliases": [
+        "GEL"
+      ],
+      "family": "OTHER",
+      "natural": null
+    },
+    {
+      "code": "BUCKLING_COLUMN_POLYMER",
+      "aliases": [
+        "BUCKLING COLUMN POLYMER"
+      ],
+      "family": "OTHER",
+      "natural": null
+    }
+  ]
+}

@@ -1,0 +1,274 @@
+[
+  {
+    "id": "S01",
+    "request": {
+      "size": "queen",
+      "postal_code": "77479",
+      "budget": 3000,
+      "budget_flexible": true,
+      "delivery_date": "2026-12-04",
+      "delivery_flexible": false,
+      "constraints": [],
+      "preferences": [
+        "Good cooling characteristics",
+        "Good motion isolation"
+      ],
+      "language": "en",
+      "requirements": [
+        {
+          "description": "Good cooling characteristics",
+          "priority": "UNSPECIFIED",
+          "requirement_type": "PREFERENCE"
+        },
+        {
+          "description": "Good motion isolation",
+          "priority": "UNSPECIFIED",
+          "requirement_type": "PREFERENCE"
+        }
+      ]
+    }
+  },
+  {
+    "id": "S02",
+    "request": {
+      "size": "queen",
+      "postal_code": "77479",
+      "budget": 3000,
+      "budget_flexible": true,
+      "delivery_date": "2026-12-04",
+      "delivery_flexible": false,
+      "constraints": [],
+      "preferences": [
+        "I prefer a firm sleeping surface"
+      ],
+      "language": "en",
+      "requirements": [
+        {
+          "description": "I prefer a firm sleeping surface",
+          "priority": "UNSPECIFIED",
+          "requirement_type": "PREFERENCE"
+        }
+      ]
+    }
+  },
+  {
+    "id": "S03",
+    "request": {
+      "size": "queen",
+      "postal_code": "77479",
+      "budget": 3000,
+      "budget_flexible": true,
+      "delivery_date": "2026-12-04",
+      "delivery_flexible": false,
+      "constraints": [],
+      "preferences": [
+        "I sleep on my side and want less pressure on my shoulders"
+      ],
+      "language": "en",
+      "requirements": [
+        {
+          "description": "I sleep on my side and want less pressure on my shoulders",
+          "priority": "UNSPECIFIED",
+          "requirement_type": "PREFERENCE"
+        }
+      ]
+    }
+  },
+  {
+    "id": "S04",
+    "request": {
+      "size": "queen",
+      "postal_code": "77479",
+      "budget": 3000,
+      "budget_flexible": true,
+      "delivery_date": "2026-12-04",
+      "delivery_flexible": false,
+      "constraints": [],
+      "preferences": [
+        "Natural materials",
+        "I wake up sweating",
+        "Stable perimeter for sitting"
+      ],
+      "language": "en",
+      "requirements": [
+        {
+          "description": "Natural materials",
+          "priority": "UNSPECIFIED",
+          "requirement_type": "PREFERENCE"
+        },
+        {
+          "description": "I wake up sweating",
+          "priority": "UNSPECIFIED",
+          "requirement_type": "PREFERENCE"
+        },
+        {
+          "description": "Stable perimeter for sitting",
+          "priority": "UNSPECIFIED",
+          "requirement_type": "PREFERENCE"
+        }
+      ]
+    }
+  },
+  {
+    "id": "S05",
+    "request": {
+      "size": "queen",
+      "postal_code": "77479",
+      "budget": 3000,
+      "budget_flexible": true,
+      "delivery_date": "2026-12-04",
+      "delivery_flexible": false,
+      "constraints": [],
+      "preferences": [
+        "Must not contain memory foam"
+      ],
+      "language": "en",
+      "requirements": [
+        {
+          "description": "Must not contain memory foam",
+          "priority": "UNSPECIFIED",
+          "requirement_type": "EXCLUSION"
+        }
+      ]
+    }
+  },
+  {
+    "id": "S06",
+    "request": {
+      "size": "queen",
+      "postal_code": "77479",
+      "budget": 3000,
+      "budget_flexible": true,
+      "delivery_date": "2026-12-04",
+      "delivery_flexible": false,
+      "constraints": [],
+      "preferences": [
+        "Must work with my adjustable base",
+        "Medium firmness"
+      ],
+      "language": "en",
+      "requirements": [
+        {
+          "description": "Must work with my adjustable base",
+          "priority": "UNSPECIFIED",
+          "requirement_type": "MANDATORY"
+        },
+        {
+          "description": "Medium firmness",
+          "priority": "UNSPECIFIED",
+          "requirement_type": "PREFERENCE"
+        }
+      ]
+    }
+  },
+  {
+    "id": "S07",
+    "request": {
+      "size": "queen",
+      "postal_code": "77479",
+      "budget": 3000,
+      "budget_flexible": true,
+      "delivery_date": "2026-12-04",
+      "delivery_flexible": false,
+      "constraints": [],
+      "preferences": [
+        "Cooling",
+        "Motion isolation"
+      ],
+      "language": "en",
+      "requirements": [
+        {
+          "description": "Cooling",
+          "priority": "HIGH",
+          "requirement_type": "PREFERENCE"
+        },
+        {
+          "description": "Motion isolation",
+          "priority": "LOW",
+          "requirement_type": "PREFERENCE"
+        }
+      ]
+    }
+  },
+  {
+    "id": "S08",
+    "request": {
+      "size": "queen",
+      "postal_code": "77479",
+      "budget": 3000,
+      "budget_flexible": true,
+      "delivery_date": "2026-12-04",
+      "delivery_flexible": false,
+      "constraints": [],
+      "preferences": [
+        "Cooling",
+        "Motion isolation"
+      ],
+      "language": "en",
+      "requirements": [
+        {
+          "description": "Cooling",
+          "priority": "LOW",
+          "requirement_type": "PREFERENCE"
+        },
+        {
+          "description": "Motion isolation",
+          "priority": "HIGH",
+          "requirement_type": "PREFERENCE"
+        }
+      ]
+    }
+  },
+  {
+    "id": "S09",
+    "request": {
+      "size": "queen",
+      "postal_code": "77479",
+      "budget": 3000,
+      "budget_flexible": true,
+      "delivery_date": "2026-12-04",
+      "delivery_flexible": false,
+      "constraints": [],
+      "preferences": [
+        "Documented natural materials",
+        "Documented warranty"
+      ],
+      "language": "en",
+      "requirements": [
+        {
+          "description": "Documented natural materials",
+          "priority": "HIGH",
+          "requirement_type": "PREFERENCE"
+        },
+        {
+          "description": "Documented warranty",
+          "priority": "UNSPECIFIED",
+          "requirement_type": "PREFERENCE"
+        }
+      ]
+    }
+  },
+  {
+    "id": "S10",
+    "request": {
+      "size": "queen",
+      "postal_code": "77479",
+      "budget": 3000,
+      "budget_flexible": true,
+      "delivery_date": "2026-12-04",
+      "delivery_flexible": false,
+      "constraints": [],
+      "preferences": [
+        "Je dors sur le côté et je souhaite avoir moins chaud la nuit"
+      ],
+      "language": "en",
+      "requirements": [
+        {
+          "description": "Je dors sur le côté et je souhaite avoir moins chaud la nuit",
+          "priority": "UNSPECIFIED",
+          "requirement_type": "PREFERENCE"
+        }
+      ]
+    }
+  }
+]

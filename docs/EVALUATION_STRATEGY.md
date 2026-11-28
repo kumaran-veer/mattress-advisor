@@ -1,0 +1,10 @@
+# Evaluation strategy
+Use exact requests from runs/ra02410/requests.json, preserve historical outputs. Live catalog and fulfillment can change; record snapshot/date and distinguish changed data from reasoning changes. Historical baseline lacks full new priority/exclusion contract. Structural pass is not semantic acceptance.
+
+S01 cooling/motion; S02 firmness; S03 side sleep/shoulder pressure; S04 natural materials/cooling/edge; S05 mandatory memory foam exclusion; S06 mandatory adjustable base + medium firmness; S07 cooling HIGH/motion LOW; S08 reverse; S09 documented natural materials/warranty; S10 French compound side sleep/cooling. Inspect evidence for expected outcomes; no invented gold SKU. S07/S08 may legitimately rank same if evidence supports same best product; reasoning must reflect priorities. S05 safe no-match only if evidence investigation complete.
+
+Expand with equal price, no optional prefs, no eligible products, missing/conflicting evidence, semantic-only concept, legitimate premium, cheaper equivalent, large candidate set, six+ preferences, mandatory latex and flexible constraints. Permute product order, preference order absent explicit priority, duplicate evidence and reference IDs; check invariance. Test malformed outputs, timeouts, rate limits, tool failures, prompt injection, cross-product refs, contradictory/cyclic comparisons.
+
+Metrics: intent decomposition accuracy, attribute mapping, coverage by product/requirement, evidence entailment and provenance, mandatory compliance, known/unknown calibration, comparative completeness, priority tradeoffs, value, ranking consistency, no-match correctness, fallback safety, latency, chat/embedding calls/tokens/cost, correction count. Human semantic review with cited evidence. Report denominator and N/A stages. Do not count empty ranking from incomplete investigation as success. Existing tests are mocked contracts, not live intelligence.
+
+Historical summaries supplied in docs/baselines.json; exact requests in docs/baseline_requests.json (copy only if local original missing). Keep raw historical ZIP locally if available; not bundled to avoid unnecessary data transfer.

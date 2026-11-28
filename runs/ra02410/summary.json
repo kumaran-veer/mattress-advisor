@@ -1,0 +1,145 @@
+[
+  {
+    "id": "S01",
+    "status": "PARTIAL",
+    "stages": {
+      "ASSESSMENT": "FAILED"
+    },
+    "ranking_mode": "NO_VALIDATED_RECOMMENDATION",
+    "investigation_stop": "STEP_LIMIT",
+    "seconds": 54.04,
+    "top_skus": [],
+    "comparisons": 0,
+    "semantic_review": "PENDING",
+    "structural_pass": false
+  },
+  {
+    "id": "S02",
+    "status": "PARTIAL",
+    "stages": {
+      "ASSESSMENT": "FAILED"
+    },
+    "ranking_mode": "NO_VALIDATED_RECOMMENDATION",
+    "investigation_stop": "PLANNER_FINISHED",
+    "seconds": 38.38,
+    "top_skus": [],
+    "comparisons": 0,
+    "semantic_review": "PENDING",
+    "structural_pass": false
+  },
+  {
+    "id": "S03",
+    "status": "PARTIAL",
+    "stages": {
+      "ASSESSMENT": "FAILED"
+    },
+    "ranking_mode": "NO_VALIDATED_RECOMMENDATION",
+    "investigation_stop": "PLANNER_ERROR",
+    "seconds": 51.34,
+    "top_skus": [],
+    "comparisons": 0,
+    "semantic_review": "PENDING",
+    "structural_pass": false
+  },
+  {
+    "id": "S04",
+    "status": "PARTIAL",
+    "stages": {
+      "ASSESSMENT": "FAILED"
+    },
+    "ranking_mode": "NO_VALIDATED_RECOMMENDATION",
+    "investigation_stop": "PLANNER_ERROR",
+    "seconds": 55.8,
+    "top_skus": [],
+    "comparisons": 0,
+    "semantic_review": "PENDING",
+    "structural_pass": false
+  },
+  {
+    "id": "S05",
+    "status": "PARTIAL",
+    "stages": {
+      "ASSESSMENT": "PASS",
+      "COMPARISON": "PASS",
+      "RANKING": "PASS"
+    },
+    "ranking_mode": "LLM",
+    "investigation_stop": "INVALID_ACTION",
+    "seconds": 46.02,
+    "top_skus": [],
+    "comparisons": 0,
+    "semantic_review": "PENDING",
+    "structural_pass": false
+  },
+  {
+    "id": "S06",
+    "status": "PARTIAL",
+    "stages": {
+      "ASSESSMENT": "FAILED"
+    },
+    "ranking_mode": "NO_VALIDATED_RECOMMENDATION",
+    "investigation_stop": "PLANNER_ERROR",
+    "seconds": 12.88,
+    "top_skus": [],
+    "comparisons": 0,
+    "semantic_review": "PENDING",
+    "structural_pass": false
+  },
+  {
+    "id": "S07",
+    "status": "PARTIAL",
+    "stages": {
+      "ASSESSMENT": "FAILED"
+    },
+    "ranking_mode": "NO_VALIDATED_RECOMMENDATION",
+    "investigation_stop": "PLANNER_ERROR",
+    "seconds": 42.87,
+    "top_skus": [],
+    "comparisons": 0,
+    "semantic_review": "PENDING",
+    "structural_pass": false
+  },
+  {
+    "id": "S08",
+    "status": "PARTIAL",
+    "stages": {
+      "ASSESSMENT": "PASS",
+      "COMPARISON": "FAILED"
+    },
+    "ranking_mode": "NO_VALIDATED_RECOMMENDATION",
+    "investigation_stop": "PLANNER_ERROR",
+    "seconds": 64.6,
+    "top_skus": [],
+    "comparisons": 0,
+    "semantic_review": "PENDING",
+    "structural_pass": false
+  },
+  {
+    "id": "S09",
+    "status": "PARTIAL",
+    "stages": {
+      "ASSESSMENT": "FAILED"
+    },
+    "ranking_mode": "NO_VALIDATED_RECOMMENDATION",
+    "investigation_stop": "PLANNER_ERROR",
+    "seconds": 51.04,
+    "top_skus": [],
+    "comparisons": 0,
+    "semantic_review": "PENDING",
+    "structural_pass": false
+  },
+  {
+    "id": "S10",
+    "status": "PARTIAL",
+    "stages": {
+      "ASSESSMENT": "FAILED"
+    },
+    "ranking_mode": "NO_VALIDATED_RECOMMENDATION",
+    "investigation_stop": "STEP_LIMIT",
+    "seconds": 47.06,
+    "top_skus": [],
+    "comparisons": 0,
+    "semantic_review": "PENDING",
+    "structural_pass": false
+  }
+]
