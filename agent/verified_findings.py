@@ -43,3 +43,41 @@ def catalog_temperature_distinction(records):
         if flag.get("value") == "No" and regulating.get("value") == "Yes":
             return ref
     return None
+
+
+_LISTED_SLEEP_POSITIONS = {
+    "Side Sleeper": frozenset({"SIDE"}),
+    "Back Sleeper": frozenset({"BACK"}),
+    "Stomach Sleeper": frozenset({"STOMACH"}),
+    "Back or Stomach Sleeper": frozenset({"BACK", "STOMACH"}),
+}
+
+
+def catalog_sleep_position(records, position):
+    """Resolve a positive catalog listing without treating unlisted positions as exclusions."""
+    listings = {}
+    for ref, record in records.items():
+        if record.get("source_type") != "CATALOG":
+            continue
+        field = record.get("content", {}).get("additional_attributes", {}).get("Sleep Position (Suits)") or {}
+        value = field.get("value")
+        if value in _LISTED_SLEEP_POSITIONS:
+            listings.setdefault(value, ref)
+    if len(listings) != 1:
+        return None
+    label, ref = next(iter(listings.items()))
+    return ref, label, position in _LISTED_SLEEP_POSITIONS[label]
+
+
+def documented_cooling_construction(records):
+    """Find product-owned, model-wide construction documentation without taking marketing as a test."""
+    for ref, record in records.items():
+        if record.get("source_type") != "STRUCTURED":
+            continue
+        attribute = record.get("content", {}).get("attributes", {}).get("cooling_construction_features") or {}
+        if attribute.get("status") == "KNOWN" and any(
+            value.get("applicability") == "MODEL_WIDE" and value.get("value_code") and value.get("evidence")
+            for value in attribute.get("values", [])
+        ):
+            return ref
+    return None

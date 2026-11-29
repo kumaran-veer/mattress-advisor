@@ -92,6 +92,78 @@ class Refinement(unittest.IsolatedAsyncioTestCase):
         self.assertIn('Temperature Regulating: Yes',assessment['reason'])
         self.assertEqual(stages['RANKING'],'PASS')
 
+    async def test_unlisted_side_suitability_stays_unknown_through_ranking(self):
+        rows = [{'category':'TOP_MATCH','product_sku':'X1','candidate':{'sku':'V','price':100}}]
+        requirements = [{'id':'R1','description':'Fits side sleeping','requirement_type':'PREFERENCE',
+                         'sleep_position':'SIDE'}]
+        state = {'evidence_registry':{'catalog':{
+            'source_type':'CATALOG','product_skus':['X1'],'content':{
+                'additional_attributes':{'Sleep Position (Suits)':{
+                    'value':'Back or Stomach Sleeper','field':'Sleep Position (Suits)',
+                }},
+            },
+        }},'preference_obligations':{}}
+
+        async def plan(_, context):
+            phase = context['phase']
+            if phase == 'ASSESSMENT':
+                return {'assessments':[{'sku':'V','requirement_id':'R1','knowledge_status':'KNOWN',
+                        'alignment':'CONTRARY','confidence':'HIGH','reason':'Unsuitable for side sleepers',
+                        'evidence_refs':['catalog'],'limitations':[]}]}
+            if phase == 'RANKING':
+                finding = context['validated_assessments'][0]
+                self.assertEqual(finding['knowledge_status'],'UNKNOWN')
+                self.assertEqual(finding['alignment'],'UNKNOWN')
+                self.assertIn('Suitability for side sleeping is unverified.', finding['reason'])
+                return {'ranking_rationale':{'V':finding['reason']}}
+            self.assertEqual(phase,'RANKING_GROUNDING')
+            return {'issues':[]}
+
+        result, _, stages, _ = await run(
+            plan,state,rows,requirements,{},[],[],[],[],[],[],verify_grounding=True,
+        )
+        self.assertEqual(stages['RANKING'],'PASS')
+        self.assertNotIn('Unsuitable',result['ranking_rationale']['V'])
+
+    async def test_material_ranking_uses_verified_premium_instead_of_new_prose(self):
+        rows = [{'category':'TOP_MATCH','product_sku':sku,'candidate':{'sku':sku,'price':price}}
+                for sku,price in [('A',200),('B',100)]]
+        requirements = [{'id':'R1','description':'Natural materials','requirement_type':'PREFERENCE',
+                         'attribute_codes':['contains_natural_materials']}]
+        state = {'evidence_registry':{'blend':{'source_type':'MANUFACTURER','product_skus':['A'],
+                 'content':{'retrieval_text':'22oz SILK & HOLLO FIBRE'}}},'preference_obligations':{}}
+
+        async def plan(_, context):
+            phase = context['phase']
+            if phase == 'ASSESSMENT':
+                return {'assessments':[
+                    {'sku':'A','requirement_id':'R1','knowledge_status':'KNOWN','alignment':'STRONG',
+                     'confidence':'HIGH','reason':'Silk is documented.','evidence_refs':['blend'],'limitations':[]},
+                    {'sku':'B','requirement_id':'R1','knowledge_status':'UNKNOWN','alignment':'UNKNOWN',
+                     'confidence':'INSUFFICIENT','reason':'Composition unverified.','evidence_refs':[],'limitations':[]},
+                ]}
+            if phase == 'COMPARISON':
+                return {'comparisons':{'P1':{
+                    'preference_comparisons':{'R1':{'alignment_outcome':'A','reason':'Silk is documented for A.'}},
+                    'preferred_sku':'A','overall_reason':'A has documentation of silk.','tradeoffs':[],
+                }}}
+            if phase == 'COMPARISON_GROUNDING':
+                return {'issues':[],'premium_verdicts':{'P1':{'verdict':'SUPPORTED',
+                    'evidence_difference':'Only A documents silk.','requirement_id':'R1',
+                    'basis':'DOCUMENTED_POSITIVE_VS_UNKNOWN','higher_quote':'22oz SILK & HOLLO FIBRE','lower_quote':''}}}
+            self.assertEqual(phase,'ASSESSMENT_GROUNDING')
+            return {'issues':[]}
+
+        result, accepted, stages, _ = await run(
+            plan,state,rows,requirements,{},[],[],[],[],[],[],verify_grounding=True,
+        )
+        self.assertEqual(stages['RANKING'],'PASS')
+        self.assertEqual(accepted['verified_premiums'][0]['requirement_id'],'R1')
+        reason = result['ranking_rationale']['A']
+        self.assertIn('their quantity is unverified', reason)
+        self.assertIn('$100 more', reason)
+        self.assertNotIn('22oz', reason)
+
     def test_pdf_quote_accepts_added_sentence_period_without_allowing_paraphrase(self):
         source = {"retrieval_text": "Our premier layer of advanced memory foam provides\nadditional pressure relief\n"}
         self.assertTrue(evidence_contains_quote(

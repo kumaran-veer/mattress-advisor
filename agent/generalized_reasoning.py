@@ -6,7 +6,8 @@ from itertools import combinations
 from agent.evidence_registry import registry, reference_ok
 from agent.recommendation_policies import EVIDENCE_POLICY
 from agent.recommendation_runtime import candidates, evidence_view
-from agent.verified_findings import catalog_temperature_distinction, documented_memory_foam, excerpt_covers_focus
+from agent.verified_findings import (catalog_sleep_position, catalog_temperature_distinction,
+    documented_cooling_construction, documented_memory_foam, excerpt_covers_focus)
 
 S={'type':'string'}
 def enum(*v): return {'type':'string','enum':list(v)}
@@ -53,10 +54,10 @@ async def interpret(req,plan,codes,metadata=None):
         if priority not in PRIORITIES or kind not in ('UNSPECIFIED','PREFERENCE','MANDATORY','EXCLUSION'): raise ValueError('Invalid priority or requirement type')
         inputs.append({**x,'id':f'R{i+1}','priority':priority,'requirement_type':kind})
     if not inputs: return []
-    schema=obj({'requirements':arr(obj({'id':S,'desired_outcome':S,'requirement_type':enum('PREFERENCE','MANDATORY','EXCLUSION','AMBIGUOUS'),'priority':enum(*PRIORITIES),'priority_reason':S,'attribute_codes':arr(enum(*codes)),'semantic_query':S,'evidence_focus':S}))})
+    schema=obj({'requirements':arr(obj({'id':S,'desired_outcome':S,'requirement_type':enum('PREFERENCE','MANDATORY','EXCLUSION','AMBIGUOUS'),'priority':enum(*PRIORITIES),'priority_reason':S,'attribute_codes':arr(enum(*codes)),'semantic_query':S,'evidence_focus':S,'sleep_position':enum('SIDE','BACK','STOMACH','UNSPECIFIED')}))})
     feedback=[]
     for _ in range(3):
-        a=await plan('Interpret each customer statement in any language. Preserve negation and explicit priorities. Infer priority only when wording clearly establishes it; otherwise UNSPECIFIED. Use registry codes only, possibly none. Split distinct independently assessable needs into separate entries with the same input id. For example, side sleeping and reduced shoulder pressure are two outcomes. Set evidence_focus to the singular named body region in English for a body-region-specific benefit (for example shoulder), otherwise use an empty string. A sleeping position by itself has no body-region focus. Preserve explicit priority and requirement type for each. Generate neutral evidence-seeking queries, including for exclusions (investigate actual composition, not desired absence), without product names. Mark ambiguous mandatory intent AMBIGUOUS. Do not invent needs. Return JSON.',{'phase':'INTERPRETATION','requirements':inputs,'attribute_codes':codes,'registry_metadata':metadata or {},'output_schema':schema,'validation_feedback':feedback})
+        a=await plan('Interpret each customer statement in any language. Preserve negation and explicit priorities. Infer priority only when wording clearly establishes it; otherwise UNSPECIFIED. Use registry codes only, possibly none. Split distinct independently assessable needs into separate entries with the same input id. For example, side sleeping and reduced shoulder pressure are two outcomes. Set evidence_focus to the singular named body region in English for a body-region-specific benefit (for example shoulder), otherwise use an empty string. A sleeping position by itself has no body-region focus. Set sleep_position only for an independent, positive suitability preference for one sleep position; otherwise set UNSPECIFIED. Preserve explicit priority and requirement type for each. Generate neutral evidence-seeking queries, including for exclusions (investigate actual composition, not desired absence), without product names. Mark ambiguous mandatory intent AMBIGUOUS. Do not invent needs. Return JSON.',{'phase':'INTERPRETATION','requirements':inputs,'attribute_codes':codes,'registry_metadata':metadata or {},'output_schema':schema,'validation_feedback':feedback})
         entries=a.get('requirements',[]); by={x['id']:x for x in inputs}; feedback=[]
         if {x.get('id') for x in entries}!=set(by) or len(entries)>max(22,len(by)): feedback.append('Cover every input ID; at most 22 interpreted requirements (or input count if larger)')
         for x in entries:
@@ -307,6 +308,7 @@ async def run(plan,state,rows,requirements,evidence,attempts,errors,initial,corr
             if name == 'ASSESSMENT' and item['category'] == 'INCORRECT_FACT':
                 message += f' Exact excerpt from cited record {ref} for this SKU: {quote!r}'
             errors.append(message)
+        verified_premiums = []
         verdicts = review.get('premium_verdicts', {})
         for key, pair in keyed_premiums.items():
             higher, lower = pair['higher_sku'], pair['lower_sku']
@@ -360,6 +362,14 @@ async def run(plan,state,rows,requirements,evidence,attempts,errors,initial,corr
                                    and ' '.join(higher_quote.split()).casefold() != ' '.join(lower_quote.split()).casefold())
             if not higher_supported or not basis_supported:
                 errors.append(f'Premium for {higher} over {lower} lacks distinct, product-scoped evidence for {requirement}. Use a source that addresses the exact requirement. If only indirect design cues are documented and there is no established prevailing SKU, use UNCERTAIN for that requirement and remove the unsupported premium.')
+            else:
+                verified_premiums.append({
+                    'higher_sku':higher, 'lower_sku':lower, 'extra_cost':pair['extra_cost'],
+                    'requirement_id':requirement, 'basis':basis,
+                    'higher_quote':higher_quote, 'lower_quote':lower_quote,
+                })
+        if name == 'COMPARISON':
+            response['verified_premiums'] = verified_premiums
         return errors
 
     async def stage(name,prompt,schema,check,extra):
@@ -435,10 +445,16 @@ async def run(plan,state,rows,requirements,evidence,attempts,errors,initial,corr
         if item['requirement_type'] == 'PREFERENCE'
         and item.get('attribute_codes') == ['cooling_construction_features']
     }
+    owned_records = {sku: {ref: idx[ref] for ref in refs} for sku, refs in refs_by_sku.items()}
     cooling_facts = {
-        sku: catalog_temperature_distinction({ref:idx[ref] for ref in refs})
-        for sku, refs in refs_by_sku.items()
+        sku: (catalog_temperature_distinction(records), documented_cooling_construction(records))
+        for sku, records in owned_records.items()
     } if verify_grounding and cooling_requirements else {}
+    sleep_requirements = {
+        k: item['sleep_position'] for k, item in rid.items()
+        if item['requirement_type'] == 'PREFERENCE' and not item.get('evidence_focus')
+        and item.get('sleep_position') in {'SIDE', 'BACK', 'STOMACH'}
+    }
 
     def normalize_assessment(x):
         k=x['requirement_id']; s=x['sku']
@@ -460,12 +476,25 @@ async def run(plan,state,rows,requirements,evidence,attempts,errors,initial,corr
             elif x['knowledge_status'] in ('UNKNOWN', 'NOT_INVESTIGATED'):
                 x.update(reason='The product-specific evidence does not resolve the material exclusion.',
                          verified_finding='EXCLUSION_UNRESOLVED')
-        if verify_grounding and k in cooling_requirements and cooling_facts.get(s):
-            ref = cooling_facts[s]
+        if verify_grounding and k in sleep_requirements:
+            position = sleep_requirements[k]
+            listing = catalog_sleep_position(owned_records[s], position)
+            if listing:
+                ref, label, listed = listing
+                x.update(knowledge_status='KNOWN' if listed else 'UNKNOWN',
+                         alignment='STRONG' if listed else 'UNKNOWN',
+                         confidence='HIGH' if listed else 'INSUFFICIENT',
+                         reason=f'The catalog lists {label}.' + (
+                             '' if listed else f' Suitability for {position.lower()} sleeping is unverified.'
+                         ), evidence_refs=[ref], limitations=['The catalog listing does not establish measured performance.'],
+                         verified_finding='CATALOG_SLEEP_POSITION')
+        if verify_grounding and k in cooling_requirements and cooling_facts[s][0]:
+            ref, construction_ref = cooling_facts[s]
             x.update(knowledge_status='CONFLICTING', alignment='UNKNOWN', confidence='INSUFFICIENT',
-                     reason=('The catalog lists Cooling: No and Temperature Regulating: Yes. These '
-                             'are distinct labels and do not establish cooling performance.'),
-                     evidence_refs=[ref],
+                     reason=('The catalog lists Cooling: No and Temperature Regulating: Yes. '
+                             + ('The manufacturer documents temperature-related construction. ' if construction_ref else '')
+                             + 'Measured cooling performance remains unverified.'),
+                     evidence_refs=[ref, construction_ref] if construction_ref else [ref],
                      limitations=['Temperature regulation and cooling are not interchangeable catalog labels.'],
                      verified_finding='CATALOG_TEMPERATURE_DISTINCTION')
         if verify_grounding and k in scoped_outcomes:
@@ -612,6 +641,7 @@ async def run(plan,state,rows,requirements,evidence,attempts,errors,initial,corr
     c=await stage('COMPARISON','Compare every pair across EVERY requirement. Follow the output schema; if comparisons is an object, use each pair key from required_pairs and its requirement IDs. For keyed comparisons, set alignment_outcome to the exact SKU with better documented alignment, COMPARABLE, or UNCERTAIN. For array comparisons, BETTER favors sku and WORSE favors comparison_sku. The reason must name the same winner and must agree with both validated assessments. Follow required_alignment for known-positive versus unknown evidence. For other requirements, use only the choices in allowed_alignment. When an assessment is contrary and the other is unknown, use UNCERTAIN rather than giving the unknown side a positive advantage. You may prefer a lower price overall while noting unresolved alignment. Base each reason on the matching validated assessments; the application attaches their evidence references. Weigh customer priorities and price; do not invent weights. When the customer asks for a documented feature without specifying an amount, do not assume that more is better. A general design feature cannot establish a benefit for a specific body region or use case. For example, lumbar zoning, medium firmness, and side-sleeper suitability do not establish better shoulder-pressure relief. Keep that outcome uncertain when the sources lack it, even if general fit is documented as a separate requirement. A confidence label alone does not establish a premium benefit: explain the specific source quality, applicability, or documented difference. Structured and semantic presentations of manufacturer claims have the same evidence standard. Never convert stronger documentation into a claim of greater measured performance. Prefer lower price for equivalent alignment. Explain all material tradeoffs. Choose preferred_sku or TIE/UNCERTAIN.',obj({'comparisons':comparison_schema}),check_c,{'validated_assessments':a['assessments'],'required_pairs':required_pairs}) if pairs else {'comparisons':[]}
     if not c: return {},accepted,stages,omitted
     stages['COMPARISON']='PASS'; accepted['comparisons']=[{**x,'incremental_cost':pairs[x['sku'],x['comparison_sku']]} for x in c['comparisons']]
+    accepted['verified_premiums'] = c.get('verified_premiums', []) if verify_grounding else []
     order = comparison_order(topids, accepted['comparisons'])
     if order is None:
         validation.append({'phase':'RANKING','errors':['Accepted comparisons contain a precedence cycle.']})
@@ -637,7 +667,37 @@ async def run(plan,state,rows,requirements,evidence,attempts,errors,initial,corr
             if order.index(s)<order.index(t) and Decimal(x['incremental_cost'])>0 and w!=s: e.append('Unjustified premium '+s+' over '+t)
             if w in (s,t) and order.index(w)>order.index(t if w==s else s): e.append('Contradicts comparison '+s+' '+t)
         return e
-    r=await stage('RANKING','Write a rationale for each eligible SKU in the supplied validated order. Do not invent preferences. When evidence explicitly lists other supported sleep positions, describe the documented positions and whether the requested position is documented; avoid declaring the product unsuitable. Keep each rationale to two concise sentences about documented fit and value. Say what the source lists or what the manufacturer designed a feature to do; avoid ratings such as strong cooling and claims of actual performance. Use the validated assessments and comparisons as the only factual input. Preserve conflicting and unknown evidence. Describe documented natural-material presence without claiming one model contains more than another. A blend weight does not establish comparative constituent quantities. Report unknown product features as unverified. Do not infer that an unverified feature is absent or assign the weight of a blend to its natural materials. State the documented customer-specific benefit and price difference for any premium. No optional alternatives in this increment.',obj({'ranking_rationale':obj({s:S for s in order})}),check_r,{'top_match_skus':order,'validated_assessments':a['assessments'],'validated_comparisons':accepted['comparisons']}) if topids else {'ranked_skus':[],'ranking_rationale':{}}
+    natural_material_ids = {
+        k for k, item in rid.items() if 'contains_natural_materials' in item.get('attribute_codes', [])
+    }
+
+    if verify_grounding and natural_material_ids and topids:
+        material_reason = {}
+        premiums_by_pair = {
+            (item['higher_sku'], item['lower_sku']): item for item in accepted['verified_premiums']
+        }
+        for i, sku in enumerate(order):
+            material_confirmed = any(
+                matrix[sku, k]['knowledge_status'] == 'KNOWN' and matrix[sku, k]['alignment'] in POS
+                for k in natural_material_ids
+            )
+            reason = ('Natural materials are documented; their quantity is unverified.'
+                      if material_confirmed else 'Natural-material content is unverified.')
+            if any(matrix[sku, k].get('verified_finding') == 'CATALOG_TEMPERATURE_DISTINCTION'
+                   for k in cooling_requirements):
+                reason += ' Cooling performance remains unverified.'
+            premium = premiums_by_pair.get((sku, order[i+1])) if i+1 < len(order) else None
+            if premium and premium['requirement_id'] in natural_material_ids:
+                reason += (f" It costs ${premium['extra_cost']} more than the next option. "
+                           'The verified comparison supports the premium on this preference.')
+            material_reason[sku] = reason
+        r = {'ranked_skus':order, 'ranking_rationale':material_reason}
+        if check_r(r):
+            stages['RANKING'] = 'FAILED'
+            return {},accepted,stages,omitted
+        planner.append({'phase':'RANKING_FROM_VERIFIED_FINDINGS','response':r})
+    else:
+        r=await stage('RANKING','Write a rationale for each eligible SKU in the supplied validated order. Do not invent preferences. When evidence explicitly lists other supported sleep positions, describe the documented positions and whether the requested position is documented; avoid declaring the product unsuitable. Keep each rationale to two concise sentences about documented fit and value. Say what the source lists or what the manufacturer designed a feature to do; avoid ratings such as strong cooling and claims of actual performance. Use the validated assessments and comparisons as the only factual input. Preserve conflicting and unknown evidence. Describe documented natural-material presence without claiming one model contains more than another. A blend weight does not establish comparative constituent quantities. Report unknown product features as unverified. Do not infer that an unverified feature is absent or assign the weight of a blend to its natural materials. State the documented customer-specific benefit and price difference for any premium. No optional alternatives in this increment.',obj({'ranking_rationale':obj({s:S for s in order})}),check_r,{'top_match_skus':order,'validated_assessments':a['assessments'],'validated_comparisons':accepted['comparisons']}) if topids else {'ranked_skus':[],'ranking_rationale':{}}
     if not r: return {},accepted,stages,omitted
     stages['RANKING']='PASS'
     assessments={s:[] for s in ids}

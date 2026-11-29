@@ -94,3 +94,7 @@ The Advisor uses a warmer sales-associate prompt in the Conversational Composer 
 ### Cycle eighteen
 
 **RA-02.5 did not pass.** The newly authorized full live suite completed all ten investigations. Nine assessments, eight of nine applicable comparisons, and eight complete rankings passed. S10 ran without a budget interruption but failed assessment on a reviewer objection to the back-or-stomach listing and unresolved side-sleep suitability. S04 returned a complete ranking but its X2 explanation still implied that blend composition explained the higher price. S05 safely withheld recommendations. RA-03 and RA-04 remain gated.
+
+### Offline follow-up after cycle eighteen
+
+S04 material explanations now come from validated findings and accepted price comparisons. S10 captured catalog evidence correctly leaves unlisted side-sleep suitability unverified while retaining separate temperature-label and construction references. The updated checkpoint passed 67 recommendation and 45 conversation checks. A new live suite remains blocked by the unallocated budget, and the previous gate result still applies.
