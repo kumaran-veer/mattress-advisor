@@ -144,3 +144,41 @@ def manufacturer_cooling_design(records):
                  if record.get('source_type') == 'MANUFACTURER' and _COOLING_DESIGN.search(
                      record.get('content', {}).get('retrieval_text', '')
                  )), None)
+
+
+_DESIGN_DOCUMENTATION = {
+    "edge_support_construction": re.compile(
+        r"reinforced[- ]edge support coils|foam encased with superior firm foam for incredible edge to edge support",
+        re.I,
+    ),
+    "motion_isolation_features": re.compile(
+        r"motion separation foam|designed for responsiveness, support, and superior motion separation",
+        re.I,
+    ),
+}
+
+
+def documented_preference_source(records, code):
+    """Return an affirmative model-wide fact or an explicit manufacturer design citation."""
+    for ref, record in records.items():
+        if record.get("source_type") != "STRUCTURED":
+            continue
+        entry = record.get("content", {}).get("attributes", {}).get(code) or {}
+        if entry.get("status") != "KNOWN":
+            continue
+        for value in entry.get("values", []):
+            if value.get("applicability") != "MODEL_WIDE" or not any(
+                excerpt.get("quote") for excerpt in value.get("evidence", [])
+            ):
+                continue
+            if code == "contains_natural_materials" and value.get("value_boolean") is True:
+                return ref
+            if code in _DESIGN_DOCUMENTATION and value.get("value_code"):
+                return ref
+    design = _DESIGN_DOCUMENTATION.get(code)
+    if design:
+        return next((ref for ref, record in records.items()
+                     if record.get("source_type") == "MANUFACTURER" and design.search(
+                         record.get("content", {}).get("retrieval_text", "")
+                     )), None)
+    return None

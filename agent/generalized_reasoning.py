@@ -7,7 +7,7 @@ from agent.evidence_registry import registry, reference_ok
 from agent.recommendation_policies import EVIDENCE_POLICY
 from agent.recommendation_runtime import candidates, evidence_view
 from agent.verified_findings import (catalog_sleep_position, catalog_temperature_distinction,
-    documented_cooling_construction, documented_firmness, documented_memory_foam,
+    documented_cooling_construction, documented_firmness, documented_memory_foam, documented_preference_source,
     excerpt_covers_focus, manufacturer_cooling_design, quoted_firmness_values)
 
 S={'type':'string'}
@@ -586,6 +586,13 @@ async def run(plan,state,rows,requirements,evidence,attempts,errors,initial,corr
         if item['requirement_type'] == 'PREFERENCE' and not item.get('evidence_focus')
         and item.get('sleep_position') in {'SIDE', 'BACK', 'STOMACH'}
     }
+    documented_reasons = {
+        'edge_support_construction': ('The manufacturer documents edge-support construction. '
+                                      'Sitting stability has not been independently verified.'),
+        'motion_isolation_features': ('The manufacturer documents a motion-isolation design. '
+                                      'Comparative performance is unverified.'),
+        'contains_natural_materials': 'Natural materials are documented; their quantity is unverified.',
+    }
 
     def normalize_assessment(x):
         k=x['requirement_id']; s=x['sku']
@@ -595,6 +602,25 @@ async def run(plan,state,rows,requirements,evidence,attempts,errors,initial,corr
         if k not in rid or s not in ids: return
         mandatory=rid[k]['requirement_type'] in ('MANDATORY','EXCLUSION')
         x.pop('verified_finding', None)
+        if (verify_grounding and not mandatory and not rid[k].get('evidence_focus')
+                and x['knowledge_status'] == 'KNOWN'
+                and set(x['evidence_refs']) <= set(owned_records[s])):
+            codes = rid[k].get('attribute_codes', [])
+            if codes == ['overall_firmness'] and rid[k].get('firmness_target', 'UNSPECIFIED') != 'UNSPECIFIED':
+                label = documented_firmness(owned_records[s].values())
+                cited_label = documented_firmness(idx[ref] for ref in x['evidence_refs'])
+                if label and label == cited_label:
+                    x.update(reason=f'The documented firmness is {label}.',
+                             limitations=['Documented firmness is a product specification.'],
+                             verified_finding='DOCUMENTED_FIRMNESS')
+            elif len(codes) == 1 and codes[0] in documented_reasons and x['alignment'] in POS:
+                code = codes[0]
+                ref = documented_preference_source(owned_records[s], code)
+                if ref:
+                    x.update(reason=documented_reasons[code],
+                             evidence_refs=list(dict.fromkeys([ref, *x['evidence_refs']])),
+                             limitations=['Finding is limited to product documentation.'],
+                             verified_finding=code)
         if verify_grounding and k in material_exclusions:
             fact = material_facts.get(s)
             if fact:
@@ -696,6 +722,18 @@ async def run(plan,state,rows,requirements,evidence,attempts,errors,initial,corr
     detail=obj({'requirement_id':enum(*rid) if rid else S,'relative_alignment':enum('BETTER','WORSE','COMPARABLE','UNCERTAIN'),'reason':S})
     comparison=obj({'sku':enum(*sorted(topids)),'comparison_sku':enum(*sorted(topids)),'preference_comparisons':arr(detail),'preferred_sku':enum(*sorted(topids),'TIE','UNCERTAIN'),'overall_reason':S,'tradeoffs':arr(S)})
     comparison_keys = {f'P{index}':pair for index,pair in enumerate(pairs,1)}
+
+    def design_comparison(k, left, right):
+        if not verify_grounding:
+            return None
+        if k in cooling_outcomes and all(
+            x.get('verified_finding') in {'COOLING_DESIGN_ONLY', 'COOLING_OUTCOME_UNVERIFIED',
+                                         'CATALOG_TEMPERATURE_DISTINCTION'} for x in (left, right)
+        ):
+            return 'Measured cooling performance is unverified for both products.'
+        if all(x.get('verified_finding') == 'motion_isolation_features' for x in (left, right)):
+            return 'Both manufacturers document motion-isolation designs. Relative performance is unverified.'
+        return None
     def check_c(c):
         if isinstance(c['comparisons'], dict):
             if set(c['comparisons']) != set(comparison_keys):
@@ -729,6 +767,8 @@ async def run(plan,state,rows,requirements,evidence,attempts,errors,initial,corr
                 d.setdefault('comparison_evidence_refs', r['evidence_refs'])
                 if not set(d['evidence_refs'])<=set(l['evidence_refs']) or not set(d['comparison_evidence_refs'])<=set(r['evidence_refs']):
                     e.append(f"Invalid comparison references {pair} {k}: evidence_refs from {l['evidence_refs']}; comparison_evidence_refs from {r['evidence_refs']}")
+                if reason := design_comparison(k, l, r):
+                    d.update(relative_alignment='UNCERTAIN', reason=reason)
                 if known_advantage(l,r) and d['relative_alignment']!='BETTER' or known_advantage(r,l) and d['relative_alignment']!='WORSE': e.append('Known positive evidence must receive preference '+str(pair)+k)
                 if d['relative_alignment']=='BETTER': advantages[pair[0]].append(k)
                 if d['relative_alignment']=='WORSE': advantages[pair[1]].append(k)
@@ -757,7 +797,9 @@ async def run(plan,state,rows,requirements,evidence,attempts,errors,initial,corr
         required_alignment, allowed_alignment = {}, {}
         for k in rid:
             left, right = matrix[sku, k], matrix[other_sku, k]
-            if known_advantage(left, right):
+            if design_comparison(k, left, right):
+                required_alignment[k] = 'UNCERTAIN'
+            elif known_advantage(left, right):
                 required_alignment[k] = 'BETTER'
             elif known_advantage(right, left):
                 required_alignment[k] = 'WORSE'
@@ -859,7 +901,8 @@ async def run(plan,state,rows,requirements,evidence,attempts,errors,initial,corr
                     sentences.append(sentence)
                 if kind in {'CATALOG_SLEEP_POSITION', 'SLEEP_POSITION_UNVERIFIED',
                             'CATALOG_TEMPERATURE_DISTINCTION', 'COOLING_DESIGN_ONLY',
-                            'COOLING_OUTCOME_UNVERIFIED'}:
+                            'COOLING_OUTCOME_UNVERIFIED', 'edge_support_construction',
+                            'motion_isolation_features'}:
                     sentences.append(finding['reason'])
                 elif kind == 'REQUIRED_OUTCOME_UNVERIFIED':
                     outcome = rid[k].get('desired_outcome') or rid[k]['description']

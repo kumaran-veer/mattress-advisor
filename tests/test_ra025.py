@@ -9,8 +9,27 @@ from agent.recommendation_runtime import (
     ApiBudget, EvaluationLimitReached, EvaluationUsage, investigation_context,
 )
 from agent.generalized_reasoning import comparison_order, evidence_contains_quote, interpret, obligations, run, same_blend_different_weight
+from agent.verified_findings import documented_firmness, documented_preference_source
 
 class Refinement(unittest.IsolatedAsyncioTestCase):
+    def test_documented_facts_survive_unknown_fields_in_other_sources(self):
+        records = {
+            'structured': {'source_type':'STRUCTURED','content':{'attributes':{
+                'overall_firmness':{'status':'UNKNOWN','values':[]},
+                'edge_support_construction':{'status':'UNKNOWN','values':[]},
+            }}},
+            'catalog': {'source_type':'CATALOG','content':{'canonical':{
+                'firmness':{'value':'Medium'},
+            }}},
+            'manufacturer': {'source_type':'MANUFACTURER','content':{
+                'retrieval_text':'Foam encased with superior firm foam for incredible edge to edge support',
+            }},
+        }
+        self.assertEqual(documented_firmness(records.values()), 'medium')
+        self.assertEqual(documented_preference_source(records,'edge_support_construction'), 'manufacturer')
+        self.assertIsNone(documented_preference_source(records,'motion_isolation_features'))
+        self.assertIsNone(documented_preference_source(records,'contains_natural_materials'))
+
     async def test_findings_keep_shoulder_scope_and_model_owned_memory_foam_separate(self):
         rows = [
             {'category':'TOP_MATCH', 'product_sku':sku, 'candidate':{'sku':sku, 'price':price}}
