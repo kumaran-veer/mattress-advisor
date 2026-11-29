@@ -12,6 +12,74 @@ from agent.generalized_reasoning import comparison_order, evidence_contains_quot
 from agent.verified_findings import documented_firmness, documented_preference_source, documented_warranty_duration
 
 class Refinement(unittest.IsolatedAsyncioTestCase):
+    async def test_cycle_repair_requires_one_verified_tradeoff_at_equal_priority(self):
+        rows = [{'category':'TOP_MATCH','product_sku':sku,'candidate':{'sku':sku,'price':price}}
+                for sku, price in [('A',2700), ('B',2600), ('C',1300)]]
+        code = 'contains_natural_materials'
+        sources = {
+            sku: {'source_type':'STRUCTURED','product_skus':[sku],'content':{'attributes':{
+                code:{'status':'UNKNOWN','values':[]} if sku == 'C' else {
+                    'status':'KNOWN','values':[{'applicability':'MODEL_WIDE','value_boolean':True,
+                                               'evidence':[{'quote':'Silk blend'}]}],
+                },
+                'overall_firmness':{'status':'KNOWN','values':[{
+                    'applicability':'MODEL_WIDE','value_code':'FIRM' if sku == 'B' else 'MEDIUM',
+                    'evidence':[{'quote':'Firm' if sku == 'B' else 'Medium'}],
+                }]},
+            }}} for sku in 'ABC'
+        }
+        for firmness_priority in ('UNSPECIFIED', 'HIGH'):
+            requirements = [
+                dict(id='material', description='Natural materials', requirement_type='PREFERENCE',
+                     attribute_codes=[code], priority='UNSPECIFIED'),
+                dict(id='firmness', description='Medium feel', requirement_type='PREFERENCE',
+                     attribute_codes=['overall_firmness'], priority=firmness_priority, firmness_target='MEDIUM'),
+            ]
+
+            async def plan(_, context):
+                phase = context['phase']
+                if phase == 'ASSESSMENT':
+                    return {'assessments':[
+                        dict(sku=sku, requirement_id=key,
+                             knowledge_status='UNKNOWN' if sku == 'C' and key == 'material' else 'KNOWN',
+                             alignment=('UNKNOWN' if sku == 'C' and key == 'material' else
+                                        'CONTRARY' if sku == 'B' and key == 'firmness' else 'STRONG'),
+                             confidence='HIGH', reason='Product documentation', evidence_refs=[sku], limitations=[])
+                        for sku in 'ABC' for key in ('material', 'firmness')
+                    ]}
+                if phase == 'COMPARISON':
+                    directions = [
+                        ('B', 'COMPARABLE', 'A'), ('A', 'A', 'COMPARABLE'), ('C', 'B', 'C'),
+                    ]
+                    return {'comparisons':{
+                        f'P{i}':dict(preferred_sku=winner, overall_reason='Evidence and price', tradeoffs=[],
+                                    preference_comparisons={
+                                        'material':dict(alignment_outcome=material, reason='Material documentation'),
+                                        'firmness':dict(alignment_outcome=firmness, reason='Firmness specification'),
+                                    })
+                        for i,(winner,material,firmness) in enumerate(directions,1)
+                    }}
+                self.assertEqual(phase, 'COMPARISON_GROUNDING')
+                return {'issues':[],'premium_verdicts':{'P1':dict(
+                    higher_sku='A', lower_sku='C', verdict='SUPPORTED', requirement_id='material',
+                    basis='DOCUMENTED_POSITIVE_VS_UNKNOWN', evidence_difference='Documented silk blend.',
+                    higher_ref='A', lower_ref='C', higher_quote='Silk blend', lower_quote='',
+                    higher_field='EXCERPT', lower_field='EXCERPT',
+                )}}
+
+            result, accepted, stages, _ = await run(
+                plan, {'evidence_registry':sources,'preference_obligations':{}},
+                rows,requirements,{},[],[],[],[],[],[],verify_grounding=True,
+            )
+            if firmness_priority == 'HIGH':
+                self.assertEqual(stages['COMPARISON'],'FAILED')
+                self.assertFalse(result)
+            else:
+                self.assertEqual(stages['RANKING'],'PASS')
+                self.assertEqual(result['ranked_skus'], ['B','A','C'])
+                self.assertEqual({(v['higher_sku'],v['lower_sku']) for v in accepted['verified_premiums']},
+                                 {('A','C'),('B','C')})
+
     def test_documented_facts_survive_unknown_fields_in_other_sources(self):
         records = {
             'structured': {'source_type':'STRUCTURED','content':{'attributes':{

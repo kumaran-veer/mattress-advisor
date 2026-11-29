@@ -182,6 +182,66 @@ async def run(plan,state,rows,requirements,evidence,attempts,errors,initial,corr
             return None
         return result['comparisons']
 
+    def material_uncertainty_refs(sku, refs):
+        records = owned_records[sku]
+        attributes = {
+            ref: (record.get('content', {}).get('attributes', {}).get('contains_natural_materials') or {})
+            for ref, record in records.items() if record.get('source_type') == 'STRUCTURED'
+        }
+        if any(field.get('status') == 'KNOWN' for field in attributes.values()):
+            return []
+        return [ref for ref in refs if attributes.get(ref) == {'status':'UNKNOWN', 'values':[]}]
+
+    def resolve_documented_cycle(response):
+        """Resolve a single ambiguous choice if its alternative has verified support."""
+        repairs = []
+        for pair in response['comparisons']:
+            higher, lower = pair['sku'], pair['comparison_sku']
+            if pair['preferred_sku'] != lower or Decimal(pairs[higher, lower]) <= 0:
+                continue
+            details = pair['preference_comparisons']
+            opposing = [d['requirement_id'] for d in details if d['relative_alignment'] == 'WORSE']
+            if not opposing:
+                continue
+            for detail in details:
+                k = detail['requirement_id']
+                if (detail['relative_alignment'] != 'BETTER'
+                        or matrix[higher, k].get('verified_finding') != 'contains_natural_materials'
+                        or matrix[lower, k].get('verified_finding') != 'NATURAL_MATERIAL_UNVERIFIED'
+                        or any(rid[j].get('priority') != rid[k].get('priority') for j in opposing)):
+                    continue
+                higher_ref = documented_preference_source({
+                    ref: owned_records[higher][ref] for ref in detail['evidence_refs']
+                }, 'contains_natural_materials')
+                lower_refs = material_uncertainty_refs(lower, detail['comparison_evidence_refs'])
+                if not higher_ref or not lower_refs:
+                    continue
+                cost = pairs[higher, lower]
+                amended = deepcopy(response['comparisons'])
+                changed = next(item for item in amended if (item['sku'], item['comparison_sku']) == (higher, lower))
+                changed.update(preferred_sku=higher, tradeoffs=[], overall_reason=(
+                    f'{higher} costs ${cost} more and documents natural materials. '
+                    f'{lower} has better documented alignment on another preference.'
+                ))
+                proposal = {'comparisons':amended}
+                if check_c(proposal) or comparison_order(topids, [
+                    {**item, 'incremental_cost':pairs[item['sku'], item['comparison_sku']]} for item in amended
+                ]) is None:
+                    continue
+                repairs.append((amended, {
+                    'higher_sku':higher, 'lower_sku':lower, 'extra_cost':cost,
+                    'requirement_id':k, 'basis':'DOCUMENTED_POSITIVE_VS_UNKNOWN',
+                    'higher_refs':[higher_ref], 'lower_refs':[], 'lower_context_ref':lower_refs[0],
+                    'higher_quote':'', 'lower_quote':'',
+                }))
+        if len(repairs) != 1:
+            return False
+        comparisons, premium = repairs[0]
+        response['comparisons'] = comparisons
+        response['verified_premiums'].append(premium)
+        planner.append({'phase':'COMPARISON_CYCLE_RESOLVED','premium':premium})
+        return True
+
     async def grounding_errors(name, response, extra):
         assessments = response['assessments'] if name == 'ASSESSMENT' else extra['validated_assessments']
         all_findings = {(item['sku'], item['requirement_id']): item for item in assessments}
@@ -200,6 +260,16 @@ async def run(plan,state,rows,requirements,evidence,attempts,errors,initial,corr
             for pair in response.get('comparisons', [])
             if pair['preferred_sku'] == pair['sku'] and Decimal(pairs[pair['sku'], pair['comparison_sku']]) > 0
         ] if name == 'COMPARISON' else []
+        for pair in premium_pairs:
+            higher, lower = pair['higher_sku'], pair['lower_sku']
+            advantages = pair['advantages']
+            material = [
+                detail for detail in advantages
+                if (by_assessment[higher, detail['requirement_id']].get('verified_finding') == 'contains_natural_materials'
+                    and by_assessment[lower, detail['requirement_id']].get('verified_finding') == 'NATURAL_MATERIAL_UNVERIFIED')
+            ]
+            if material and len({rid[detail['requirement_id']].get('priority') for detail in advantages}) == 1:
+                pair['advantages'] = material
         issue = obj({'sku':enum(*ids),
                      'category':enum('INCORRECT_FACT','SOURCE_SCOPE','UNSUPPORTED_PREMIUM','MANDATORY','PRIORITY'),
                      'claim':S, 'issue':S, 'source_ref':S, 'source_quote':S})
@@ -218,12 +288,24 @@ async def run(plan,state,rows,requirements,evidence,attempts,errors,initial,corr
                 'basis':enum('DIRECT_CUSTOMER_FIT', 'COMPARATIVE_EVIDENCE',
                              'DOCUMENTED_POSITIVE_VS_UNKNOWN', 'INSUFFICIENT'),
             })
+            def lower_review_refs(pair):
+                refs = set()
+                for detail in pair['advantages']:
+                    k = detail['requirement_id']
+                    lower = pair['lower_sku']
+                    available = detail['comparison_evidence_refs']
+                    if (rid[k].get('attribute_codes') == ['contains_natural_materials']
+                            and by_assessment[lower, k]['knowledge_status'] == 'UNKNOWN'):
+                        available = material_uncertainty_refs(lower, available)
+                    refs.update(available)
+                return sorted(refs)
+
             review_fields['premium_verdicts'] = obj({
                 key: obj({**verdict_schema['properties'],
                           'higher_sku':enum(pair['higher_sku']), 'lower_sku':enum(pair['lower_sku']),
                           'requirement_id':enum(*(detail['requirement_id'] for detail in pair['advantages'])),
                           'higher_ref':enum('', *sorted({ref for detail in pair['advantages'] for ref in detail['evidence_refs']})),
-                          'lower_ref':enum('', *sorted({ref for detail in pair['advantages'] for ref in detail['comparison_evidence_refs']}))})
+                          'lower_ref':enum('', *lower_review_refs(pair))})
                 for key, pair in keyed_premiums.items()
             })
         ranking_review = (
@@ -434,13 +516,7 @@ async def run(plan,state,rows,requirements,evidence,attempts,errors,initial,corr
                         lower_context_ref = lower_ref
                 elif (lower_field == 'EXCERPT' and record.get('source_type') == 'STRUCTURED'
                       and rid[requirement].get('attribute_codes') == ['contains_natural_materials']):
-                    material = record.get('content', {}).get('attributes', {}).get('contains_natural_materials') or {}
-                    conflicting_known_record = any(
-                        source.get('source_type') == 'STRUCTURED'
-                        and (source.get('content', {}).get('attributes', {}).get('contains_natural_materials') or {}).get('status') == 'KNOWN'
-                        for source in owned_records[lower].values()
-                    )
-                    if material.get('status') == 'UNKNOWN' and material.get('values') == [] and not conflicting_known_record:
+                    if material_uncertainty_refs(lower, [lower_ref]):
                         lower_context_ref = lower_ref
             if ((verdict.get('higher_ref') and not higher_supported)
                     or (lower_ref and not lower_supported and not lower_context_ref)):
@@ -541,7 +617,7 @@ async def run(plan,state,rows,requirements,evidence,attempts,errors,initial,corr
                 if name == 'COMPARISON' and not feedback and comparison_order(topids, [
                     {**pair, 'incremental_cost':pairs[pair['sku'], pair['comparison_sku']]}
                     for pair in a['comparisons']
-                ]) is None:
+                ]) is None and not (verify_grounding and resolve_documented_cycle(a)):
                     winners = [
                         f"{pair['preferred_sku']} ahead of " + (
                             pair['comparison_sku'] if pair['preferred_sku'] == pair['sku'] else pair['sku']
