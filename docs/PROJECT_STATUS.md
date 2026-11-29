@@ -166,3 +166,9 @@ The captured S10 assessment passed offline. Unlisted side-sleep suitability rema
 ### Cycle twenty-six
 
 **RA-02.5 did not pass.** S04 and S09 passed live through ranking. S10 passed assessment and withheld recommendations after comparison rejected two excerpt-free Hush sleep-position citations. Ten investigations and assessments passed, eight of nine applicable comparisons passed (88.9% against the 90% target), and eight rankings were complete. S05 was an expected safe abstention. The original ten cases cost an estimated US$1.570 under the US$2.50 hard cap. RA-03 and RA-04 remain gated.
+
+### Cycle twenty-seven and next milestones
+
+**RA-02.5 passed.** The original suite completed ten investigations and assessments, all nine applicable comparisons, and nine complete rankings. S05 withheld as expected. S04, S09 and S10 passed live semantic review of their published premiums. S10 used product-owned blank fields as uncertainty, and its measured cooling remained unverified. The US$1.383 estimate was within the US$2.50 cap and cumulative recorded usage is US$54.709 of US$65.
+
+RA-03 is underway with the twenty-case acceptance matrix in [RA03_ACCEPTANCE.md](RA03_ACCEPTANCE.md). Internal priority-comparison wording remains an acceptance review item. The additional paid suite and semantic acceptance are pending. RA-04 preparation verified 62 offline checks of the existing prototype, Decision Agent and Composer. Formal integration acceptance follows RA-03.

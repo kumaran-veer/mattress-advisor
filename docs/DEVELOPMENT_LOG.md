@@ -271,3 +271,15 @@ Historical claims derive from prior project conversations and delivered artifact
 
 - A blank catalog sleep-position field can supply uncertainty context for a positive-versus-unknown premium when the field is explicitly present, the finding is unresolved, and the reference belongs to the compared product and finding. The higher-priced model still requires product-owned positive evidence. The premium records the blank reference separately from supporting evidence.
 - All three captured cycle twenty-six S10 comparison proposals and reviewer responses passed offline through ranking using the original citations. All three failed comparison when the two Hush citations were swapped. The S04 and S09 replay controls retained their expected outcomes. All 74 recommendation tests and 45 targeted conversation tests passed.
+
+### Cycle twenty-seven live verification
+
+- Ran the ten unchanged requests serially under a US$2.50 hard cap. All ten investigations and assessments passed, all nine applicable comparisons passed, and nine rankings were complete. S05 was the expected safe abstention. Published mandatory requirements and adjacent price premiums were verified.
+- S04 and S09 retained positive natural-material evidence for Kingsdown and unresolved composition for Hush. S10 passed through ranking. The X2's side-sleeper listing supported its premium against exact product-owned Hush uncertainty references. The ranking preserved measured cooling uncertainty.
+- RA-02.5 passed. Internal S07 wording still suggested better motion isolation and comparable cooling without verified performance differences. The published reasons preserved cooling uncertainty and used no performance premium. The expanded acceptance review will check the effect of this wording and the reversed priority scenario.
+- Estimated suite cost was US$1.383. The run recorded 472,966 chat input tokens, 20,032 chat output tokens, 4,194 embedding input tokens, a 33.56 second median and no rate limits. Recorded cumulative usage was US$54.709 against US$65. See `runs/ra025_live_20261128_cycle27`.
+
+### RA-03 and RA-04 preparation
+
+- Added ten executable acceptance requests and a policy-derived review matrix covering twenty scenarios. Verified request shape, unique IDs and requirement consistency offline. Additional live cases and manual evidence review are pending.
+- Ran 62 offline regression checks for the prototype, Decision Agent and Composer, including isolated model errors, timeouts, clarification and follow-up wording. Formal RA-04 integration acceptance follows RA-03.

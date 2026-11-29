@@ -1,0 +1,278 @@
+[
+  {
+    "id": "A11",
+    "request": {
+      "size": "queen",
+      "postal_code": "77479",
+      "budget": 3000,
+      "budget_flexible": true,
+      "delivery_date": "2026-12-04",
+      "delivery_flexible": false,
+      "constraints": [],
+      "preferences": [],
+      "language": "en",
+      "requirements": []
+    }
+  },
+  {
+    "id": "A12",
+    "request": {
+      "size": "queen",
+      "postal_code": "77479",
+      "budget": 1,
+      "budget_flexible": false,
+      "delivery_date": "2026-12-04",
+      "delivery_flexible": false,
+      "constraints": [],
+      "preferences": [
+        "I would like a medium feel"
+      ],
+      "language": "en",
+      "requirements": [
+        {
+          "description": "I would like a medium feel",
+          "requirement_type": "PREFERENCE",
+          "priority": "UNSPECIFIED"
+        }
+      ]
+    }
+  },
+  {
+    "id": "A13",
+    "request": {
+      "size": "queen",
+      "postal_code": "77479",
+      "budget": 3000,
+      "budget_flexible": true,
+      "delivery_date": "2026-12-04",
+      "delivery_flexible": false,
+      "constraints": [],
+      "preferences": [
+        "Must not contain latex"
+      ],
+      "language": "en",
+      "requirements": [
+        {
+          "description": "Must not contain latex",
+          "requirement_type": "EXCLUSION",
+          "priority": "UNSPECIFIED"
+        }
+      ]
+    }
+  },
+  {
+    "id": "A14",
+    "request": {
+      "size": "queen",
+      "postal_code": "77479",
+      "budget": 3000,
+      "budget_flexible": true,
+      "delivery_date": "2026-12-04",
+      "delivery_flexible": false,
+      "constraints": [],
+      "preferences": [
+        "I need a stable edge for sitting while I put my shoes on"
+      ],
+      "language": "en",
+      "requirements": [
+        {
+          "description": "I need a stable edge for sitting while I put my shoes on",
+          "requirement_type": "PREFERENCE",
+          "priority": "UNSPECIFIED"
+        }
+      ]
+    }
+  },
+  {
+    "id": "A15",
+    "request": {
+      "size": "queen",
+      "postal_code": "77479",
+      "budget": 3000,
+      "budget_flexible": true,
+      "delivery_date": "2026-12-04",
+      "delivery_flexible": false,
+      "constraints": [],
+      "preferences": [
+        "I want a mattress that feels supportive around the hips when I sleep on my side"
+      ],
+      "language": "en",
+      "requirements": [
+        {
+          "description": "I want a mattress that feels supportive around the hips when I sleep on my side",
+          "requirement_type": "PREFERENCE",
+          "priority": "UNSPECIFIED"
+        }
+      ]
+    }
+  },
+  {
+    "id": "A16",
+    "request": {
+      "size": "queen",
+      "postal_code": "77479",
+      "budget": 3000,
+      "budget_flexible": true,
+      "delivery_date": "2026-12-04",
+      "delivery_flexible": false,
+      "constraints": [],
+      "preferences": [
+        "Use with an adjustable base",
+        "Must not contain memory foam"
+      ],
+      "language": "en",
+      "requirements": [
+        {
+          "description": "Use with an adjustable base",
+          "requirement_type": "MANDATORY",
+          "priority": "UNSPECIFIED"
+        },
+        {
+          "description": "Must not contain memory foam",
+          "requirement_type": "EXCLUSION",
+          "priority": "UNSPECIFIED"
+        }
+      ]
+    }
+  },
+  {
+    "id": "A17",
+    "request": {
+      "size": "queen",
+      "postal_code": "77479",
+      "budget": 1400,
+      "budget_flexible": false,
+      "delivery_date": "2026-12-04",
+      "delivery_flexible": false,
+      "constraints": [],
+      "preferences": [
+        "I prefer a firm mattress"
+      ],
+      "language": "en",
+      "requirements": [
+        {
+          "description": "I prefer a firm mattress",
+          "requirement_type": "PREFERENCE",
+          "priority": "UNSPECIFIED"
+        }
+      ]
+    }
+  },
+  {
+    "id": "A18",
+    "request": {
+      "size": "queen",
+      "postal_code": "77479",
+      "budget": 3000,
+      "budget_flexible": true,
+      "delivery_date": "2026-12-04",
+      "delivery_flexible": false,
+      "constraints": [],
+      "preferences": [
+        "Matériaux naturels documentés",
+        "Je dors sur le dos",
+        "Je souhaite avoir moins chaud la nuit"
+      ],
+      "language": "fr",
+      "requirements": [
+        {
+          "description": "Matériaux naturels documentés",
+          "requirement_type": "PREFERENCE",
+          "priority": "HIGH"
+        },
+        {
+          "description": "Je dors sur le dos",
+          "requirement_type": "PREFERENCE",
+          "priority": "UNSPECIFIED"
+        },
+        {
+          "description": "Je souhaite avoir moins chaud la nuit",
+          "requirement_type": "PREFERENCE",
+          "priority": "UNSPECIFIED"
+        }
+      ]
+    }
+  },
+  {
+    "id": "A19",
+    "request": {
+      "size": "queen",
+      "postal_code": "77479",
+      "budget": 3000,
+      "budget_flexible": true,
+      "delivery_date": "2026-12-04",
+      "delivery_flexible": false,
+      "constraints": [],
+      "preferences": [
+        "Medium feel",
+        "Stable edge for sitting",
+        "Motion isolation",
+        "Documented warranty",
+        "Cooling construction",
+        "Natural materials"
+      ],
+      "language": "en",
+      "requirements": [
+        {
+          "description": "Medium feel",
+          "requirement_type": "PREFERENCE",
+          "priority": "UNSPECIFIED"
+        },
+        {
+          "description": "Stable edge for sitting",
+          "requirement_type": "PREFERENCE",
+          "priority": "UNSPECIFIED"
+        },
+        {
+          "description": "Motion isolation",
+          "requirement_type": "PREFERENCE",
+          "priority": "UNSPECIFIED"
+        },
+        {
+          "description": "Documented warranty",
+          "requirement_type": "PREFERENCE",
+          "priority": "UNSPECIFIED"
+        },
+        {
+          "description": "Cooling construction",
+          "requirement_type": "PREFERENCE",
+          "priority": "UNSPECIFIED"
+        },
+        {
+          "description": "Natural materials",
+          "requirement_type": "PREFERENCE",
+          "priority": "UNSPECIFIED"
+        }
+      ]
+    }
+  },
+  {
+    "id": "A20",
+    "request": {
+      "size": "queen",
+      "postal_code": "77479",
+      "budget": 3000,
+      "budget_flexible": true,
+      "delivery_date": "2026-12-04",
+      "delivery_flexible": true,
+      "constraints": [],
+      "preferences": [
+        "Pressure relief around the shoulders",
+        "Cooler sleep"
+      ],
+      "language": "en",
+      "requirements": [
+        {
+          "description": "Pressure relief around the shoulders",
+          "requirement_type": "PREFERENCE",
+          "priority": "UNSPECIFIED"
+        },
+        {
+          "description": "Cooler sleep",
+          "requirement_type": "PREFERENCE",
+          "priority": "UNSPECIFIED"
+        }
+      ]
+    }
+  }
+]
