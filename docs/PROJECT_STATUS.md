@@ -138,3 +138,7 @@ S02's documented firmness comparison now evaluates direct fit for both weak and 
 ### Offline follow-up after cycle twenty-three
 
 S06 now accepts the catalog-style firmness quote when its literal value resolves to the same product's known, model-wide structured firmness record. The captured S06 failure and both S02 variants passed offline replay. A full live rerun is pending budget, so the existing gate remains in effect.
+
+### Cycle twenty-four
+
+**RA-02.5 did not pass.** S06 passed all live stages; the reviewer used the literal “Firm” for the Hush structured record, so that record's prefixed variant remains verified by offline replay. S02 passed comparison and withheld recommendations after ranking review objected to documented weak firmness fit. S10 withheld recommendations at assessment after objections to cooling construction versus unverified heat retention. Nine assessments, eight of nine applicable comparisons, and seven complete rankings passed. RA-03 and RA-04 remain gated.
