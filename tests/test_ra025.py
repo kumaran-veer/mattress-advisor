@@ -133,7 +133,7 @@ class Refinement(unittest.IsolatedAsyncioTestCase):
     async def test_cooling_design_does_not_verify_experienced_heat_reduction(self):
         rows = [{'category':'TOP_MATCH','product_sku':'P','candidate':{'sku':'V','price':100}}]
         requirements = [{'id':'R1','description':'Less heat at night','requirement_type':'PREFERENCE',
-                         'attribute_codes':['cooling_construction_features'],'cooling_outcome':True}]
+                         'attribute_codes':[],'cooling_outcome':True}]
         state = {'evidence_registry':{'design':{
             'source_type':'MANUFACTURER','product_skus':['P'],'content':{
                 'retrieval_text':'Cooling Cover and graphite technology pulling heat away from the sleeping surface.',
@@ -184,6 +184,44 @@ class Refinement(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(stages['RANKING'],'PASS')
         self.assertNotIn('Unsuitable',result['ranking_rationale']['V'])
         self.assertIn('Suitability for side sleeping is unverified.',result['ranking_rationale']['V'])
+
+    async def test_unresolved_sleep_position_without_catalog_listing_uses_verified_scope(self):
+        rows = [{'category':'TOP_MATCH','product_sku':'X','candidate':{'sku':'V','price':100}}]
+        requirements = [{'id':'R1','description':'Fits side sleeping','requirement_type':'PREFERENCE',
+                         'sleep_position':'SIDE'}]
+        state = {'evidence_registry':{'catalog':{
+            'source_type':'CATALOG','product_skus':['X'],'content':{'additional_attributes':{}},
+        }},'preference_obligations':{}}
+        for reported_status in ('UNKNOWN', 'NOT_INVESTIGATED', 'KNOWN'):
+            with self.subTest(status=reported_status):
+                reviewed = []
+
+                async def plan(_, context):
+                    if context['phase'] == 'ASSESSMENT':
+                        return {'assessments':[dict(sku='V', requirement_id='R1',
+                            knowledge_status=reported_status, alignment='CONTRARY' if reported_status == 'KNOWN' else 'UNKNOWN',
+                            confidence='HIGH', reason='This mattress is unsuitable for side sleepers.',
+                            evidence_refs=['catalog'], limitations=[])]}
+                    reviewed.append(context['phase'])
+                    return {'issues':[dict(sku='V', requirement_id='R1', category='SOURCE_SCOPE',
+                        claim='This mattress is unsuitable for side sleepers.',
+                        issue='The catalog does not establish this.', source_ref='', source_quote='')]}
+
+                result, accepted, stages, _ = await run(
+                    plan,state,rows,requirements,{},[],[],[],[],[],[],verify_grounding=True,
+                )
+                if reported_status == 'KNOWN':
+                    self.assertEqual(stages['ASSESSMENT'], 'FAILED')
+                    self.assertIn('ASSESSMENT_GROUNDING', reviewed)
+                else:
+                    self.assertEqual(stages['RANKING'], 'PASS')
+                    self.assertEqual(reviewed, [])
+                    finding = accepted['assessments'][0]
+                    self.assertEqual(finding['knowledge_status'], reported_status)
+                    self.assertEqual(finding['alignment'], 'UNKNOWN')
+                    self.assertEqual(finding['evidence_refs'], ['catalog'])
+                    self.assertIn('Suitability for side sleeping is unverified.', result['ranking_rationale']['V'])
+                    self.assertNotIn('unsuitable', result['ranking_rationale']['V'])
 
     async def test_other_positions_are_valid_context_for_unknown_side_sleep_premium(self):
         rows = [{'category':'TOP_MATCH','product_sku':sku,'candidate':{'sku':sku,'price':price}}

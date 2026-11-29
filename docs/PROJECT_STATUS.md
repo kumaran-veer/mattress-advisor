@@ -158,3 +158,7 @@ Premium evidence now resolves against the referenced product and exact field. Re
 ### S04 and S09 offline follow-up after cycle twenty-five
 
 S04 and S09 passed offline comparison and ranking replay using the saved catalog records and captured reviewer verdicts. Both rejected wrong-product citations, even when the other product had the same unknown material status. No paid calls were made. Live verification and the unresolved S10 assessment remain open. RA-03 and RA-04 remain gated.
+
+### S10 offline follow-up after cycle twenty-five
+
+The captured S10 assessment passed offline. Unlisted side-sleep suitability remains unresolved and semantic-only cooling requests now honor the distinction between design and measured performance. S04 and S09 also passed offline replay. The approved aggregate budget has about US$0.76 unallocated after active preview reservations, so the original ten-case rerun and live quality gate remain pending. RA-03 and RA-04 remain gated.

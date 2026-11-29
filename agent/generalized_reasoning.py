@@ -559,7 +559,11 @@ async def run(plan,state,rows,requirements,evidence,attempts,errors,initial,corr
         for sku, refs in refs_by_sku.items()
     } if verify_grounding and material_exclusions else {}
 
-    cooling_requirements = {
+    cooling_outcomes = {
+        k for k, item in rid.items()
+        if item['requirement_type'] == 'PREFERENCE' and item.get('cooling_outcome')
+    }
+    cooling_requirements = cooling_outcomes | {
         k for k, item in rid.items()
         if item['requirement_type'] == 'PREFERENCE'
         and item.get('attribute_codes') == ['cooling_construction_features']
@@ -569,7 +573,6 @@ async def run(plan,state,rows,requirements,evidence,attempts,errors,initial,corr
         sku: (catalog_temperature_distinction(records), documented_cooling_construction(records))
         for sku, records in owned_records.items()
     } if verify_grounding and cooling_requirements else {}
-    cooling_outcomes = {k for k in cooling_requirements if rid[k].get('cooling_outcome')}
     sleep_requirements = {
         k: item['sleep_position'] for k, item in rid.items()
         if item['requirement_type'] == 'PREFERENCE' and not item.get('evidence_focus')
@@ -608,6 +611,11 @@ async def run(plan,state,rows,requirements,evidence,attempts,errors,initial,corr
                              '' if listed else f' Suitability for {position.lower()} sleeping is unverified.'
                          ), evidence_refs=[ref], limitations=['The catalog listing does not establish measured performance.'],
                          verified_finding='CATALOG_SLEEP_POSITION')
+            elif x['knowledge_status'] in {'UNKNOWN', 'NOT_INVESTIGATED'}:
+                x.update(confidence='INSUFFICIENT',
+                         reason=f'Suitability for {position.lower()} sleeping is unverified.',
+                         limitations=['No suitability conclusion can be drawn from the available evidence.'],
+                         verified_finding='SLEEP_POSITION_UNVERIFIED')
         if verify_grounding and k in cooling_requirements and cooling_facts[s][0]:
             ref, construction_ref = cooling_facts[s]
             x.update(knowledge_status='CONFLICTING', alignment='UNKNOWN', confidence='INSUFFICIENT',
@@ -625,12 +633,14 @@ async def run(plan,state,rows,requirements,evidence,attempts,errors,initial,corr
                 for ref in x['evidence_refs']
             )
             construction_ref = cooling_facts[s][1] or manufacturer_cooling_design(owned_records[s])
-            if construction_ref and not measured:
-                x.update(knowledge_status='UNKNOWN', alignment='UNKNOWN', confidence='INSUFFICIENT',
-                         reason='The manufacturer documents a cooling design. Measured heat reduction remains unverified.',
-                         evidence_refs=[construction_ref],
-                         limitations=['Construction documentation is not a performance measurement.'],
-                         verified_finding='COOLING_DESIGN_ONLY')
+            if not measured:
+                status = 'NOT_INVESTIGATED' if x['knowledge_status'] == 'NOT_INVESTIGATED' else 'UNKNOWN'
+                x.update(knowledge_status=status, alignment='UNKNOWN', confidence='INSUFFICIENT',
+                         reason=('The manufacturer documents a cooling design. ' if construction_ref else '')
+                                + 'Measured heat reduction remains unverified.',
+                         evidence_refs=[construction_ref] if construction_ref else x['evidence_refs'],
+                         limitations=['The cited evidence does not verify measured heat reduction.'],
+                         verified_finding='COOLING_DESIGN_ONLY' if construction_ref else 'COOLING_OUTCOME_UNVERIFIED')
         if verify_grounding and k in scoped_outcomes:
             quote = x.get('outcome_quote', '')
             if not excerpt_covers_focus(quote, scoped_outcomes[k]) or not any(
@@ -839,7 +849,9 @@ async def run(plan,state,rows,requirements,evidence,attempts,errors,initial,corr
                     if degree:
                         sentence += f' This was assessed as a {degree} fit for the requested firmness.'
                     sentences.append(sentence)
-                if kind in {'CATALOG_SLEEP_POSITION', 'CATALOG_TEMPERATURE_DISTINCTION', 'COOLING_DESIGN_ONLY'}:
+                if kind in {'CATALOG_SLEEP_POSITION', 'SLEEP_POSITION_UNVERIFIED',
+                            'CATALOG_TEMPERATURE_DISTINCTION', 'COOLING_DESIGN_ONLY',
+                            'COOLING_OUTCOME_UNVERIFIED'}:
                     sentences.append(finding['reason'])
                 elif kind == 'REQUIRED_OUTCOME_UNVERIFIED':
                     outcome = rid[k].get('desired_outcome') or rid[k]['description']
