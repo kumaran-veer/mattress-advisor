@@ -150,3 +150,7 @@ S02 preserves accepted weak firmness fit in the final ranking explanation. The S
 ### Offline premium source binding
 
 Premium evidence now resolves against the referenced product and exact field. Recorded failures and 48 quote, fit, and reference variations passed their offline expectations. The new reviewer contract awaits live validation; the previous RA-02.5 gate remains in effect.
+
+### Cycle twenty-five
+
+**RA-02.5 did not pass.** The new evidence reference and field format worked live for S02 and S06. S04 and S09 failed comparison after the reviewer supplied lower-side references with empty excerpts for unresolved findings. S10 failed assessment when grounding interpreted an explicit evidence gap as a claim of unsuitability. Ten investigations completed, nine assessments passed, six of nine applicable comparisons passed and six rankings were complete. S05 safely withheld recommendations. RA-03 and RA-04 remain gated.
