@@ -281,8 +281,9 @@ def build_graph(atp_callable=call_atp, extractor_callable=extract_requirements, 
             {} if explaining_question else state.get("requirements", {}),
         )
         try:
-            raw = await knowledge_callable(query, 4)
-            results = normalize_knowledge_result(raw)
+            limit = 8 if contextual_questions else 4
+            raw = await knowledge_callable(query, limit)
+            results = normalize_knowledge_result(raw, max_results=limit)
             status = 'RETRIEVED' if results else 'NO_EVIDENCE'
         except Exception as exc:
             results = []
@@ -317,9 +318,22 @@ def build_graph(atp_callable=call_atp, extractor_callable=extract_requirements, 
                 strategy.update(goal='EXPLAIN_ONLY', question_target=None,
                                 question_fallback=None, max_questions=0)
         status = state.get('knowledge_status', 'NO_EVIDENCE')
-        evidence = select_evidence(guidance_message, state.get('knowledge_results', []))
+        retrieved = state.get('knowledge_results', [])
+        # The live composer can assess semantic results for a multi-topic inquiry.
+        # The legacy topic filter covers only motion, pressure and cooling.
+        evidence = retrieved[:4] if contextual_questions else select_evidence(guidance_message, retrieved)
+        def continue_without_guidance(failure_status):
+            fallback = safe_guidance_fallback(failure_status)
+            if not contextual_questions or explaining_question:
+                return fallback, None
+            ranked = rank_questions(state.get('requirements', {}),
+                                    information_needs=state.get('information_needs', {}))
+            question = strategy.get('question_fallback') or (ranked[0]['question'] if ranked else None)
+            return "I couldn’t verify that detail just yet." + (f" {question}" if question else ""), question
+
         if not evidence:
-            return {'response': safe_guidance_fallback(status), 'guidance_status': 'NO_EVIDENCE',
+            response, question = continue_without_guidance(status)
+            return {'response': response, 'guidance_status': 'NO_EVIDENCE', 'next_question': question,
                     'guidance_sources': [], 'conversation_strategy': strategy,
                     'trace': state.get('trace', []) + [{'event': 'guidance_composed', 'status': 'NO_EVIDENCE', 'source_ids': []}]}
         try:
@@ -367,7 +381,8 @@ def build_graph(atp_callable=call_atp, extractor_callable=extract_requirements, 
                 response = naturalize_guidance(response)
             outcome = 'GROUNDED'
         except Exception as exc:
-            response, sources, question = safe_guidance_fallback('ERROR'), [], None
+            response, question = continue_without_guidance('ERROR')
+            sources = []
             needs, history = state.get('information_needs', {}), state.get('question_history', [])
             outcome = 'FALLBACK'
             reason = type(exc).__name__

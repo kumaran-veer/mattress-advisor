@@ -136,7 +136,7 @@ async def generate_consultative_guidance(*, message: str, requirements: dict,
 
     class Draft(BaseModel):
         opening: str = Field(min_length=12, max_length=230)
-        insights: list[Insight] = Field(min_length=1, max_length=2)
+        insights: list[Insight] = Field(max_length=2)
 
     from agent.conversational_composer import SALES_ASSOCIATE_VOICE
 

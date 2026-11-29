@@ -1,4 +1,5 @@
 const messages = document.querySelector("#messages");
+const results = document.querySelector(".advisor-results");
 const input = document.querySelector("#message");
 const language = document.querySelector("#language");
 const support = document.querySelector("#support");
@@ -52,9 +53,9 @@ function element(tag, text, className) {
   return node;
 }
 
-function addMessage(text, customer = false) {
+function addMessage(text, customer = false, container = messages) {
   const message = element("p", text, customer ? "message customer" : "message");
-  messages.append(message);
+  container.append(message);
   return message;
 }
 
@@ -120,7 +121,7 @@ function productCard(product) {
   return card;
 }
 
-function showProducts(products, preview = false) {
+function showProducts(products, preview, container) {
   if (!products.length) return;
   const group = element("section", "", preview ? "products catalog-preview" : "products");
   const title = preview
@@ -161,7 +162,7 @@ function showProducts(products, preview = false) {
     group.insertBefore(controls, cards[0]);
     activate(0);
   }
-  messages.append(group);
+  container.append(group);
 }
 
 async function send(message) {
@@ -174,17 +175,19 @@ async function send(message) {
   document.querySelectorAll(".catalog-preview, .cart-button").forEach(node => node.remove());
   const controls = Array.from(document.querySelectorAll(".controls button, #language, form button"));
   controls.forEach(control => { control.disabled = true; });
-  addMessage(message, true).scrollIntoView({block: "start"});
+  const exchange = element("div", "", "conversation-exchange");
+  messages.prepend(exchange);
+  addMessage(message, true, exchange);
+  results.scrollTop = 0;
   try {
     if (!session) ({session} = await post("/session", {language: language.value}));
     const turn = await post("/turn", {session, message});
-    const reply = addMessage(turn.reply);
-    showProducts(turn.preview_products || [], true);
-    showProducts(turn.products || []);
+    exchange.prepend(element("p", turn.reply, "message"));
+    showProducts(turn.preview_products || [], true, exchange);
+    showProducts(turn.products || [], false, exchange);
     support.hidden = !turn.handoff;
-    reply.scrollIntoView({block: "start"});
   } catch (error) {
-    addMessage(error.message);
+    exchange.prepend(element("p", error.message, "message"));
     support.hidden = false;
   } finally {
     busy = false;
