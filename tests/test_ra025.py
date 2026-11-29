@@ -130,6 +130,34 @@ class Refinement(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(result['ranking_rationale']['V'], assessment['reason'])
         self.assertEqual(stages['RANKING'],'PASS')
 
+    async def test_cooling_design_does_not_verify_experienced_heat_reduction(self):
+        rows = [{'category':'TOP_MATCH','product_sku':'P','candidate':{'sku':'V','price':100}}]
+        requirements = [{'id':'R1','description':'Less heat at night','requirement_type':'PREFERENCE',
+                         'attribute_codes':['cooling_construction_features'],'cooling_outcome':True}]
+        state = {'evidence_registry':{'design':{
+            'source_type':'MANUFACTURER','product_skus':['P'],'content':{
+                'retrieval_text':'Cooling Cover and graphite technology pulling heat away from the sleeping surface.',
+            },
+        }},'preference_obligations':{}}
+        phases = []
+
+        async def plan(_, context):
+            phases.append(context['phase'])
+            self.assertEqual(context['phase'],'ASSESSMENT')
+            return {'assessments':[{'sku':'V','requirement_id':'R1','knowledge_status':'KNOWN',
+                    'alignment':'STRONG','confidence':'HIGH','reason':'This mattress reduces heat retention.',
+                    'evidence_refs':['design'],'limitations':[],'cooling_performance_quote':''}]}
+
+        result, accepted, stages, _ = await run(
+            plan,state,rows,requirements,{},[],[],[],[],[],[],verify_grounding=True,
+        )
+        self.assertEqual(phases,['ASSESSMENT'])
+        self.assertEqual(stages['RANKING'],'PASS')
+        finding = accepted['assessments'][0]
+        self.assertEqual(finding['knowledge_status'],'UNKNOWN')
+        self.assertEqual(finding['evidence_refs'],['design'])
+        self.assertIn('Measured heat reduction remains unverified.',result['ranking_rationale']['V'])
+
     async def test_unlisted_side_suitability_stays_unknown_through_ranking(self):
         rows = [{'category':'TOP_MATCH','product_sku':'X1','candidate':{'sku':'V','price':100}}]
         requirements = [{'id':'R1','description':'Fits side sleeping','requirement_type':'PREFERENCE',
@@ -271,6 +299,8 @@ class Refinement(unittest.IsolatedAsyncioTestCase):
                     self.assertEqual(stages['RANKING'],'PASS')
                     self.assertEqual(accepted['verified_premiums'][0]['basis'],'DIRECT_CUSTOMER_FIT')
                     self.assertEqual(result['ranked_skus'],['A','B'])
+                    if lower_alignment == 'WEAK':
+                        self.assertIn('assessed as a weak fit', result['ranking_rationale']['B'])
                 else:
                     self.assertEqual(stages['COMPARISON'],'FAILED')
                     self.assertFalse(result)

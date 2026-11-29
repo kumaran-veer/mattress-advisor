@@ -142,3 +142,7 @@ S06 now accepts the catalog-style firmness quote when its literal value resolves
 ### Cycle twenty-four
 
 **RA-02.5 did not pass.** S06 passed all live stages; the reviewer used the literal “Firm” for the Hush structured record, so that record's prefixed variant remains verified by offline replay. S02 passed comparison and withheld recommendations after ranking review objected to documented weak firmness fit. S10 withheld recommendations at assessment after objections to cooling construction versus unverified heat retention. Nine assessments, eight of nine applicable comparisons, and seven complete rankings passed. RA-03 and RA-04 remain gated.
+
+### Offline follow-up after cycle twenty-four
+
+S02 preserves accepted weak firmness fit in the final ranking explanation. The S10 evidence replay preserves manufacturer-described cooling design with measured heat reduction unresolved. Both fixes passed offline validation. A live ten-case run awaits budget, so RA-03 and RA-04 remain gated.

@@ -111,3 +111,36 @@ def quoted_firmness_values(records, quote):
                        for evidence in value.get("evidence", [])):
                     matches.add(code.casefold())
     return matches
+
+
+def documented_firmness(records):
+    """Read an unambiguous model-wide firmness label from cited records."""
+    labels = set()
+    for record in records:
+        content = record.get('content', {})
+        if record.get('source_type') == 'CATALOG':
+            entry = content.get('canonical', {}).get('firmness') or {}
+            value = entry.get('value')
+            if isinstance(value, str):
+                code = value.upper().replace('-', '_').replace(' ', '_')
+                if code in {'SOFT','MEDIUM_SOFT','MEDIUM','MEDIUM_FIRM','FIRM','EXTRA_FIRM'}:
+                    labels.add(code)
+        elif record.get('source_type') == 'STRUCTURED':
+            entry = content.get('attributes', {}).get('overall_firmness') or {}
+            if entry.get('status') == 'KNOWN':
+                labels.update(value['value_code'] for value in entry.get('values', [])
+                              if value.get('value_code') in {
+                                  'SOFT','MEDIUM_SOFT','MEDIUM','MEDIUM_FIRM','FIRM','EXTRA_FIRM',
+                              } and value.get('applicability') == 'MODEL_WIDE' and value.get('evidence'))
+    return next(iter(labels)).lower().replace('_', '-') if len(labels) == 1 else None
+
+
+_COOLING_DESIGN = re.compile(r'\bcooling cover\b|\b(?:pull|pulling|draw|drawing)\s+heat\s+away\b', re.I)
+
+
+def manufacturer_cooling_design(records):
+    """Find an explicit design description without treating it as a performance result."""
+    return next((ref for ref, record in records.items()
+                 if record.get('source_type') == 'MANUFACTURER' and _COOLING_DESIGN.search(
+                     record.get('content', {}).get('retrieval_text', '')
+                 )), None)
