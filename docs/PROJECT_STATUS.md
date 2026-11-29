@@ -118,3 +118,7 @@ The premium validator now accepts the verified listing of other sleep positions 
 ### Cycle twenty-one
 
 **RA-02.5 did not pass.** All ten investigations and assessments passed. Eight of nine applicable comparisons passed and eight cases returned complete rankings. S10 passed with the exact lower-priced catalog quote while preserving unknown side-sleep suitability. S03 passed but proposed no premium in this run. S02 failed premium validation after a known medium-firmness finding was classified as unknown. S05 safely withheld recommendations. RA-03 and RA-04 remain gated.
+
+### Offline follow-up after cycle twenty-one
+
+S02 now normalizes the misclassified firmness premium to direct customer fit when both product-specific firmness labels are verified and the assessments establish a strong match versus contrary fit. The captured failure passed offline replay. A full live rerun remains blocked by the unallocated budget, so RA-03 and RA-04 remain gated.

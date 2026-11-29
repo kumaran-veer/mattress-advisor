@@ -81,3 +81,31 @@ def documented_cooling_construction(records):
         ):
             return ref
     return None
+
+
+def quoted_firmness_values(records, quote):
+    """Resolve a literal quoted firmness label from product-owned catalog or model-wide evidence."""
+    normalized = " ".join(quote.casefold().split())
+    matches = set()
+    for record in records:
+        content = record.get("content", {})
+        if record.get("source_type") == "CATALOG":
+            entry = content.get("canonical", {}).get("firmness") or {}
+            value = entry.get("value")
+            if isinstance(value, str) and value.strip():
+                label = " ".join(value.casefold().split())
+                field = " ".join(str(entry.get("field", "")).casefold().split())
+                if normalized in (label, f"{field}: {label}"):
+                    matches.add(label.replace(" ", "_").replace("-", "_"))
+        elif record.get("source_type") == "STRUCTURED":
+            entry = content.get("attributes", {}).get("overall_firmness") or {}
+            if entry.get("status") != "KNOWN":
+                continue
+            for value in entry.get("values", []):
+                code = value.get("value_code")
+                if not code or value.get("applicability") != "MODEL_WIDE":
+                    continue
+                if any(normalized == " ".join(evidence.get("quote", "").casefold().split())
+                       for evidence in value.get("evidence", [])):
+                    matches.add(code.casefold())
+    return matches

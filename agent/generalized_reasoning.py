@@ -7,7 +7,7 @@ from agent.evidence_registry import registry, reference_ok
 from agent.recommendation_policies import EVIDENCE_POLICY
 from agent.recommendation_runtime import candidates, evidence_view
 from agent.verified_findings import (catalog_sleep_position, catalog_temperature_distinction,
-    documented_cooling_construction, documented_memory_foam, excerpt_covers_focus)
+    documented_cooling_construction, documented_memory_foam, excerpt_covers_focus, quoted_firmness_values)
 
 S={'type':'string'}
 def enum(*v): return {'type':'string','enum':list(v)}
@@ -373,8 +373,21 @@ async def run(plan,state,rows,requirements,evidence,attempts,errors,initial,corr
                 )
                 continue
             basis = verdict.get('basis')
+            higher_finding = by_assessment[higher, requirement]
+            lower_finding = by_assessment[lower, requirement]
+            if (basis == 'DOCUMENTED_POSITIVE_VS_UNKNOWN' and higher_supported and lower_supported
+                    and rid[requirement].get('attribute_codes') == ['overall_firmness']
+                    and higher_finding['knowledge_status'] == lower_finding['knowledge_status'] == 'KNOWN'
+                    and higher_finding['alignment'] == 'STRONG' and lower_finding['alignment'] == 'CONTRARY'):
+                higher_values = quoted_firmness_values(
+                    (idx[ref] for ref in advantage['evidence_refs']), higher_quote,
+                )
+                lower_values = quoted_firmness_values(
+                    (idx[ref] for ref in advantage['comparison_evidence_refs']), lower_quote,
+                )
+                if len(higher_values) == len(lower_values) == 1 and higher_values != lower_values:
+                    basis = 'DIRECT_CUSTOMER_FIT'
             if basis == 'DOCUMENTED_POSITIVE_VS_UNKNOWN':
-                lower_finding = by_assessment[lower, requirement]
                 context_supported = not lower_quote
                 if (lower_quote and lower_supported and requirement in sleep_requirements
                         and lower_finding.get('verified_finding') == 'CATALOG_SLEEP_POSITION'
