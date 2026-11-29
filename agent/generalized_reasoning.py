@@ -300,12 +300,22 @@ async def run(plan,state,rows,requirements,evidence,attempts,errors,initial,corr
                     refs.update(available)
                 return sorted(refs)
 
+            def review_fields_for(pair):
+                fields = ['EXCERPT']
+                requirements = [detail['requirement_id'] for detail in pair['advantages']]
+                if any(rid[k].get('attribute_codes') == ['overall_firmness'] for k in requirements):
+                    fields.append('OVERALL_FIRMNESS')
+                if any(k in sleep_requirements for k in requirements):
+                    fields.append('SLEEP_POSITION')
+                return enum(*fields)
+
             review_fields['premium_verdicts'] = obj({
                 key: obj({**verdict_schema['properties'],
                           'higher_sku':enum(pair['higher_sku']), 'lower_sku':enum(pair['lower_sku']),
                           'requirement_id':enum(*(detail['requirement_id'] for detail in pair['advantages'])),
                           'higher_ref':enum('', *sorted({ref for detail in pair['advantages'] for ref in detail['evidence_refs']})),
-                          'lower_ref':enum('', *lower_review_refs(pair))})
+                          'lower_ref':enum('', *lower_review_refs(pair)),
+                          'higher_field':review_fields_for(pair), 'lower_field':review_fields_for(pair)})
                 for key, pair in keyed_premiums.items()
             })
         ranking_review = (
@@ -585,6 +595,15 @@ async def run(plan,state,rows,requirements,evidence,attempts,errors,initial,corr
                 })
         if name == 'COMPARISON':
             response['verified_premiums'] = verified_premiums
+            premiums = {(v['higher_sku'], v['lower_sku']): v for v in verified_premiums}
+            for pair in response['comparisons']:
+                if premium := premiums.get((pair['sku'], pair['comparison_sku'])):
+                    k = premium['requirement_id']
+                    criterion = rid[k].get('desired_outcome') or rid[k]['description']
+                    pair['overall_reason'] = (
+                        f"{pair['sku']} costs ${premium['extra_cost']} more than {pair['comparison_sku']}. "
+                        f"The verified advantage applies to {criterion.rstrip('.')}."
+                    )
         return errors
 
     async def stage(name,prompt,schema,check,extra):
@@ -882,6 +901,13 @@ async def run(plan,state,rows,requirements,evidence,attempts,errors,initial,corr
         if all(x.get('verified_finding') == 'edge_support_construction' for x in (left, right)):
             return 'Both manufacturers document edge-support construction. Comparative sitting stability is unverified.'
         return None
+
+    def same_documented_firmness(left, right):
+        if all(item.get('verified_finding') == 'DOCUMENTED_FIRMNESS' for item in (left, right)):
+            labels = [documented_firmness(idx[ref] for ref in item['evidence_refs']) for item in (left, right)]
+            if labels[0] and labels[0] == labels[1]:
+                return labels[0]
+        return None
     def check_c(c):
         if isinstance(c['comparisons'], dict):
             if set(c['comparisons']) != set(comparison_keys):
@@ -917,6 +943,8 @@ async def run(plan,state,rows,requirements,evidence,attempts,errors,initial,corr
                     e.append(f"Invalid comparison references {pair} {k}: evidence_refs from {l['evidence_refs']}; comparison_evidence_refs from {r['evidence_refs']}")
                 if reason := design_comparison(k, l, r):
                     d.update(relative_alignment='UNCERTAIN', reason=reason)
+                elif firmness := same_documented_firmness(l, r):
+                    d.update(relative_alignment='COMPARABLE', reason=f'Both products document {firmness} firmness.')
                 if known_advantage(l,r) and d['relative_alignment']!='BETTER' or known_advantage(r,l) and d['relative_alignment']!='WORSE': e.append('Known positive evidence must receive preference '+str(pair)+k)
                 if d['relative_alignment']=='BETTER': advantages[pair[0]].append(k)
                 if d['relative_alignment']=='WORSE': advantages[pair[1]].append(k)
@@ -945,7 +973,9 @@ async def run(plan,state,rows,requirements,evidence,attempts,errors,initial,corr
         required_alignment, allowed_alignment = {}, {}
         for k in rid:
             left, right = matrix[sku, k], matrix[other_sku, k]
-            if design_comparison(k, left, right):
+            if same_documented_firmness(left, right):
+                required_alignment[k] = 'COMPARABLE'
+            elif design_comparison(k, left, right):
                 required_alignment[k] = 'UNCERTAIN'
             elif known_advantage(left, right):
                 required_alignment[k] = 'BETTER'

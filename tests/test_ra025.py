@@ -633,6 +633,7 @@ class Refinement(unittest.IsolatedAsyncioTestCase):
                         self.assertEqual(schema['higher_sku']['enum'], ['02542M'])
                         self.assertEqual(schema['lower_sku']['enum'], ['2'])
                         self.assertNotIn('T3:1', schema['lower_ref']['enum'])
+                        self.assertEqual(schema['lower_field']['enum'], ['EXCERPT'])
                         return {'issues':[],'premium_verdicts':{'P1':{
                             'higher_sku':'02542M','lower_sku':lower_sku,
                             'verdict':'SUPPORTED','requirement_id':'R1','basis':'DOCUMENTED_POSITIVE_VS_UNKNOWN',
