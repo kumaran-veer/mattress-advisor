@@ -126,3 +126,7 @@ S02 now normalizes the misclassified firmness premium to direct customer fit whe
 ### Cycle twenty-two
 
 **RA-02.5 did not pass.** All ten investigations and assessments passed, eight of nine applicable comparisons passed, and eight cases returned complete rankings. S02 retained both documented firmness values, but live assessment rated medium firmness as a weak fit. The direct-fit correction covered contrary fit and did not apply to this variation. S03, S04 and S10 completed. S05 safely withheld recommendations. RA-03 and RA-04 remain gated.
+
+### Offline follow-up after cycle twenty-two
+
+S02's documented firmness comparison now evaluates direct fit for both weak and contrary lower-priced ratings. Both captured variants passed offline replay. The full ten-case live suite is pending budget and the previous gate remains in effect.

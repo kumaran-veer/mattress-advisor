@@ -227,14 +227,18 @@ class Refinement(unittest.IsolatedAsyncioTestCase):
         state = {'evidence_registry':entries,'preference_obligations':{}}
         requirements = [{'id':'R1','description':'Firm sleeping surface','requirement_type':'PREFERENCE',
                          'attribute_codes':['overall_firmness']}]
-        for quote, should_pass in [('Medium', True), ('Firm', False), ('Soft', False)]:
-            with self.subTest(quote=quote):
+        for lower_alignment, quote, should_pass in [
+            ('CONTRARY','Medium',True), ('WEAK','Medium',True),
+            ('WEAK','Firm',False), ('CONTRARY','Soft',False), ('WEAK','',False),
+            ('STRONG','Medium',False),
+        ]:
+            with self.subTest(lower_alignment=lower_alignment, quote=quote):
                 async def plan(_, context):
                     if context['phase'] == 'ASSESSMENT':
                         return {'assessments':[
                             {'sku':sku,'requirement_id':'R1','knowledge_status':'KNOWN','alignment':align,
                              'confidence':'HIGH','reason':ref,'evidence_refs':[ref],'limitations':[]}
-                            for sku,align,ref in [('A','STRONG','firm'),('B','CONTRARY','medium')]
+                            for sku,align,ref in [('A','STRONG','firm'),('B',lower_alignment,'medium')]
                         ]}
                     if context['phase'] == 'COMPARISON':
                         return {'comparisons':{'P1':{'preferred_sku':'A','overall_reason':'Firm is the requested fit.',
@@ -256,6 +260,7 @@ class Refinement(unittest.IsolatedAsyncioTestCase):
                     plan,state,rows,requirements,{},[],[],[],[],[],[],verify_grounding=True,
                 )
                 self.assertEqual(accepted['assessments'][1]['knowledge_status'],'KNOWN')
+                self.assertEqual(accepted['assessments'][1]['alignment'],lower_alignment)
                 if should_pass:
                     self.assertEqual(stages['RANKING'],'PASS')
                     self.assertEqual(accepted['verified_premiums'][0]['basis'],'DIRECT_CUSTOMER_FIT')

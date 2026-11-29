@@ -378,7 +378,8 @@ async def run(plan,state,rows,requirements,evidence,attempts,errors,initial,corr
             if (basis == 'DOCUMENTED_POSITIVE_VS_UNKNOWN' and higher_supported and lower_supported
                     and rid[requirement].get('attribute_codes') == ['overall_firmness']
                     and higher_finding['knowledge_status'] == lower_finding['knowledge_status'] == 'KNOWN'
-                    and higher_finding['alignment'] == 'STRONG' and lower_finding['alignment'] == 'CONTRARY'):
+                    and higher_finding['alignment'] == 'STRONG'
+                    and lower_finding['alignment'] in {'WEAK', 'CONTRARY'}):
                 higher_values = quoted_firmness_values(
                     (idx[ref] for ref in advantage['evidence_refs']), higher_quote,
                 )
