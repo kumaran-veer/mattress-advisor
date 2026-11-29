@@ -90,3 +90,7 @@ The shared Conversational Composer now acknowledges newly captured preferences a
 **RA-02.5 did not pass.** Nine investigations and assessments completed, eight of nine applicable comparisons passed, and eight rankings were structurally complete. S04 passed comparison without using cooling as the basis for a premium, but the explanation still used an unsupported comparative statement about natural materials. The live run reached its hard reservation limit during S10, leaving the cooling fix validated offline. RA-03 and RA-04 remain gated.
 
 The Advisor uses a warmer sales-associate prompt in the Conversational Composer and educational guidance. Confirmed mattress size takes conversational precedence over an unrecognized size preference, and the storefront no longer displays educational source URLs. Internal evidence provenance is retained.
+
+### Cycle eighteen
+
+**RA-02.5 did not pass.** The newly authorized full live suite completed all ten investigations. Nine assessments, eight of nine applicable comparisons, and eight complete rankings passed. S10 ran without a budget interruption but failed assessment on a reviewer objection to the back-or-stomach listing and unresolved side-sleep suitability. S04 returned a complete ranking but its X2 explanation still implied that blend composition explained the higher price. S05 safely withheld recommendations. RA-03 and RA-04 remain gated.
