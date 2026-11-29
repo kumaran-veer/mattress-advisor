@@ -190,3 +190,7 @@ RA-03 is underway with the twenty-case acceptance matrix in [RA03_ACCEPTANCE.md]
 **RA-03 passed.** All ten expanded cases and both priority controls met their evidence-based expectations. Seven expanded cases ranked and three correctly withheld. A14 and A19 both passed semantic review. Cycle five cost an estimated US$1.499, with US$64.938 cumulative recorded against US$72.50 authorized.
 
 **RA-04 local verification passed.** The 62 targeted integration and conversation checks passed. The captured demo served English firmness and adjustable-base recommendations with product images and expandable reasons, plus a French memory-foam abstention. Browser checks confirmed matched attributes, expanded product evidence and the customer-service fallback with simulated store contacts. New free-form provider calls and a live test-cart write were outside this demo check. A replay-only instance was started on loopback port 8772.
+
+### Live catalog UI
+
+The loopback advisor at port 8773 accepts free-form turns through the live graph and has a US$1 process cap. The conversation page uses a larger composer and a product carousel. Images prefer the exact BigCommerce variant and fall back to the same BigCommerce parent product when a variant image is absent. Card specifications come from BigCommerce. Captured controls, transcript export and diagnostics are absent from the customer page.

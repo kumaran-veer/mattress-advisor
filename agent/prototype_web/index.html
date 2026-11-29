@@ -13,12 +13,6 @@
 </header>
 <main>
   <h2 class="conversation-title">Let’s help you find the right Mattress</h2>
-  <p id="mode">Local prototype · Captured test-store scenarios</p>
-  <nav aria-label="Captured scenarios">
-    <button data-case="firm">Firmness and value</button>
-    <button data-case="base">Adjustable base</button>
-    <button data-case="exclusion">No memory foam</button>
-  </nav>
   <section id="messages" aria-label="Conversation" aria-live="polite"></section>
   <p id="advisor-progress" class="advisor-progress" role="status" hidden></p>
   <output id="cart-status" aria-live="polite"></output>
@@ -35,12 +29,7 @@
   </aside>
   <form>
     <label for="message">Message</label>
-    <div class="input-row"><input id="message" required maxlength="1500" autocomplete="off" placeholder="Try an opening message"><button type="submit">Send</button></div>
+    <div class="input-row"><input id="message" required maxlength="1500" autocomplete="off" placeholder="Tell me how you sleep or ask a question"><button type="submit">Send</button></div>
   </form>
-  <details><summary>Turn diagnostics</summary><pre id="diagnostics"></pre></details>
-  <section class="capture" aria-label="Transcript export">
-    <label><input id="capture" type="checkbox"> Include future turns in a local transcript</label>
-    <button id="download" type="button" disabled>Download transcript</button>
-  </section>
 </main>
 </html>

@@ -8,16 +8,12 @@ from uuid import uuid4
 from zoneinfo import ZoneInfo
 
 from agent.graph import build_graph
+from agent.bigcommerce_catalog import BigCommerceCatalogError
+from agent.prototype_catalog import mark_catalog_matches, product_card_details
 
 ROOT = Path(__file__).resolve().parent.parent
 WEB = ROOT / "agent/prototype_web"
 RUN = ROOT / "runs/ra025_live_20261128_cycle5"
-PRODUCT_SHEETS = {
-    "1": "176d68816779a13091f2aa230cc3c48e2fc753b1a919bf20e6e31b7e91bcac72-p001.png",
-    "2": "176d68816779a13091f2aa230cc3c48e2fc753b1a919bf20e6e31b7e91bcac72-p002.png",
-    "02541M": "11e316c33da5f4ed9affeb4888c139b36fa4d0282bae7a89bad501db4478ca0c-p003.png",
-    "02542M": "11e316c33da5f4ed9affeb4888c139b36fa4d0282bae7a89bad501db4478ca0c-p004.png",
-}
 SCENARIOS = {
     "firm": ("S02", "A firm queen under $3,000"),
     "base": ("S06", "A queen for my adjustable base"),
@@ -28,9 +24,11 @@ ASSETS = {"/": ("index.html", "text/html"), "/app.js": ("app.js", "text/javascri
 
 
 class Prototype:
-    def __init__(self, live_budget=None, cart_writer=None):
+    def __init__(self, live_budget=None, cart_writer=None, catalog_details=None):
         self.sessions = {}
         self.cart_writer = cart_writer
+        self.catalog_details = catalog_details
+        self.catalog_cache = {}
         self.live_budget = live_budget
         self.metrics = []
         self.live_graph = self.build_live_graph() if live_budget else None
@@ -189,7 +187,6 @@ class Prototype:
                 candidate = match["candidate"]
                 sku = candidate["sku"]
                 entry["options"][sku] = candidate.get("product_id")
-                parent = match.get("product_sku") or candidate.get("product_sku")
                 reasons = [
                     {"preference": item["preference"], "reason": item["reason"],
                      "alignment": item.get("alignment"), "sources": item["evidence_refs"]}
@@ -204,11 +201,20 @@ class Prototype:
                     and item.get("alignment") in {"STRONG", "MODERATE"}
                     and item.get("mandatory_satisfied") in {"YES", "NOT_APPLICABLE"}
                 ))
+                catalog = self.catalog_card(candidate) if mode == "live" else {}
+                matched_requirements = [
+                    requirements[item["requirement_id"]] for item in match.get("preference_assessments", [])
+                    if item.get("requirement_id") in requirements and item.get("evidence_refs")
+                    and item.get("knowledge_status") == "KNOWN"
+                    and item.get("alignment") in {"STRONG", "MODERATE"}
+                    and item.get("mandatory_satisfied") in {"YES", "NOT_APPLICABLE"}
+                ]
+                mark_catalog_matches(catalog.get("details", []), matched_requirements)
                 products.append({"sku": sku, "name": candidate.get("name") or sku, "price": candidate["price"],
-                                 "image": f"/product-sheet/{parent}" if parent in PRODUCT_SHEETS else None,
-                                 "matched_attributes": matched_attributes,
-                                 "ranking_rationale": match.get("ranking_rationale"),
-                                 "reasons": reasons, "can_add": bool(self.cart_writer and entry["options"][sku])})
+                                 "currency": candidate.get("currency") or "USD", **catalog,
+                                 "matched_attributes": matched_attributes if mode != "live" else [],
+                                 "ranking_rationale": match.get("ranking_rationale") if mode != "live" else None,
+                                 "reasons": reasons if mode != "live" else [], "can_add": bool(self.cart_writer and entry["options"][sku])})
         turn = project_turn(result, mode)
         if products:
             french = entry["language"] == "fr"
@@ -223,12 +229,24 @@ class Prototype:
             turn["preview_products"] = [
                 {"sku": candidate["sku"], "name": candidate.get("name") or candidate["sku"],
                  "price": candidate.get("price"),
-                 "image": f"/product-sheet/{candidate['product_sku']}" if candidate.get("product_sku") in PRODUCT_SHEETS else None}
+                 **self.catalog_card(candidate)}
                 for candidate in result.get("candidates", [])[:3]
             ]
         turn["handoff"] = not products and (result.get("decision") == "RECOMMEND"
                                             or result.get("guidance_status") in {"NO_EVIDENCE", "UNAVAILABLE"})
         return turn
+
+    def catalog_card(self, candidate):
+        if not self.catalog_details:
+            return {"details": []}
+        key = candidate.get("product_id"), candidate["sku"]
+        if key not in self.catalog_cache:
+            try:
+                self.catalog_cache[key] = self.catalog_details(*key)
+            except (BigCommerceCatalogError, ValueError):
+                return {"details": []}
+        from copy import deepcopy
+        return deepcopy(self.catalog_cache[key])
 
     def add_to_cart(self, session, sku):
         entry = self.sessions[session]
@@ -273,7 +291,7 @@ def serve(port, live_log=None, test_cart=False, max_cost_usd=5.0):
     from agent.prototype_cart import CartError, add_cart_item
 
     app = Prototype(ApiBudget(usage=EvaluationUsage(max_cost_usd=max_cost_usd)) if live_log else None,
-                    add_cart_item if test_cart else None)
+                    add_cart_item if test_cart else None, product_card_details if live_log else None)
     runner = asyncio.Runner()
 
     class Handler(BaseHTTPRequestHandler):
@@ -286,7 +304,7 @@ def serve(port, live_log=None, test_cart=False, max_cost_usd=5.0):
             self.send_header("Content-Length", str(len(data)))
             self.send_header("Cache-Control", "no-store")
             self.send_header("X-Content-Type-Options", "nosniff")
-            self.send_header("Content-Security-Policy", "default-src 'self'; frame-ancestors 'none'")
+            self.send_header("Content-Security-Policy", "default-src 'self'; img-src 'self' https://*.bigcommerce.com https://*.bigcommercecdn.com; frame-ancestors 'none'")
             self.end_headers()
             self.wfile.write(data)
 
@@ -294,13 +312,6 @@ def serve(port, live_log=None, test_cart=False, max_cost_usd=5.0):
             if self.path == "/mode":
                 self.send_data(json.dumps({"live": bool(live_log)}).encode(), "application/json")
                 return
-            if self.path.startswith("/product-sheet/"):
-                name = PRODUCT_SHEETS.get(self.path.removeprefix("/product-sheet/"))
-                if name:
-                    asset = ROOT / "runs/manufacturer_test_001/images" / name
-                    if asset.is_file():
-                        self.send_data(asset.read_bytes(), "image/png")
-                        return
             if self.path in ASSETS:
                 name, content_type = ASSETS[self.path]
                 self.send_data((WEB / name).read_bytes(), f"{content_type}; charset=utf-8")
