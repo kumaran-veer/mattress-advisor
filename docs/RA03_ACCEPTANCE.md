@@ -27,3 +27,24 @@ The acceptance set combines the ten original cases with A11–A20 in [the additi
 Use controlled offline permutations to reverse product or unordered preference lists, repeat an evidence record, and vary reference IDs while preserving provenance. Use fixtures for equal-price candidates, candidate sets larger than the display limit, timeouts, malformed responses, retrieval instructions embedded in source material and cross-product citations. Record expected uncertainty and withholding explicitly. Count an affirmative recommendation only after mandatory checks, provenance and price tradeoffs pass semantic review.
 
 The original serial run and the expanded suite use separate output directories. Run the expanded set only after confirming its per-run limits and available cumulative allowance. RA-04 integration acceptance follows the RA-03 gate. Existing Decision Agent, Composer and prototype regression checks can run offline in preparation.
+
+## First live acceptance run
+
+The ten new cases ran under the US$2.50 cap with concurrency two. Five returned rankings, three correctly returned no recommendations, and two failed an evidence-review stage. No published match had a mandatory violation or a wrong-product citation. The live evidence review did not pass the RA-03 gate.
+
+| Case | Outcome and evidence |
+| --- | --- |
+| A11 | Pass. Three commercially eligible options shown in ascending price order with price-only explanations. |
+| A12 | Pass. All 15 candidates exceeded the US$1 hard budget. The suite returned no eligible product without opening assessment. |
+| A13 | Pass. All four product-owned structured latex records were unknown. The exclusion remained unresolved and recommendations were withheld. |
+| A14 | Blocked at ranking. Both Kingsdown records document reinforced coils for a firmer sitting edge. Hush 1 has structured documentation of foam encasement. A product-owned manufacturer passage documents it for Hush 2 even though its structured field is unknown. The ranking review alternated between denying the documented construction and objecting to extrapolated sitting stability. |
+| A15 | Pass. The interpreter retained side-sleeper context and isolated the hip-specific outcome. All four findings remained unresolved and no premium used generic pressure relief. |
+| A16 | Pass. The four primary models had compatibility evidence. Memory foam was documented for three models and remained unresolved for X2. No model satisfied both mandatory conditions, so no recommendation was published. |
+| A17 | Pass. Within the US$1,400 hard cap, the US$999 documented firm mattress ranked ahead of the US$1,399 documented medium mattress. |
+| A18 | Pass. Three French requirements survived interpretation with natural materials at high priority. The X1's back-sleeper listing and both models' silk-blend documentation supported the recommendation. Measured cooling and silk quantity remained unverified. |
+| A19 | Blocked at assessment. All six requirements survived interpretation. The reviewer demanded quantity or role for documented material presence and treated unknown structured firmness as a contradiction of product-owned medium and firm catalog values. |
+| A20 | Pass for the eligible-options path. The advisor preserved shoulder-relief and measured-cooling uncertainty. No flexible alternative was published, so deviation labeling still needs a fixture that exercises it. |
+
+The cycle twenty-seven S07/S08 traces preserved the reversed priorities and published the same lower-priced order with no premium. They did not fully pass semantic review. S07 labeled stronger motion isolation despite both sides documenting motion-isolation designs without evidence of superiority. S08 retained a pair-level advantage while its supporting reason described similar features. In both cases cooling parity language overstated evidence that left measured performance unresolved.
+
+A14 and A19 show a shared failure in source reconciliation between a documented fact and an unknown field in another representation. Correct that at the verified finding level and replay the captured variants. Add a check for the S07/S08 distinction between comparable designs and comparative performance. The controlled permutations and flexible alternative coverage remain open.

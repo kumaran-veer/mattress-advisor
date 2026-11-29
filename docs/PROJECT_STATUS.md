@@ -172,3 +172,7 @@ The captured S10 assessment passed offline. Unlisted side-sleep suitability rema
 **RA-02.5 passed.** The original suite completed ten investigations and assessments, all nine applicable comparisons, and nine complete rankings. S05 withheld as expected. S04, S09 and S10 passed live semantic review of their published premiums. S10 used product-owned blank fields as uncertainty, and its measured cooling remained unverified. The US$1.383 estimate was within the US$2.50 cap and cumulative recorded usage is US$54.709 of US$65.
 
 RA-03 is underway with the twenty-case acceptance matrix in [RA03_ACCEPTANCE.md](RA03_ACCEPTANCE.md). Internal priority-comparison wording remains an acceptance review item. The additional paid suite and semantic acceptance are pending. RA-04 preparation verified 62 offline checks of the existing prototype, Decision Agent and Composer. Formal integration acceptance follows RA-03.
+
+### RA-03 first live acceptance result
+
+**RA-03 did not pass.** Five of ten new cases returned complete rankings, three correctly withheld recommendations, and two failed evidence review. A14 and A19 were blocked by conflicting interpretations of verified sources. S07 and S08 preserved reversed priorities but retained unsupported internal comparison claims. No published mandatory or citation ownership violations were found. Estimated spend was US$1.565 under the US$2.50 cap, with US$56.274 cumulative recorded. RA-04 and demo verification await RA-03 acceptance. See [RA03_ACCEPTANCE.md](RA03_ACCEPTANCE.md).

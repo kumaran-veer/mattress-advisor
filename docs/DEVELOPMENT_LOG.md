@@ -283,3 +283,9 @@ Historical claims derive from prior project conversations and delivered artifact
 
 - Added ten executable acceptance requests and a policy-derived review matrix covering twenty scenarios. Verified request shape, unique IDs and requirement consistency offline. Additional live cases and manual evidence review are pending.
 - Ran 62 offline regression checks for the prototype, Decision Agent and Composer, including isolated model errors, timeouts, clarification and follow-up wording. Formal RA-04 integration acceptance follows RA-03.
+
+### RA-03 first live acceptance run
+
+- Ran the ten approved A11–A20 requests with concurrency two and a US$2.50 hard cap. Five produced complete rankings and three correctly withheld recommendations. Two were blocked by evidence review. Published mandatory compliance and citation ownership checks passed.
+- A14 ranked no products after the reviewer repeatedly disputed model-owned manufacturer edge-support documentation for Hush 2. A19 failed assessment after the reviewer treated known catalog firmness and natural-material presence as unsupported. S07 and S08 preserved priorities and published no premium but their internal comparison conclusions overclaimed performance or contradicted their stated reason. See [RA03_ACCEPTANCE.md](RA03_ACCEPTANCE.md) for case-level evidence and remaining coverage.
+- Estimated cost US$1.565, cumulative US$56.274 of US$65. Recorded 537,559 chat input tokens, 22,107 chat output tokens, 2,997 embedding input tokens, 58.08 seconds median and no rate limits. Raw output is in `runs/ra03_live_20261128`. RA-03 did not pass. Formal RA-04 and demo verification remain gated.
