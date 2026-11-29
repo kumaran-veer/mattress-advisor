@@ -18,6 +18,15 @@ COMPARATIVE_PERFORMANCE = re.compile(
     r'\b(?:comparable|equivalent|same|similar|better|superior|worse|inferior)\s+performance\b',
     re.IGNORECASE,
 )
+MATERIAL_QUANTITY_COMPARISON = re.compile(
+    r"\b(?:more|less|greater|lower|higher|larger|smaller)\s+"
+    r"(?:(?:amount|quantity|proportion|percentage|share|content)\s+of\s+)?"
+    r"(?:(?:documented|confirmed)\s+)?natural[-\s]+(?:materials?|fibres?|fibers?|content)\b"
+    r"|\bnatural[-\s]+(?:materials?|fibres?|fibers?)\s+(?:content|quantity|proportion|percentage)"
+    r"\s+(?:is\s+)?(?:higher|lower|greater|smaller)\b",
+    re.IGNORECASE,
+)
+
 WEIGHT = re.compile(r'\b\d+(?:[.,]\d+)?\s*(oz|ounces?|lb(?:s)?|pounds?|kg|kilograms?|grams?|g)\b', re.I)
 BLEND = re.compile(r'&|\+|/|\b(?:and|blend(?:ed)?|mixed|with)\b', re.I)
 
@@ -392,7 +401,8 @@ async def run(plan,state,rows,requirements,evidence,attempts,errors,initial,corr
                 ]}
             if name == 'RANKING' and prev is not None:
                 prev = {**a, 'ranking_rationale':{sku:text for sku,text in a['ranking_rationale'].items()
-                                                  if not COMPARATIVE_PERFORMANCE.search(text)}}
+                                                  if not COMPARATIVE_PERFORMANCE.search(text)
+                                                  and not MATERIAL_QUANTITY_COMPARISON.search(text)}}
         stages[name]='FAILED'; return None
     reference = enum(*sorted(idx)) if idx else S
     entry_fields={'sku':enum(*ids),'requirement_id':enum(*rid) if rid else S,'knowledge_status':enum('KNOWN','UNKNOWN','CONFLICTING','NOT_INVESTIGATED'),'alignment':enum('STRONG','MODERATE','WEAK','CONTRARY','UNKNOWN'),'confidence':enum('HIGH','MODERATE','LOW','INSUFFICIENT'),'reason':S,'evidence_refs':arr(reference),'limitations':arr(S)}
@@ -614,6 +624,12 @@ async def run(plan,state,rows,requirements,evidence,attempts,errors,initial,corr
         if len(order)!=len(topids) or set(order)!=topids: return ['Rank exactly '+str(sorted(topids))]
         if set(r['ranking_rationale'])!=topids or any(not v.strip() for v in r['ranking_rationale'].values()): e.append('Missing rationale')
         for sku, rationale in r['ranking_rationale'].items():
+            if MATERIAL_QUANTITY_COMPARISON.search(rationale):
+                e.append(
+                    f'{sku}: remove the unverified natural-material quantity comparison. '
+                    'Describe which material is documented and which option has unresolved documentation. '
+                    'A blend weight does not measure any constituent.'
+                )
             if COMPARATIVE_PERFORMANCE.search(rationale):
                 e.append(f'{sku}: describe documented alignment and value without asserting a comparative performance result. Use "similar documented features" when warranted.')
         for x in accepted['comparisons']:
@@ -621,7 +637,7 @@ async def run(plan,state,rows,requirements,evidence,attempts,errors,initial,corr
             if order.index(s)<order.index(t) and Decimal(x['incremental_cost'])>0 and w!=s: e.append('Unjustified premium '+s+' over '+t)
             if w in (s,t) and order.index(w)>order.index(t if w==s else s): e.append('Contradicts comparison '+s+' '+t)
         return e
-    r=await stage('RANKING','Write a rationale for each eligible SKU in the supplied validated order. Do not invent preferences. When evidence explicitly lists other supported sleep positions, describe the documented positions and whether the requested position is documented; avoid declaring the product unsuitable. Keep each rationale to two concise sentences about documented fit and value. Say what the source lists or what the manufacturer designed a feature to do; avoid ratings such as strong cooling and claims of actual performance. Use the validated assessments and comparisons as the only factual input. Preserve conflicting and unknown evidence. Do not introduce material quantities or technical detail that is unnecessary to explain the choice. Report unknown product features as unverified. Do not infer that an unverified feature is absent or assign the weight of a blend to its natural materials. State the documented customer-specific benefit and price difference for any premium. No optional alternatives in this increment.',obj({'ranking_rationale':obj({s:S for s in order})}),check_r,{'top_match_skus':order,'validated_assessments':a['assessments'],'validated_comparisons':accepted['comparisons']}) if topids else {'ranked_skus':[],'ranking_rationale':{}}
+    r=await stage('RANKING','Write a rationale for each eligible SKU in the supplied validated order. Do not invent preferences. When evidence explicitly lists other supported sleep positions, describe the documented positions and whether the requested position is documented; avoid declaring the product unsuitable. Keep each rationale to two concise sentences about documented fit and value. Say what the source lists or what the manufacturer designed a feature to do; avoid ratings such as strong cooling and claims of actual performance. Use the validated assessments and comparisons as the only factual input. Preserve conflicting and unknown evidence. Describe documented natural-material presence without claiming one model contains more than another. A blend weight does not establish comparative constituent quantities. Report unknown product features as unverified. Do not infer that an unverified feature is absent or assign the weight of a blend to its natural materials. State the documented customer-specific benefit and price difference for any premium. No optional alternatives in this increment.',obj({'ranking_rationale':obj({s:S for s in order})}),check_r,{'top_match_skus':order,'validated_assessments':a['assessments'],'validated_comparisons':accepted['comparisons']}) if topids else {'ranked_skus':[],'ranking_rationale':{}}
     if not r: return {},accepted,stages,omitted
     stages['RANKING']='PASS'
     assessments={s:[] for s in ids}

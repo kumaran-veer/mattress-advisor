@@ -271,7 +271,13 @@ class Refinement(unittest.IsolatedAsyncioTestCase):
                                                        'reason':'Only B has documented firmness'}}}}}
             self.assertEqual(context['top_match_skus'], ['B','A'])
             ranking_attempts.append(context['validation_feedback'])
-            rationale = 'Equivalent performance' if len(ranking_attempts) == 1 else 'Documented firmness at a lower price'
+            rationale = [
+                'Equivalent performance',
+                'This mattress provides more natural materials and edge support.',
+                'Documented firmness at a lower price',
+            ][len(ranking_attempts) - 1]
+            if len(ranking_attempts) == 3:
+                self.assertNotIn('B', context['previous_response']['ranking_rationale'])
             return {'ranking_rationale':{'B':rationale,'A':'Firmness unknown'}}
 
         result, stages, status, _ = await run(plan, state, rows, requirements, {}, [], [], [], [], [], [])
@@ -280,6 +286,7 @@ class Refinement(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(comparison['evidence_refs'], [])
         self.assertEqual(comparison['comparison_evidence_refs'], ['ref-B'])
         self.assertIn('comparative performance', ranking_attempts[1][0])
+        self.assertIn('unverified natural-material quantity', ranking_attempts[2][0])
         self.assertEqual(status['RANKING'], 'PASS')
 
     async def test_grounding_review_correction_precedes_publication(self):
