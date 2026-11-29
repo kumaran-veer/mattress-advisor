@@ -122,3 +122,7 @@ The premium validator now accepts the verified listing of other sleep positions 
 ### Offline follow-up after cycle twenty-one
 
 S02 now normalizes the misclassified firmness premium to direct customer fit when both product-specific firmness labels are verified and the assessments establish a strong match versus contrary fit. The captured failure passed offline replay. A full live rerun remains blocked by the unallocated budget, so RA-03 and RA-04 remain gated.
+
+### Cycle twenty-two
+
+**RA-02.5 did not pass.** All ten investigations and assessments passed, eight of nine applicable comparisons passed, and eight cases returned complete rankings. S02 retained both documented firmness values, but live assessment rated medium firmness as a weak fit. The direct-fit correction covered contrary fit and did not apply to this variation. S03, S04 and S10 completed. S05 safely withheld recommendations. RA-03 and RA-04 remain gated.
