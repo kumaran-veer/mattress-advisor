@@ -114,3 +114,7 @@ Exact finding-level review and verified ranking explanations passed offline repl
 ### Offline follow-up after cycle twenty
 
 The premium validator now accepts the verified listing of other sleep positions as context when the requested position remains unknown. The captured S03 and S10 verdicts passed offline replay. The full live suite remains pending budget, and the RA-02.5 gate is still open.
+
+### Cycle twenty-one
+
+**RA-02.5 did not pass.** All ten investigations and assessments passed. Eight of nine applicable comparisons passed and eight cases returned complete rankings. S10 passed with the exact lower-priced catalog quote while preserving unknown side-sleep suitability. S03 passed but proposed no premium in this run. S02 failed premium validation after a known medium-firmness finding was classified as unknown. S05 safely withheld recommendations. RA-03 and RA-04 remain gated.
