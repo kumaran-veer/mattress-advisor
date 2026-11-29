@@ -86,6 +86,8 @@ def documented_cooling_construction(records):
 def quoted_firmness_values(records, quote):
     """Resolve a literal quoted firmness label from product-owned catalog or model-wide evidence."""
     normalized = " ".join(quote.casefold().split())
+    field, separator, label = normalized.partition(":")
+    structured_quote = label.strip() if separator and field.strip() == "firmness" else normalized
     matches = set()
     for record in records:
         content = record.get("content", {})
@@ -105,7 +107,7 @@ def quoted_firmness_values(records, quote):
                 code = value.get("value_code")
                 if not code or value.get("applicability") != "MODEL_WIDE":
                     continue
-                if any(normalized == " ".join(evidence.get("quote", "").casefold().split())
+                if any(structured_quote == " ".join(evidence.get("quote", "").casefold().split())
                        for evidence in value.get("evidence", [])):
                     matches.add(code.casefold())
     return matches

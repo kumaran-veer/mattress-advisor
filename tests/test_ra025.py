@@ -227,12 +227,18 @@ class Refinement(unittest.IsolatedAsyncioTestCase):
         state = {'evidence_registry':entries,'preference_obligations':{}}
         requirements = [{'id':'R1','description':'Firm sleeping surface','requirement_type':'PREFERENCE',
                          'attribute_codes':['overall_firmness']}]
-        for lower_alignment, quote, should_pass in [
-            ('CONTRARY','Medium',True), ('WEAK','Medium',True),
-            ('WEAK','Firm',False), ('CONTRARY','Soft',False), ('WEAK','',False),
-            ('STRONG','Medium',False),
+        unknown = 'DOCUMENTED_POSITIVE_VS_UNKNOWN'
+        direct = 'DIRECT_CUSTOMER_FIT'
+        for lower_alignment, quote, basis, should_pass in [
+            ('CONTRARY','Medium',unknown,True), ('WEAK','Medium',unknown,True),
+            ('CONTRARY','Firmness: Medium',direct,True),
+            ('WEAK','Firmness: Medium',unknown,True),
+            ('WEAK','Firmness: Firm',direct,False),
+            ('WEAK','Cooling: Medium',direct,False),
+            ('WEAK','Firm',unknown,False), ('CONTRARY','Soft',unknown,False),
+            ('WEAK','',unknown,False), ('STRONG','Medium',unknown,False),
         ]:
-            with self.subTest(lower_alignment=lower_alignment, quote=quote):
+            with self.subTest(lower_alignment=lower_alignment, quote=quote, basis=basis):
                 async def plan(_, context):
                     if context['phase'] == 'ASSESSMENT':
                         return {'assessments':[
@@ -247,7 +253,7 @@ class Refinement(unittest.IsolatedAsyncioTestCase):
                                 }}}}}
                     if context['phase'] == 'COMPARISON_GROUNDING':
                         return {'issues':[],'premium_verdicts':{'P1':{
-                            'verdict':'SUPPORTED','requirement_id':'R1','basis':'DOCUMENTED_POSITIVE_VS_UNKNOWN',
+                            'verdict':'SUPPORTED','requirement_id':'R1','basis':basis,
                             'evidence_difference':'Firm fits; medium differs.',
                             'higher_quote':'Firmness: Firm','lower_quote':quote,
                         }}}

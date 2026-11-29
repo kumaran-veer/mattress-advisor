@@ -134,3 +134,7 @@ S02's documented firmness comparison now evaluates direct fit for both weak and 
 ### Cycle twenty-three
 
 **RA-02.5 did not pass.** S02's direct-fit correction passed live, including the weak-fit variant. All ten investigations and assessments passed, eight of nine applicable comparisons passed, and eight rankings were complete. S06 withheld recommendations after premium validation could not match a catalog-style quote to the compared product's structured firmness record. S05 safely withheld recommendations. RA-03 and RA-04 remain gated.
+
+### Offline follow-up after cycle twenty-three
+
+S06 now accepts the catalog-style firmness quote when its literal value resolves to the same product's known, model-wide structured firmness record. The captured S06 failure and both S02 variants passed offline replay. A full live rerun is pending budget, so the existing gate remains in effect.

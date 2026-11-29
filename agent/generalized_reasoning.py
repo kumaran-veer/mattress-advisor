@@ -354,12 +354,22 @@ async def run(plan,state,rows,requirements,evidence,attempts,errors,initial,corr
                 continue
             higher_quote = verdict.get('higher_quote', '').strip()
             lower_quote = verdict.get('lower_quote', '').strip()
-            higher_supported = higher_quote and any(
+            higher_values, lower_values = set(), set()
+            if rid[requirement].get('attribute_codes') == ['overall_firmness']:
+                if higher_quote:
+                    higher_values = quoted_firmness_values(
+                        (idx[ref] for ref in advantage['evidence_refs']), higher_quote,
+                    )
+                if lower_quote:
+                    lower_values = quoted_firmness_values(
+                        (idx[ref] for ref in advantage['comparison_evidence_refs']), lower_quote,
+                    )
+            higher_supported = len(higher_values) == 1 or bool(higher_quote and any(
                 evidence_contains_quote(idx[ref].get('content'), higher_quote) for ref in advantage['evidence_refs']
-            )
-            lower_supported = lower_quote and any(
+            ))
+            lower_supported = len(lower_values) == 1 or bool(lower_quote and any(
                 evidence_contains_quote(idx[ref].get('content'), lower_quote) for ref in advantage['comparison_evidence_refs']
-            )
+            ))
             focus = rid[requirement].get('evidence_focus')
             if focus and (not excerpt_covers_focus(higher_quote, focus)
                           or (lower_quote and not excerpt_covers_focus(lower_quote, focus))):
@@ -375,19 +385,12 @@ async def run(plan,state,rows,requirements,evidence,attempts,errors,initial,corr
             basis = verdict.get('basis')
             higher_finding = by_assessment[higher, requirement]
             lower_finding = by_assessment[lower, requirement]
-            if (basis == 'DOCUMENTED_POSITIVE_VS_UNKNOWN' and higher_supported and lower_supported
-                    and rid[requirement].get('attribute_codes') == ['overall_firmness']
+            if (basis == 'DOCUMENTED_POSITIVE_VS_UNKNOWN'
+                    and len(higher_values) == len(lower_values) == 1 and higher_values != lower_values
                     and higher_finding['knowledge_status'] == lower_finding['knowledge_status'] == 'KNOWN'
                     and higher_finding['alignment'] == 'STRONG'
                     and lower_finding['alignment'] in {'WEAK', 'CONTRARY'}):
-                higher_values = quoted_firmness_values(
-                    (idx[ref] for ref in advantage['evidence_refs']), higher_quote,
-                )
-                lower_values = quoted_firmness_values(
-                    (idx[ref] for ref in advantage['comparison_evidence_refs']), lower_quote,
-                )
-                if len(higher_values) == len(lower_values) == 1 and higher_values != lower_values:
-                    basis = 'DIRECT_CUSTOMER_FIT'
+                basis = 'DIRECT_CUSTOMER_FIT'
             if basis == 'DOCUMENTED_POSITIVE_VS_UNKNOWN':
                 context_supported = not lower_quote
                 if (lower_quote and lower_supported and requirement in sleep_requirements
@@ -407,6 +410,7 @@ async def run(plan,state,rows,requirements,evidence,attempts,errors,initial,corr
             else:
                 basis_supported = (basis in {'DIRECT_CUSTOMER_FIT', 'COMPARATIVE_EVIDENCE'}
                                    and lower_supported
+                                   and not higher_values.intersection(lower_values)
                                    and ' '.join(higher_quote.split()).casefold() != ' '.join(lower_quote.split()).casefold())
             if not higher_supported or not basis_supported:
                 errors.append(f'Premium for {higher} over {lower} lacks distinct, product-scoped evidence for {requirement}. Use a source that addresses the exact requirement. If only indirect design cues are documented and there is no established prevailing SKU, use UNCERTAIN for that requirement and remove the unsupported premium.')
