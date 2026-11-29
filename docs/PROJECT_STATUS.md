@@ -106,3 +106,7 @@ S04 material explanations now come from validated findings and accepted price co
 ### Offline follow-up after cycle nineteen
 
 Exact finding-level review and verified ranking explanations passed offline replay for S03, S04 and S10. Product cards now display the accepted ranking rationale. Live suite acceptance remains pending, and the prior gate still applies to RA-03 and RA-04.
+
+### Cycle twenty
+
+**RA-02.5 did not pass.** All ten investigations and assessments passed. Seven of nine applicable comparisons passed and seven cases returned complete rankings. S04 passed and named documented natural materials as the verified price basis. S03 and S10 preserved the intended assessment distinctions but stopped at premium verification. S05 safely withheld recommendations. RA-03 and RA-04 remain gated.
