@@ -13,23 +13,27 @@
 </header>
 <main>
   <h2 class="conversation-title">Let’s help you find the right Mattress</h2>
-  <section id="messages" aria-label="Conversation" aria-live="polite"></section>
-  <p id="advisor-progress" class="advisor-progress" role="status" hidden></p>
-  <output id="cart-status" aria-live="polite"></output>
-  <aside id="support" hidden>
-    <h2>Talk to someone</h2>
-    <a href="#support-demo" id="support-link">Open customer service conversation (demo)</a>
-    <p>Simulated store contacts for ZIP 77479</p>
-    <ul>
-      <li>Closest demo store · <a href="tel:+12815550124">(281) 555-0124</a></li>
-      <li>West demo store · <a href="tel:+12815550136">(281) 555-0136</a></li>
-      <li>South demo store · <a href="tel:+12815550148">(281) 555-0148</a></li>
-    </ul>
-    <p id="support-demo" hidden>This demo link does not connect to an agent.</p>
-  </aside>
   <form>
-    <label for="message">Message</label>
-    <div class="input-row"><input id="message" required maxlength="1500" autocomplete="off" placeholder="Tell me how you sleep or ask a question"><button type="submit">Send</button></div>
+    <div class="input-row">
+      <textarea id="message" rows="4" aria-label="Ask Mattress Advisor" required maxlength="1500" autocomplete="off" placeholder="Tell me how you sleep or ask a question"></textarea>
+      <button type="submit">Send</button>
+    </div>
   </form>
+  <div class="advisor-results" role="region" aria-label="Advisor replies and products" tabindex="0">
+    <section id="messages" aria-label="Conversation" aria-live="polite"></section>
+    <p id="advisor-progress" class="advisor-progress" role="status" hidden></p>
+    <output id="cart-status" aria-live="polite"></output>
+    <aside id="support" hidden>
+      <h2>Talk to someone</h2>
+      <a href="#support-demo" id="support-link">Open customer service conversation (demo)</a>
+      <p>Simulated store contacts for ZIP 77479</p>
+      <ul>
+        <li>Closest demo store · <a href="tel:+12815550124">(281) 555-0124</a></li>
+        <li>West demo store · <a href="tel:+12815550136">(281) 555-0136</a></li>
+        <li>South demo store · <a href="tel:+12815550148">(281) 555-0148</a></li>
+      </ul>
+      <p id="support-demo" hidden>This demo link does not connect to an agent.</p>
+    </aside>
+  </div>
 </main>
 </html>

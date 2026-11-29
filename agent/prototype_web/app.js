@@ -53,7 +53,9 @@ function element(tag, text, className) {
 }
 
 function addMessage(text, customer = false) {
-  messages.append(element("p", text, customer ? "message customer" : "message"));
+  const message = element("p", text, customer ? "message customer" : "message");
+  messages.append(message);
+  return message;
 }
 
 function productCard(product) {
@@ -172,14 +174,15 @@ async function send(message) {
   document.querySelectorAll(".catalog-preview, .cart-button").forEach(node => node.remove());
   const controls = Array.from(document.querySelectorAll(".controls button, #language, form button"));
   controls.forEach(control => { control.disabled = true; });
-  addMessage(message, true);
+  addMessage(message, true).scrollIntoView({block: "start"});
   try {
     if (!session) ({session} = await post("/session", {language: language.value}));
     const turn = await post("/turn", {session, message});
-    addMessage(turn.reply);
+    const reply = addMessage(turn.reply);
     showProducts(turn.preview_products || [], true);
     showProducts(turn.products || []);
     support.hidden = !turn.handoff;
+    reply.scrollIntoView({block: "start"});
   } catch (error) {
     addMessage(error.message);
     support.hidden = false;
@@ -187,7 +190,7 @@ async function send(message) {
     busy = false;
     advisorProgress.hidden = true;
     controls.forEach(control => { control.disabled = false; });
-    input.focus();
+    input.focus({preventScroll: true});
   }
 }
 
@@ -198,6 +201,12 @@ function reset() {
   support.hidden = true;
   input.value = "";
 }
+
+input.addEventListener("keydown", event => {
+  if (event.key !== "Enter" || event.shiftKey || event.isComposing) return;
+  event.preventDefault();
+  if (!busy && live) form.requestSubmit();
+});
 
 form.addEventListener("submit", event => {
   event.preventDefault();
