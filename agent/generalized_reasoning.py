@@ -55,10 +55,10 @@ async def interpret(req,plan,codes,metadata=None):
         if priority not in PRIORITIES or kind not in ('UNSPECIFIED','PREFERENCE','MANDATORY','EXCLUSION'): raise ValueError('Invalid priority or requirement type')
         inputs.append({**x,'id':f'R{i+1}','priority':priority,'requirement_type':kind})
     if not inputs: return []
-    schema=obj({'requirements':arr(obj({'id':S,'desired_outcome':S,'requirement_type':enum('PREFERENCE','MANDATORY','EXCLUSION','AMBIGUOUS'),'priority':enum(*PRIORITIES),'priority_reason':S,'attribute_codes':arr(enum(*codes)),'semantic_query':S,'evidence_focus':S,'sleep_position':enum('SIDE','BACK','STOMACH','UNSPECIFIED'),'cooling_outcome':{'type':'boolean'}}))})
+    schema=obj({'requirements':arr(obj({'id':S,'desired_outcome':S,'requirement_type':enum('PREFERENCE','MANDATORY','EXCLUSION','AMBIGUOUS'),'priority':enum(*PRIORITIES),'priority_reason':S,'attribute_codes':arr(enum(*codes)),'semantic_query':S,'evidence_focus':S,'sleep_position':enum('SIDE','BACK','STOMACH','UNSPECIFIED'),'cooling_outcome':{'type':'boolean'},'firmness_target':enum('SOFT','MEDIUM_SOFT','MEDIUM','MEDIUM_FIRM','FIRM','EXTRA_FIRM','UNSPECIFIED')}))})
     feedback=[]
     for _ in range(3):
-        a=await plan('Interpret each customer statement in any language. Preserve negation and explicit priorities. Infer priority only when wording clearly establishes it; otherwise UNSPECIFIED. Use registry codes only, possibly none. Split distinct independently assessable needs into separate entries with the same input id. For example, side sleeping and reduced shoulder pressure are two outcomes. Set evidence_focus to the singular named body region in English for a body-region-specific benefit (for example shoulder), otherwise use an empty string. A sleeping position by itself has no body-region focus. Set sleep_position only for an independent, positive suitability preference for one sleep position; otherwise set UNSPECIFIED. Set cooling_outcome true for a desired experienced heat outcome, such as being less hot at night or reduced heat retention; false for a request about construction or other topics. Preserve explicit priority and requirement type for each. Generate neutral evidence-seeking queries, including for exclusions (investigate actual composition, not desired absence), without product names. Mark ambiguous mandatory intent AMBIGUOUS. Do not invent needs. Return JSON.',{'phase':'INTERPRETATION','requirements':inputs,'attribute_codes':codes,'registry_metadata':metadata or {},'output_schema':schema,'validation_feedback':feedback})
+        a=await plan('Interpret each customer statement in any language. Preserve negation and explicit priorities. Infer priority only when wording clearly establishes it; otherwise UNSPECIFIED. Use registry codes only, possibly none. Split distinct independently assessable needs into separate entries with the same input id. For example, side sleeping and reduced shoulder pressure are two outcomes. Set evidence_focus to the singular named body region in English for a body-region-specific benefit (for example shoulder), otherwise use an empty string. A sleeping position by itself has no body-region focus. Set sleep_position only for an independent, positive suitability preference for one sleep position; otherwise set UNSPECIFIED. Set firmness_target only for an explicit single desired firmness, otherwise UNSPECIFIED. Set cooling_outcome true for a desired experienced heat outcome, such as being less hot at night or reduced heat retention; false for a request about construction or other topics. Preserve explicit priority and requirement type for each. Generate neutral evidence-seeking queries, including for exclusions (investigate actual composition, not desired absence), without product names. Mark ambiguous mandatory intent AMBIGUOUS. Do not invent needs. Return JSON.',{'phase':'INTERPRETATION','requirements':inputs,'attribute_codes':codes,'registry_metadata':metadata or {},'output_schema':schema,'validation_feedback':feedback})
         entries=a.get('requirements',[]); by={x['id']:x for x in inputs}; feedback=[]
         if {x.get('id') for x in entries}!=set(by) or len(entries)>max(22,len(by)): feedback.append('Cover every input ID; at most 22 interpreted requirements (or input count if larger)')
         for x in entries:
@@ -211,6 +211,9 @@ async def run(plan,state,rows,requirements,evidence,attempts,errors,initial,corr
                 'verdict':enum('SUPPORTED', 'UNSUPPORTED', 'UNCERTAIN'),
                 'evidence_difference':S,
                 'requirement_id':enum(*rid), 'higher_quote':S, 'lower_quote':S,
+                'higher_ref':S, 'lower_ref':S,
+                'higher_field':enum('EXCERPT','OVERALL_FIRMNESS','SLEEP_POSITION'),
+                'lower_field':enum('EXCERPT','OVERALL_FIRMNESS','SLEEP_POSITION'),
                 'basis':enum('DIRECT_CUSTOMER_FIT', 'COMPARATIVE_EVIDENCE',
                              'DOCUMENTED_POSITIVE_VS_UNKNOWN', 'INSUFFICIENT'),
             })
@@ -274,6 +277,10 @@ async def run(plan,state,rows,requirements,evidence,attempts,errors,initial,corr
             'the assessment labels or the proposed conclusion. Cite literal source excerpts '
             'for the same requirement on both models. For catalog fields, use either the literal '
             'value or the exact Field: Value pair. Preserve both field and value if using a pair. '
+            'For each side name the exact evidence reference and field. Use OVERALL_FIRMNESS '
+            'or SLEEP_POSITION only for those fields in the cited record; leave the quote empty '
+            'to use the verified field value. For EXCERPT, copy a literal quote from that record. '
+            'Use empty lower_ref and lower_quote when there is no lower-side evidence. '
             'For DOCUMENTED_POSITIVE_VS_UNKNOWN leave lower_quote empty unless quoting the exact '
             'catalog sleep-position listing for the lower option. A listing for other sleep positions '
             'leaves the requested position unverified and does not establish unsuitability. '
@@ -353,24 +360,48 @@ async def run(plan,state,rows,requirements,evidence,attempts,errors,initial,corr
             if not advantage:
                 errors.append(f'Premium for {higher} over {lower} must cite an approved winning requirement')
                 continue
-            higher_quote = verdict.get('higher_quote', '').strip()
-            lower_quote = verdict.get('lower_quote', '').strip()
-            higher_values, lower_values = set(), set()
-            if rid[requirement].get('attribute_codes') == ['overall_firmness']:
-                if higher_quote:
-                    higher_values = quoted_firmness_values(
-                        (idx[ref] for ref in advantage['evidence_refs']), higher_quote,
-                    )
-                if lower_quote:
-                    lower_values = quoted_firmness_values(
-                        (idx[ref] for ref in advantage['comparison_evidence_refs']), lower_quote,
-                    )
-            higher_supported = len(higher_values) == 1 or bool(higher_quote and any(
-                evidence_contains_quote(idx[ref].get('content'), higher_quote) for ref in advantage['evidence_refs']
-            ))
-            lower_supported = len(lower_values) == 1 or bool(lower_quote and any(
-                evidence_contains_quote(idx[ref].get('content'), lower_quote) for ref in advantage['comparison_evidence_refs']
-            ))
+            def resolve_side(side, sku, allowed_refs):
+                ref = verdict.get(f'{side}_ref')
+                field = verdict.get(f'{side}_field', 'EXCERPT')
+                quote = verdict.get(f'{side}_quote', '').strip()
+                # Older captured verdicts have quotes without explicit reference fields.
+                legacy = f'{side}_ref' not in verdict
+                if not legacy and not ref and (quote or field != 'EXCERPT'):
+                    return quote, set(), []
+                refs = allowed_refs if legacy else [ref] if ref in allowed_refs else []
+                records = {key: idx[key] for key in refs if key in owned_records[sku]}
+                is_firmness = rid[requirement].get('attribute_codes') == ['overall_firmness']
+                if field == 'OVERALL_FIRMNESS' and is_firmness:
+                    label = documented_firmness(records.values())
+                    values = quoted_firmness_values(records.values(), quote) if quote else set()
+                    if label and (not quote or values == {label.replace('-', '_')}):
+                        return quote or f'Firmness: {label}', {label.replace('-', '_')}, list(records)
+                elif field == 'SLEEP_POSITION' and requirement in sleep_requirements:
+                    listing = catalog_sleep_position(records, sleep_requirements[requirement])
+                    if listing:
+                        source, label, _ = listing
+                        normalized = ' '.join(quote.split()).casefold()
+                        if not quote or normalized in (label.casefold(), f'sleep position (suits): {label.casefold()}'):
+                            return quote or f'Sleep Position (Suits): {label}', set(), [source]
+                elif field == 'EXCERPT':
+                    matches = []
+                    values = set()
+                    for key, record in sorted(records.items()):
+                        canonical = quoted_firmness_values([record], quote) if quote and is_firmness else set()
+                        if canonical or evidence_contains_quote(record.get('content'), quote):
+                            matches.append(key)
+                            values.update(canonical)
+                    return quote, values, matches
+                return quote, set(), []
+
+            higher_quote, higher_values, higher_refs = resolve_side('higher', higher, advantage['evidence_refs'])
+            lower_quote, lower_values, lower_refs = resolve_side('lower', lower, advantage['comparison_evidence_refs'])
+            higher_supported = bool(higher_refs)
+            lower_supported = bool(lower_refs)
+            if ((verdict.get('higher_ref') and not higher_supported)
+                    or (verdict.get('lower_ref') and not lower_supported)):
+                errors.append(f'Premium for {higher} over {lower} cited an invalid product or field for {requirement}.')
+                continue
             focus = rid[requirement].get('evidence_focus')
             if focus and (not excerpt_covers_focus(higher_quote, focus)
                           or (lower_quote and not excerpt_covers_focus(lower_quote, focus))):
@@ -386,12 +417,23 @@ async def run(plan,state,rows,requirements,evidence,attempts,errors,initial,corr
             basis = verdict.get('basis')
             higher_finding = by_assessment[higher, requirement]
             lower_finding = by_assessment[lower, requirement]
-            if (basis == 'DOCUMENTED_POSITIVE_VS_UNKNOWN'
-                    and len(higher_values) == len(lower_values) == 1 and higher_values != lower_values
-                    and higher_finding['knowledge_status'] == lower_finding['knowledge_status'] == 'KNOWN'
-                    and higher_finding['alignment'] == 'STRONG'
-                    and lower_finding['alignment'] in {'WEAK', 'CONTRARY'}):
+            firmness_target = rid[requirement].get('firmness_target', 'UNSPECIFIED')
+            distinct_firmness = len(higher_values) == len(lower_values) == 1 and higher_values != lower_values
+            direct_firmness = (
+                distinct_firmness
+                and higher_finding['knowledge_status'] == lower_finding['knowledge_status'] == 'KNOWN'
+                and (
+                    higher_values == {firmness_target.lower()} if firmness_target != 'UNSPECIFIED' else
+                    higher_finding['alignment'] == 'STRONG' and lower_finding['alignment'] in {'WEAK', 'CONTRARY'}
+                )
+            )
+            if direct_firmness:
                 basis = 'DIRECT_CUSTOMER_FIT'
+            elif (firmness_target != 'UNSPECIFIED'
+                  and rid[requirement].get('attribute_codes') == ['overall_firmness']
+                  and higher_finding['knowledge_status'] == lower_finding['knowledge_status'] == 'KNOWN'):
+                errors.append(f'Premium for {higher} over {lower} does not match the verified requested firmness.')
+                continue
             if basis == 'DOCUMENTED_POSITIVE_VS_UNKNOWN':
                 context_supported = not lower_quote
                 if (lower_quote and lower_supported and requirement in sleep_requirements
@@ -401,7 +443,7 @@ async def run(plan,state,rows,requirements,evidence,attempts,errors,initial,corr
                     if listing:
                         ref, label, listed = listing
                         normalized = ' '.join(lower_quote.split()).casefold()
-                        context_supported = not listed and ref in advantage['comparison_evidence_refs'] and (
+                        context_supported = not listed and ref in lower_refs and (
                             normalized == label.casefold()
                             or normalized == f'sleep position (suits): {label.casefold()}'
                         )
@@ -420,6 +462,7 @@ async def run(plan,state,rows,requirements,evidence,attempts,errors,initial,corr
                     'higher_sku':higher, 'lower_sku':lower, 'extra_cost':pair['extra_cost'],
                     'requirement_id':requirement, 'basis':basis,
                     'higher_quote':higher_quote, 'lower_quote':lower_quote,
+                    'higher_refs':higher_refs, 'lower_refs':lower_refs,
                 })
         if name == 'COMPARISON':
             response['verified_premiums'] = verified_premiums

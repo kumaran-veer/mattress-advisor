@@ -305,6 +305,81 @@ class Refinement(unittest.IsolatedAsyncioTestCase):
                     self.assertEqual(stages['COMPARISON'],'FAILED')
                     self.assertFalse(result)
 
+    async def test_firmness_field_binding_is_stable_across_wording_and_fit_variants(self):
+        rows = [{'category':'TOP_MATCH','product_sku':sku,'candidate':{'sku':sku,'price':price}}
+                for sku,price in [('A',2599),('B',1399)]]
+        records = {
+            'firm':{'source_type':'CATALOG','product_skus':['A'],'content':{
+                'canonical':{'firmness':{'field':'Firmness','value':'Firm'}},
+            }},
+            'medium':{'source_type':'STRUCTURED','product_skus':['B'],'content':{
+                'attributes':{'overall_firmness':{'status':'KNOWN','values':[
+                    {'value_code':'MEDIUM','applicability':'MODEL_WIDE','evidence':[{'quote':'Medium'}]},
+                ]}},
+            }},
+            'other-product':{'source_type':'CATALOG','product_skus':['C'],'content':{
+                'canonical':{'firmness':{'field':'Firmness','value':'Medium'}},
+            }},
+        }
+        requirements = [{'id':'R1','description':'Firm sleeping surface','requirement_type':'PREFERENCE',
+                         'attribute_codes':['overall_firmness'],'firmness_target':'FIRM'}]
+        variants = [
+            ('medium', 'Medium', 'EXCERPT', True),
+            ('medium', 'Firmness: Medium', 'EXCERPT', True),
+            ('medium', 'FIRMNESS:  MEDIUM', 'OVERALL_FIRMNESS', True),
+            ('medium', '', 'OVERALL_FIRMNESS', True),
+            ('other-product', 'Medium', 'EXCERPT', False),
+            ('firm', 'Medium', 'OVERALL_FIRMNESS', False),
+            ('medium', 'Cooling: Medium', 'OVERALL_FIRMNESS', False),
+            ('medium', '', 'EXCERPT', False),
+        ]
+        for reversed_order in (False, True):
+            items = list(records.items())
+            state = {'evidence_registry':dict(reversed(items) if reversed_order else items),
+                     'preference_obligations':{}}
+            for alignment in ('WEAK','CONTRARY','MODERATE'):
+                for lower_ref, quote, field, valid in variants:
+                    with self.subTest(reversed_order=reversed_order, alignment=alignment, ref=lower_ref, quote=quote):
+                        async def plan(_, context):
+                            phase = context['phase']
+                            if phase == 'ASSESSMENT':
+                                return {'assessments':[
+                                    {'sku':sku, 'requirement_id':'R1','knowledge_status':'KNOWN',
+                                     'alignment':fit,'confidence':'HIGH','reason':ref,
+                                     'evidence_refs':[ref],'limitations':[]}
+                                    for sku,fit,ref in [('A','STRONG','firm'),('B',alignment,'medium')]
+                                ]}
+                            if phase == 'COMPARISON':
+                                return {'comparisons':{'P1':{'preferred_sku':'A',
+                                    'overall_reason':'A documents firm feel.', 'tradeoffs':[],
+                                    'preference_comparisons':{'R1':{
+                                        'alignment_outcome':'A','reason':'Firm matches the preference.',
+                                    }}}}}
+                            if phase == 'COMPARISON_GROUNDING':
+                                return {'issues':[],'premium_verdicts':{'P1':{
+                                    'verdict':'SUPPORTED','requirement_id':'R1',
+                                    'basis':'DOCUMENTED_POSITIVE_VS_UNKNOWN',
+                                    'evidence_difference':'Firm matches the preference.',
+                                    'higher_ref':'firm','higher_field':'OVERALL_FIRMNESS','higher_quote':'',
+                                    'lower_ref':lower_ref,'lower_field':field,'lower_quote':quote,
+                                }}}
+                            self.assertEqual(phase,'ASSESSMENT_GROUNDING')
+                            return {'issues':[]}
+
+                        result, accepted, stages, _ = await run(
+                            plan,state,rows,requirements,{},[],[],[],[],[],[],verify_grounding=True,
+                        )
+                        if valid:
+                            self.assertEqual(stages['RANKING'],'PASS')
+                            self.assertEqual(result['ranked_skus'],['A','B'])
+                            premium = accepted['verified_premiums'][0]
+                            self.assertEqual(premium['basis'],'DIRECT_CUSTOMER_FIT')
+                            self.assertEqual(premium['higher_refs'],['firm'])
+                            self.assertEqual(premium['lower_refs'],['medium'])
+                        else:
+                            self.assertEqual(stages['COMPARISON'],'FAILED')
+                            self.assertFalse(result)
+
     async def test_material_ranking_uses_verified_premium_instead_of_new_prose(self):
         rows = [{'category':'TOP_MATCH','product_sku':sku,'candidate':{'sku':sku,'price':price}}
                 for sku,price in [('A',200),('B',100)]]

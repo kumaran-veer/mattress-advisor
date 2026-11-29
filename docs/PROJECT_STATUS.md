@@ -146,3 +146,7 @@ S06 now accepts the catalog-style firmness quote when its literal value resolves
 ### Offline follow-up after cycle twenty-four
 
 S02 preserves accepted weak firmness fit in the final ranking explanation. The S10 evidence replay preserves manufacturer-described cooling design with measured heat reduction unresolved. Both fixes passed offline validation. A live ten-case run awaits budget, so RA-03 and RA-04 remain gated.
+
+### Offline premium source binding
+
+Premium evidence now resolves against the referenced product and exact field. Recorded failures and 48 quote, fit, and reference variations passed their offline expectations. The new reviewer contract awaits live validation; the previous RA-02.5 gate remains in effect.
