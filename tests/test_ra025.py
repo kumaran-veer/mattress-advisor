@@ -421,6 +421,85 @@ class Refinement(unittest.IsolatedAsyncioTestCase):
         self.assertNotIn('this preference', reason)
         self.assertNotIn('22oz', reason)
 
+    async def test_unknown_material_context_requires_matching_product_and_field(self):
+        # Expected knowledge comes from the structured records, independently of the verdict.
+        expected = {'02542M':'KNOWN', '2':'UNKNOWN'}
+        material_code = 'contains_natural_materials'
+        quote = '22oz SILK & HOLLO FIBRE'
+        records = {
+            'T3:02542M':{'source_type':'STRUCTURED','product_skus':['02542M'],'content':{
+                'attributes':{material_code:{'status':'KNOWN','values':[
+                    {'value_boolean':True,'applicability':'MODEL_WIDE','evidence':[{'quote':quote}]},
+                ]}},
+            }},
+            'T3:2':{'source_type':'STRUCTURED','product_skus':['2'],'content':{
+                'attributes':{material_code:{'status':'UNKNOWN','values':[]}},
+            }},
+            'T3:1':{'source_type':'STRUCTURED','product_skus':['1'],'content':{
+                'attributes':{material_code:{'status':'UNKNOWN','values':[]}},
+            }},
+            'unrelated':{'source_type':'STRUCTURED','product_skus':['2'],'content':{
+                'attributes':{'warranty_duration':{'status':'UNKNOWN','values':[]}},
+            }},
+            'conflict':{'source_type':'STRUCTURED','product_skus':['2'],'content':{
+                'attributes':{material_code:{'status':'KNOWN','values':[{'value_boolean':True}]}},
+            }},
+        }
+        rows = [{'category':'TOP_MATCH','product_sku':sku,'candidate':{'sku':sku,'price':price}}
+                for sku,price in [('02542M',2799),('2',1399)]]
+        requirements = [{'id':'R1','description':'Documented natural materials',
+                         'requirement_type':'PREFERENCE','attribute_codes':[material_code]}]
+        for lower_ref, higher_quote, conflict, valid in [
+            ('T3:2',quote,False,True), ('',quote,False,True),
+            ('T3:1',quote,False,False), ('unrelated',quote,False,False),
+            ('T3:2','',False,False), ('T3:2',quote,True,False),
+        ]:
+            with self.subTest(lower_ref=lower_ref, higher_quote=higher_quote, conflict=conflict):
+                sources = {k:v for k,v in records.items() if conflict or k!='conflict'}
+
+                async def plan(_, context):
+                    phase = context['phase']
+                    if phase == 'ASSESSMENT':
+                        return {'assessments':[
+                            {'sku':sku,'requirement_id':'R1','knowledge_status':status,
+                             'alignment':'STRONG' if status=='KNOWN' else 'UNKNOWN',
+                             'confidence':'HIGH' if status=='KNOWN' else 'INSUFFICIENT',
+                             'reason':'Silk is documented.' if status=='KNOWN' else 'Composition is unresolved.',
+                             'evidence_refs':[f'T3:{sku}'] + (['unrelated'] if sku=='2' else []),
+                             'limitations':[]} for sku,status in expected.items()
+                        ]}
+                    if phase == 'COMPARISON':
+                        return {'comparisons':{'P1':{
+                            'preferred_sku':'02542M','overall_reason':'Silk is documented for 02542M.',
+                            'tradeoffs':[],'preference_comparisons':{'R1':{
+                                'alignment_outcome':'02542M','reason':'Only 02542M documents silk.',
+                            }},
+                        }}}
+                    if phase == 'COMPARISON_GROUNDING':
+                        return {'issues':[],'premium_verdicts':{'P1':{
+                            'verdict':'SUPPORTED','requirement_id':'R1','basis':'DOCUMENTED_POSITIVE_VS_UNKNOWN',
+                            'evidence_difference':'Only 02542M has documented silk.',
+                            'higher_ref':'T3:02542M','higher_field':'EXCERPT','higher_quote':higher_quote,
+                            'lower_ref':lower_ref,'lower_field':'EXCERPT','lower_quote':'',
+                        }}}
+                    self.assertEqual(phase,'ASSESSMENT_GROUNDING')
+                    return {'issues':[]}
+
+                result, accepted, stages, _ = await run(
+                    plan,{'evidence_registry':sources,'preference_obligations':{}},
+                    rows,requirements,{},[],[],[],[],[],[],verify_grounding=True,
+                )
+                self.assertEqual({a['sku']:a['knowledge_status'] for a in accepted['assessments']},expected)
+                if valid:
+                    self.assertEqual(stages['RANKING'],'PASS')
+                    premium = accepted['verified_premiums'][0]
+                    self.assertEqual(premium.get('lower_context_ref'), lower_ref or None)
+                    self.assertEqual(premium['lower_refs'],[])
+                    self.assertIn('quantity is unverified',result['ranking_rationale']['02542M'])
+                else:
+                    self.assertEqual(stages['COMPARISON'],'FAILED')
+                    self.assertFalse(result)
+
     def test_pdf_quote_accepts_added_sentence_period_without_allowing_paraphrase(self):
         source = {"retrieval_text": "Our premier layer of advanced memory foam provides\nadditional pressure relief\n"}
         self.assertTrue(evidence_contains_quote(

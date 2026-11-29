@@ -280,7 +280,9 @@ async def run(plan,state,rows,requirements,evidence,attempts,errors,initial,corr
             'For each side name the exact evidence reference and field. Use OVERALL_FIRMNESS '
             'or SLEEP_POSITION only for those fields in the cited record; leave the quote empty '
             'to use the verified field value. For EXCERPT, copy a literal quote from that record. '
-            'Use empty lower_ref and lower_quote when there is no lower-side evidence. '
+            'Use empty lower_ref and lower_quote when there is no lower-side evidence. A '
+            'DOCUMENTED_POSITIVE_VS_UNKNOWN verdict may cite the lower product’s structured '
+            'UNKNOWN natural-material record without an excerpt as context only. '
             'For DOCUMENTED_POSITIVE_VS_UNKNOWN leave lower_quote empty unless quoting the exact '
             'catalog sleep-position listing for the lower option. A listing for other sleep positions '
             'leaves the requested position unverified and does not establish unsuitability. '
@@ -398,8 +400,28 @@ async def run(plan,state,rows,requirements,evidence,attempts,errors,initial,corr
             lower_quote, lower_values, lower_refs = resolve_side('lower', lower, advantage['comparison_evidence_refs'])
             higher_supported = bool(higher_refs)
             lower_supported = bool(lower_refs)
+            lower_ref = verdict.get('lower_ref')
+            lower_finding = by_assessment[lower, requirement]
+            basis = verdict.get('basis')
+            lower_context_ref = None
+            if (basis == 'DOCUMENTED_POSITIVE_VS_UNKNOWN' and not lower_quote
+                    and verdict.get('lower_field', 'EXCERPT') == 'EXCERPT'
+                    and rid[requirement].get('attribute_codes') == ['contains_natural_materials']
+                    and lower_finding['knowledge_status'] == 'UNKNOWN'
+                    and lower_ref in advantage['comparison_evidence_refs']
+                    and lower_ref in owned_records[lower]):
+                record = owned_records[lower][lower_ref]
+                material = record.get('content', {}).get('attributes', {}).get('contains_natural_materials') or {}
+                conflicting_known_record = any(
+                    source.get('source_type') == 'STRUCTURED'
+                    and (source.get('content', {}).get('attributes', {}).get('contains_natural_materials') or {}).get('status') == 'KNOWN'
+                    for source in owned_records[lower].values()
+                )
+                if (record.get('source_type') == 'STRUCTURED' and material.get('status') == 'UNKNOWN'
+                        and material.get('values') == [] and not conflicting_known_record):
+                    lower_context_ref = lower_ref
             if ((verdict.get('higher_ref') and not higher_supported)
-                    or (verdict.get('lower_ref') and not lower_supported)):
+                    or (lower_ref and not lower_supported and not lower_context_ref)):
                 errors.append(f'Premium for {higher} over {lower} cited an invalid product or field for {requirement}.')
                 continue
             focus = rid[requirement].get('evidence_focus')
@@ -414,9 +436,7 @@ async def run(plan,state,rows,requirements,evidence,attempts,errors,initial,corr
                     'use other relevant evidence or remove the premium.'
                 )
                 continue
-            basis = verdict.get('basis')
             higher_finding = by_assessment[higher, requirement]
-            lower_finding = by_assessment[lower, requirement]
             firmness_target = rid[requirement].get('firmness_target', 'UNSPECIFIED')
             distinct_firmness = len(higher_values) == len(lower_values) == 1 and higher_values != lower_values
             direct_firmness = (
@@ -463,6 +483,7 @@ async def run(plan,state,rows,requirements,evidence,attempts,errors,initial,corr
                     'requirement_id':requirement, 'basis':basis,
                     'higher_quote':higher_quote, 'lower_quote':lower_quote,
                     'higher_refs':higher_refs, 'lower_refs':lower_refs,
+                    **({'lower_context_ref':lower_context_ref} if lower_context_ref else {}),
                 })
         if name == 'COMPARISON':
             response['verified_premiums'] = verified_premiums
