@@ -62,3 +62,9 @@ The next acceptance correction needs to keep each premium decision bound to its 
 The live schema kept A19 verdicts on the intended SKU pairs. The first live run accepted product-owned material references but repeated a ranking cycle across three comparison attempts. A capped follow-up preserved the 24 assessed findings and exact SKU ownership, but the reviewer cited the correct Hush product's catalog entry without a natural-material excerpt instead of using its structured unknown record or leaving the reference empty. The reservation guard stopped the next paid attempt.
 
 A14 regressed at comparison when reviewer verdicts pursued a premium based on differing edge construction. The offline correction carries both documented construction findings into an unresolved sitting-stability comparison and rejects a premium based on that difference alone. The captured A14 result passed offline after this change. Both priority controls passed live. RA-03 remains open.
+
+## 2026-11-29 acceptance pass
+
+A11–A20 passed the evidence review in cycle five. Seven produced complete recommendations, and A12, A13 and A16 correctly withheld options. Both live priority controls also passed, for 12 of 12 accepted outcomes in the latest run. A14 ranked with no sitting-stability premium. A19 retained all 24 findings, compared equal verified firmness consistently, used exact structured material references, and grounded premium prices and winning criteria. Neither S07 nor S08 asserted comparative cooling or motion performance.
+
+Optional flexible-alternative publication remains deferred under the recommendation policies. A20 verified the in-scope eligible-options path. The live verdict does not imply an independently measured mattress performance result.

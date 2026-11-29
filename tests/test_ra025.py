@@ -79,6 +79,10 @@ class Refinement(unittest.IsolatedAsyncioTestCase):
                 self.assertEqual(result['ranked_skus'], ['B','A','C'])
                 self.assertEqual({(v['higher_sku'],v['lower_sku']) for v in accepted['verified_premiums']},
                                  {('A','C'),('B','C')})
+                first_premium = next(p for p in accepted['comparisons'] if (p['sku'], p['comparison_sku']) == ('A','C'))
+                self.assertIn('costs $1400 more', first_premium['overall_reason'])
+                firmness = next(d for d in first_premium['preference_comparisons'] if d['requirement_id'] == 'firmness')
+                self.assertEqual(firmness['relative_alignment'], 'COMPARABLE')
 
     def test_documented_facts_survive_unknown_fields_in_other_sources(self):
         records = {
