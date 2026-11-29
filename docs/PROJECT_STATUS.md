@@ -98,3 +98,7 @@ The Advisor uses a warmer sales-associate prompt in the Conversational Composer 
 ### Offline follow-up after cycle eighteen
 
 S04 material explanations now come from validated findings and accepted price comparisons. S10 captured catalog evidence correctly leaves unlisted side-sleep suitability unverified while retaining separate temperature-label and construction references. The updated checkpoint passed 67 recommendation and 45 conversation checks. A new live suite remains blocked by the unallocated budget, and the previous gate result still applies.
+
+### Cycle nineteen
+
+**RA-02.5 did not pass.** All ten investigations finished, nine assessments passed, eight of nine applicable comparisons passed, and seven rankings were complete. S04 passed and no longer used blend weight to imply material quantity. One price explanation still referred ambiguously to “this preference” immediately after discussing cooling. S10 passed assessment and comparison, preserving verified side-sleep and cooling distinctions, but ranking review raised scope objections and the spending guard blocked a further attempt. S03 failed assessment on scope confusion between documented side-sleep fit and unverified shoulder-pressure relief. RA-03 and RA-04 remain gated.
