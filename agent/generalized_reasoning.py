@@ -283,6 +283,8 @@ async def run(plan,state,rows,requirements,evidence,attempts,errors,initial,corr
             'Use empty lower_ref and lower_quote when there is no lower-side evidence. A '
             'DOCUMENTED_POSITIVE_VS_UNKNOWN verdict may cite the lower product’s structured '
             'UNKNOWN natural-material record without an excerpt as context only. '
+            'It may also cite the lower product’s blank catalog sleep-position field using '
+            'SLEEP_POSITION and an empty lower_quote as uncertainty context. '
             'For DOCUMENTED_POSITIVE_VS_UNKNOWN leave lower_quote empty unless quoting the exact '
             'catalog sleep-position listing for the lower option. A listing for other sleep positions '
             'leaves the requested position unverified and does not establish unsuitability. '
@@ -405,21 +407,27 @@ async def run(plan,state,rows,requirements,evidence,attempts,errors,initial,corr
             basis = verdict.get('basis')
             lower_context_ref = None
             if (basis == 'DOCUMENTED_POSITIVE_VS_UNKNOWN' and not lower_quote
-                    and verdict.get('lower_field', 'EXCERPT') == 'EXCERPT'
-                    and rid[requirement].get('attribute_codes') == ['contains_natural_materials']
                     and lower_finding['knowledge_status'] == 'UNKNOWN'
                     and lower_ref in advantage['comparison_evidence_refs']
                     and lower_ref in owned_records[lower]):
                 record = owned_records[lower][lower_ref]
-                material = record.get('content', {}).get('attributes', {}).get('contains_natural_materials') or {}
-                conflicting_known_record = any(
-                    source.get('source_type') == 'STRUCTURED'
-                    and (source.get('content', {}).get('attributes', {}).get('contains_natural_materials') or {}).get('status') == 'KNOWN'
-                    for source in owned_records[lower].values()
-                )
-                if (record.get('source_type') == 'STRUCTURED' and material.get('status') == 'UNKNOWN'
-                        and material.get('values') == [] and not conflicting_known_record):
-                    lower_context_ref = lower_ref
+                lower_field = verdict.get('lower_field', 'EXCERPT')
+                if (lower_field == 'SLEEP_POSITION' and requirement in sleep_requirements
+                        and lower_finding.get('verified_finding') == 'SLEEP_POSITION_UNVERIFIED'
+                        and record.get('source_type') == 'CATALOG'):
+                    attributes = record.get('content', {}).get('additional_attributes', {})
+                    if 'Sleep Position (Suits)' in attributes and attributes['Sleep Position (Suits)'] is None:
+                        lower_context_ref = lower_ref
+                elif (lower_field == 'EXCERPT' and record.get('source_type') == 'STRUCTURED'
+                      and rid[requirement].get('attribute_codes') == ['contains_natural_materials']):
+                    material = record.get('content', {}).get('attributes', {}).get('contains_natural_materials') or {}
+                    conflicting_known_record = any(
+                        source.get('source_type') == 'STRUCTURED'
+                        and (source.get('content', {}).get('attributes', {}).get('contains_natural_materials') or {}).get('status') == 'KNOWN'
+                        for source in owned_records[lower].values()
+                    )
+                    if material.get('status') == 'UNKNOWN' and material.get('values') == [] and not conflicting_known_record:
+                        lower_context_ref = lower_ref
             if ((verdict.get('higher_ref') and not higher_supported)
                     or (lower_ref and not lower_supported and not lower_context_ref)):
                 errors.append(f'Premium for {higher} over {lower} cited an invalid product or field for {requirement}.')

@@ -237,17 +237,26 @@ class Refinement(unittest.IsolatedAsyncioTestCase):
         requirements = [{'id':'R1','description':'Side sleeping','requirement_type':'PREFERENCE',
                          'sleep_position':'SIDE'}]
 
-        for lower_quote, should_pass in [
-            ('Sleep Position (Suits): Back or Stomach Sleeper', True),
-            ('Back or Stomach Sleeper', True),
-            ('Sleep Position (Suits): Side Sleeper', False),
-            ('Not suitable for side sleepers', False),
+        for lower_quote, cited_ref, should_pass in [
+            ('Sleep Position (Suits): Back or Stomach Sleeper', None, True),
+            ('Back or Stomach Sleeper', None, True),
+            ('Sleep Position (Suits): Side Sleeper', None, False),
+            ('Not suitable for side sleepers', None, False),
+            ('', 'X1', True),
+            ('', 'other', False),
         ]:
-            with self.subTest(lower_quote=lower_quote):
+            with self.subTest(lower_quote=lower_quote, cited_ref=cited_ref):
+                if cited_ref is not None:
+                    registry['X1']['content']['additional_attributes'][field] = None
+                    registry['other'] = {'source_type':'CATALOG','product_skus':['OTHER'],
+                                         'content':{'additional_attributes':{field:None}}}
+
                 async def plan(_, context):
                     if context['phase'] == 'ASSESSMENT':
                         return {'assessments':[
-                            {'sku':sku,'requirement_id':'R1','knowledge_status':'KNOWN','alignment':'STRONG',
+                            {'sku':sku,'requirement_id':'R1',
+                             'knowledge_status':'UNKNOWN' if sku == 'X1' and cited_ref else 'KNOWN',
+                             'alignment':'UNKNOWN' if sku == 'X1' and cited_ref else 'STRONG',
                              'confidence':'HIGH','reason':'Draft','evidence_refs':[sku],'limitations':[]}
                             for sku in ('X2','X1')
                         ]}
@@ -262,6 +271,8 @@ class Refinement(unittest.IsolatedAsyncioTestCase):
                         'verdict':'SUPPORTED','requirement_id':'R1','basis':'DOCUMENTED_POSITIVE_VS_UNKNOWN',
                         'evidence_difference':'Only X2 documents side-sleeper fit.',
                         'higher_quote':'Sleep Position (Suits): Side Sleeper','lower_quote':lower_quote,
+                        **({'higher_ref':'X2','higher_field':'SLEEP_POSITION',
+                            'lower_ref':cited_ref,'lower_field':'SLEEP_POSITION'} if cited_ref else {}),
                     }}}
 
                 result, accepted, stages, _ = await run(
@@ -273,6 +284,9 @@ class Refinement(unittest.IsolatedAsyncioTestCase):
                     self.assertEqual(stages['RANKING'],'PASS')
                     self.assertEqual(result['ranked_skus'],['X2','X1'])
                     self.assertEqual(accepted['verified_premiums'][0]['lower_quote'],lower_quote)
+                    if cited_ref:
+                        self.assertEqual(accepted['verified_premiums'][0]['lower_context_ref'],'X1')
+                        self.assertEqual(accepted['verified_premiums'][0]['lower_refs'],[])
                 else:
                     self.assertEqual(stages['COMPARISON'],'FAILED')
                     self.assertFalse(result)
