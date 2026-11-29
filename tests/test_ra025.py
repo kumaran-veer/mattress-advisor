@@ -533,10 +533,11 @@ class Refinement(unittest.IsolatedAsyncioTestCase):
                 for sku,price in [('02542M',2799),('2',1399)]]
         requirements = [{'id':'R1','description':'Documented natural materials',
                          'requirement_type':'PREFERENCE','attribute_codes':[material_code]}]
-        for lower_ref, higher_quote, conflict, valid in [
-            ('T3:2',quote,False,True), ('',quote,False,True),
-            ('T3:1',quote,False,False), ('unrelated',quote,False,False),
-            ('T3:2','',False,False), ('T3:2',quote,True,False),
+        for lower_ref, higher_quote, conflict, lower_sku, valid in [
+            ('T3:2',quote,False,'2',True), ('',quote,False,'2',True),
+            ('T3:1',quote,False,'2',False), ('unrelated',quote,False,'2',False),
+            ('T3:2','',False,'2',False), ('T3:2',quote,True,'2',False),
+            ('T3:2',quote,False,'1',False),
         ]:
             with self.subTest(lower_ref=lower_ref, higher_quote=higher_quote, conflict=conflict):
                 sources = {k:v for k,v in records.items() if conflict or k!='conflict'}
@@ -560,7 +561,12 @@ class Refinement(unittest.IsolatedAsyncioTestCase):
                             }},
                         }}}
                     if phase == 'COMPARISON_GROUNDING':
+                        schema = context['output_schema']['properties']['premium_verdicts']['properties']['P1']['properties']
+                        self.assertEqual(schema['higher_sku']['enum'], ['02542M'])
+                        self.assertEqual(schema['lower_sku']['enum'], ['2'])
+                        self.assertNotIn('T3:1', schema['lower_ref']['enum'])
                         return {'issues':[],'premium_verdicts':{'P1':{
+                            'higher_sku':'02542M','lower_sku':lower_sku,
                             'verdict':'SUPPORTED','requirement_id':'R1','basis':'DOCUMENTED_POSITIVE_VS_UNKNOWN',
                             'evidence_difference':'Only 02542M has documented silk.',
                             'higher_ref':'T3:02542M','higher_field':'EXCERPT','higher_quote':higher_quote,

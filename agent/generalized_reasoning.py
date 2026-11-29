@@ -218,7 +218,14 @@ async def run(plan,state,rows,requirements,evidence,attempts,errors,initial,corr
                 'basis':enum('DIRECT_CUSTOMER_FIT', 'COMPARATIVE_EVIDENCE',
                              'DOCUMENTED_POSITIVE_VS_UNKNOWN', 'INSUFFICIENT'),
             })
-            review_fields['premium_verdicts'] = obj({key: verdict_schema for key in keyed_premiums})
+            review_fields['premium_verdicts'] = obj({
+                key: obj({**verdict_schema['properties'],
+                          'higher_sku':enum(pair['higher_sku']), 'lower_sku':enum(pair['lower_sku']),
+                          'requirement_id':enum(*(detail['requirement_id'] for detail in pair['advantages'])),
+                          'higher_ref':enum('', *sorted({ref for detail in pair['advantages'] for ref in detail['evidence_refs']})),
+                          'lower_ref':enum('', *sorted({ref for detail in pair['advantages'] for ref in detail['comparison_evidence_refs']}))})
+                for key, pair in keyed_premiums.items()
+            })
         ranking_review = (
             'Audit final ranking explanations against validated assessments, comparisons and their sources. '
             'Look for new claims, changed qualifiers, and contradictions. The host already fixed the order; '
@@ -273,7 +280,8 @@ async def run(plan,state,rows,requirements,evidence,attempts,errors,initial,corr
             'with empty source_ref and source_quote when a source excerpt does not apply. '
             'Return an empty issues array if all material claims are grounded. When premium_pairs '
             'is nonempty, fill every premium_verdicts key. If evidence is insufficient, fill the '
-            'key with UNCERTAIN and use empty quote fields. A SUPPORTED verdict '
+            'key with UNCERTAIN and use empty quote fields. Echo the exact higher and lower SKUs '
+            'from each premium pair. A SUPPORTED verdict '
             'must describe the actual difference supported by the cited evidence, not repeat '
             'the assessment labels or the proposed conclusion. Cite literal source excerpts '
             'for the same requirement on both models. For catalog fields, use either the literal '
@@ -347,6 +355,9 @@ async def run(plan,state,rows,requirements,evidence,attempts,errors,initial,corr
         for key, pair in keyed_premiums.items():
             higher, lower = pair['higher_sku'], pair['lower_sku']
             verdict = verdicts.get(key) if isinstance(verdicts, dict) else None
+            if verdict and (verdict.get('higher_sku', higher), verdict.get('lower_sku', lower)) != (higher, lower):
+                errors.append(f'Premium verdict for {higher} over {lower} named a different product pair.')
+                continue
             if not verdict or verdict['verdict'] != 'SUPPORTED' or not verdict['evidence_difference'].strip():
                 pair_key = (higher, lower)
                 if verdict and verdict['verdict'] in {'UNSUPPORTED', 'UNCERTAIN'}:
@@ -512,6 +523,12 @@ async def run(plan,state,rows,requirements,evidence,attempts,errors,initial,corr
                         'be copied from the cited SKU, use a shorter literal phrase or report UNKNOWN. '
                         'Do not repeat the criticized assertion in a new sentence.'
                     )
+                if name == 'COMPARISON':
+                    instruction += (
+                        ' Correct the cited pair or rationale while preserving validated findings. '
+                        'For an unopposed documented positive versus unknown, keep the documented '
+                        'match and explain its specific evidence rather than picking on price alone.'
+                    )
             rec={'phase':name,'attempt':i+1,'status':'STARTED'}; attempts.append(rec)
             try:
                 a=await plan(instruction+'\n'+EVIDENCE_POLICY,{'phase':name,'requirements':requirements,'candidates':candidates(rows),**({'evidence_registry':evidence_view(idx),'preference_obligations':state['preference_obligations']} if name=='ASSESSMENT' else {}),**extra,'output_schema':schema,'previous_response':prev,'validation_feedback':feedback})
@@ -519,6 +536,12 @@ async def run(plan,state,rows,requirements,evidence,attempts,errors,initial,corr
                 if verify_grounding and not feedback:
                     feedback = await grounding_errors(name, a, extra)
                     grounding_failed = bool(feedback)
+                if name == 'COMPARISON' and not feedback and comparison_order(topids, [
+                    {**pair, 'incremental_cost':pairs[pair['sku'], pair['comparison_sku']]}
+                    for pair in a['comparisons']
+                ]) is None:
+                    feedback = ['The pairwise winners form a ranking cycle. Reconcile the overall choices '
+                                'against verified findings and price without changing the source evidence.']
             except Exception as exc:
                 rec['status']='ERROR'; errors.append({'phase':name,'error_type':type(exc).__name__,'message':re.sub(r'sk-[A-Za-z0-9_-]+','[REDACTED]',str(exc))[:500]})
                 if name == 'ASSESSMENT' and isinstance(exc, ValueError) and str(exc) == 'Planner finish_reason=length':
@@ -534,6 +557,16 @@ async def run(plan,state,rows,requirements,evidence,attempts,errors,initial,corr
                 prev = {'assessments': [
                     {key: item[key] for key in ('sku', 'requirement_id', 'knowledge_status', 'alignment', 'evidence_refs')}
                     for item in a['assessments']
+                ]}
+            if name == 'COMPARISON' and grounding_failed:
+                prev = {'comparisons': [
+                    {**{key: pair[key] for key in ('sku', 'comparison_sku', 'preferred_sku')},
+                     'preference_comparisons': [
+                         {key: detail[key] for key in ('requirement_id', 'relative_alignment',
+                                                       'evidence_refs', 'comparison_evidence_refs')}
+                         for detail in pair['preference_comparisons']
+                     ]}
+                    for pair in a['comparisons']
                 ]}
             if name == 'RANKING' and prev is not None:
                 prev = {**a, 'ranking_rationale':{sku:text for sku,text in a['ranking_rationale'].items()
