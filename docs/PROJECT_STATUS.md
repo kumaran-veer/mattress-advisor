@@ -162,3 +162,7 @@ S04 and S09 passed offline comparison and ranking replay using the saved catalog
 ### S10 offline follow-up after cycle twenty-five
 
 The captured S10 assessment passed offline. Unlisted side-sleep suitability remains unresolved and semantic-only cooling requests now honor the distinction between design and measured performance. S04 and S09 also passed offline replay. The approved aggregate budget has about US$0.76 unallocated after active preview reservations, so the original ten-case rerun and live quality gate remain pending. RA-03 and RA-04 remain gated.
+
+### Cycle twenty-six
+
+**RA-02.5 did not pass.** S04 and S09 passed live through ranking. S10 passed assessment and withheld recommendations after comparison rejected two excerpt-free Hush sleep-position citations. Ten investigations and assessments passed, eight of nine applicable comparisons passed (88.9% against the 90% target), and eight rankings were complete. S05 was an expected safe abstention. The original ten cases cost an estimated US$1.570 under the US$2.50 hard cap. RA-03 and RA-04 remain gated.
