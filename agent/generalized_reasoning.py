@@ -182,6 +182,7 @@ async def run(plan,state,rows,requirements,evidence,attempts,errors,initial,corr
 
     async def grounding_errors(name, response, extra):
         assessments = response['assessments'] if name == 'ASSESSMENT' else extra['validated_assessments']
+        all_findings = {(item['sku'], item['requirement_id']): item for item in assessments}
         if name == 'ASSESSMENT':
             assessments = [item for item in assessments if not item.get('verified_finding')]
             if not assessments:
@@ -200,6 +201,8 @@ async def run(plan,state,rows,requirements,evidence,attempts,errors,initial,corr
         issue = obj({'sku':enum(*ids),
                      'category':enum('INCORRECT_FACT','SOURCE_SCOPE','UNSUPPORTED_PREMIUM','MANDATORY','PRIORITY'),
                      'claim':S, 'issue':S, 'source_ref':S, 'source_quote':S})
+        issue_scopes = list(rid) if name == 'ASSESSMENT' else [*rid, 'OVERALL']
+        issue = obj({**issue['properties'], 'requirement_id':enum(*issue_scopes)})
         review_fields = {'issues':arr(issue)}
         keyed_premiums = {f'P{i}': pair for i, pair in enumerate(premium_pairs, 1)}
         if keyed_premiums:
@@ -219,6 +222,7 @@ async def run(plan,state,rows,requirements,evidence,attempts,errors,initial,corr
             'independent test. A claim that the catalog lists side sleeping as suitable is a documented match. '
             'A listing for back or stomach sleeping establishes those positions, not universal unsuitability '
             'for side sleepers. “Designed to release heat” attributes design intent, not measured cooling. '
+            'Use the finding requirement ID for factual objections, and OVERALL for a price or order objection. '
             'Flag a material claim only if it adds an unsupported fact, measured outcome, categorical absence, '
             'or a reversal of accepted evidence. Quote the exact offending words and give a concrete edit. '
             'INCORRECT_FACT requires a literal contrary excerpt scoped to that SKU; use SOURCE_SCOPE when no '
@@ -283,7 +287,11 @@ async def run(plan,state,rows,requirements,evidence,attempts,errors,initial,corr
             'For COMPARATIVE_EVIDENCE the excerpts must document a comparable, relevant '
             'test or measured specification. Use UNCERTAIN when either comparison is unavailable. '
             'During assessment review, use the cited records for that exact SKU. In particular, '
-            'do not use another product’s excerpt to overturn a mandatory UNKNOWN finding.'),
+            'do not use another product’s excerpt to overturn a mandatory UNKNOWN finding. '
+            'Every finding objection must name the exact SKU and requirement_id in proposed_output. '
+            'In comparison review only, use OVERALL for an objection about the overall price or conclusion. '
+            'Evidence for a different requirement, including a separate sleep-position preference, '
+            'does not overturn an unresolved outcome.'),
             {'phase':f'{name}_GROUNDING', 'requirements':requirements, 'candidates':candidates(rows),
              'proposed_output':({'assessments':assessments} if name == 'ASSESSMENT' else response),
              'evidence_registry':scoped_evidence,
@@ -293,18 +301,29 @@ async def run(plan,state,rows,requirements,evidence,attempts,errors,initial,corr
         planner.append({'phase':f'{name}_GROUNDING','response':review})
         errors = []
         for item in review['issues']:
-            if name == 'ASSESSMENT' and not any(a['sku'] == item['sku'] for a in assessments):
-                # Keep reviewer output in the trace; it cannot edit an excluded finding.
-                continue
+            issue_assessments = assessments
+            requirement_id = item.get('requirement_id')
+            if requirement_id is None and len(rid) == 1:
+                requirement_id = next(iter(rid))
+            if requirement_id != 'OVERALL' or name == 'ASSESSMENT':
+                finding = all_findings.get((item['sku'], requirement_id))
+                if finding is None:
+                    errors.append(f"Grounding objection for {item['sku']} has no matching requirement ID.")
+                    continue
+                if name == 'ASSESSMENT' and finding.get('verified_finding'):
+                    # Preserve the objection in the reviewer trace without changing a host finding.
+                    continue
+                issue_assessments = [finding]
             if item['category'] == 'INCORRECT_FACT':
                 ref = item.get('source_ref')
                 quote = item.get('source_quote', '').strip()
                 if not quote or not any(
-                    a['sku'] == item['sku'] and ref in a['evidence_refs'] for a in assessments
+                    a['sku'] == item['sku'] and ref in a['evidence_refs'] for a in issue_assessments
                 ) or not evidence_contains_quote(idx.get(ref, {}).get('content'), quote):
                     errors.append(f"Review of {item['sku']} supplied no valid product-scoped contradiction. Recheck the claim against the cited record.")
                     continue
-            message = f"Grounding review {item['sku']} ({item['category']}): {item['claim']} — {item['issue']}"
+            subject = f"{item['sku']} {requirement_id}"
+            message = f"Grounding review {subject} ({item['category']}): {item['claim']} — {item['issue']}"
             if name == 'ASSESSMENT' and item['category'] == 'INCORRECT_FACT':
                 message += f' Exact excerpt from cited record {ref} for this SKU: {quote!r}'
             errors.append(message)
@@ -505,7 +524,8 @@ async def run(plan,state,rows,requirements,evidence,attempts,errors,initial,corr
             ):
                 x.update(knowledge_status='UNKNOWN', alignment='UNKNOWN', confidence='INSUFFICIENT',
                          reason='The cited evidence does not establish the requested outcome.',
-                         limitations=['Evidence for a related feature does not establish this outcome.'])
+                         limitations=['Evidence for a related feature does not establish this outcome.'],
+                         verified_finding='REQUIRED_OUTCOME_UNVERIFIED')
         known=x['knowledge_status']=='KNOWN'
         x['mandatory_satisfied']=('YES' if known and x['alignment']=='STRONG' and x['confidence'] in ('HIGH','MODERATE') else 'NO' if known and x['alignment']=='CONTRARY' else 'UNKNOWN') if mandatory else 'NOT_APPLICABLE'
         if x['knowledge_status']=='UNKNOWN' and any(o['requirement_id']==k and o['requires_followup'] for o in state['preference_obligations'].get(ids[s].get('product_sku'),[])): x['knowledge_status']='NOT_INVESTIGATED'
@@ -671,27 +691,45 @@ async def run(plan,state,rows,requirements,evidence,attempts,errors,initial,corr
         k for k, item in rid.items() if 'contains_natural_materials' in item.get('attribute_codes', [])
     }
 
-    if verify_grounding and natural_material_ids and topids:
-        material_reason = {}
+    if verify_grounding and topids and (natural_material_ids or any(
+        item.get('verified_finding') for item in a['assessments']
+    )):
+        rationales = {}
         premiums_by_pair = {
             (item['higher_sku'], item['lower_sku']): item for item in accepted['verified_premiums']
         }
         for i, sku in enumerate(order):
-            material_confirmed = any(
-                matrix[sku, k]['knowledge_status'] == 'KNOWN' and matrix[sku, k]['alignment'] in POS
-                for k in natural_material_ids
-            )
-            reason = ('Natural materials are documented; their quantity is unverified.'
-                      if material_confirmed else 'Natural-material content is unverified.')
-            if any(matrix[sku, k].get('verified_finding') == 'CATALOG_TEMPERATURE_DISTINCTION'
-                   for k in cooling_requirements):
-                reason += ' Cooling performance remains unverified.'
+            sentences = []
+            if natural_material_ids:
+                material_confirmed = any(
+                    matrix[sku, k]['knowledge_status'] == 'KNOWN' and matrix[sku, k]['alignment'] in POS
+                    for k in natural_material_ids
+                )
+                sentences.append('Natural materials are documented; their quantity is unverified.'
+                                 if material_confirmed else 'Natural-material content is unverified.')
+            for k in rid:
+                finding = matrix[sku, k]
+                kind = finding.get('verified_finding')
+                if kind in {'CATALOG_SLEEP_POSITION', 'CATALOG_TEMPERATURE_DISTINCTION'}:
+                    sentences.append(finding['reason'])
+                elif kind == 'REQUIRED_OUTCOME_UNVERIFIED':
+                    outcome = rid[k].get('desired_outcome') or rid[k]['description']
+                    sentences.append(f'Evidence does not establish {outcome.rstrip(".")}.')
             premium = premiums_by_pair.get((sku, order[i+1])) if i+1 < len(order) else None
-            if premium and premium['requirement_id'] in natural_material_ids:
-                reason += (f" It costs ${premium['extra_cost']} more than the next option. "
-                           'The verified comparison supports the premium on this preference.')
-            material_reason[sku] = reason
-        r = {'ranked_skus':order, 'ranking_rationale':material_reason}
+            if premium:
+                k = premium['requirement_id']
+                if k in natural_material_ids:
+                    criterion = 'documented natural materials'
+                elif k in sleep_requirements:
+                    criterion = f'documented suitability for {sleep_requirements[k].lower()} sleeping'
+                else:
+                    criterion = (rid[k].get('desired_outcome') or rid[k]['description']).rstrip('.')
+                compared = ids[premium['lower_sku']]['candidate']
+                comparison_name = compared.get('name') or compared['sku']
+                sentences.append(f"It costs ${premium['extra_cost']} more than {comparison_name}. "
+                                 f"The verified advantage is for {criterion}.")
+            rationales[sku] = ' '.join(sentences) or 'See the product findings for documented fit and limitations.'
+        r = {'ranked_skus':order, 'ranking_rationale':rationales}
         if check_r(r):
             stages['RANKING'] = 'FAILED'
             return {},accepted,stages,omitted

@@ -207,6 +207,7 @@ class Prototype:
                 products.append({"sku": sku, "name": candidate.get("name") or sku, "price": candidate["price"],
                                  "image": f"/product-sheet/{parent}" if parent in PRODUCT_SHEETS else None,
                                  "matched_attributes": matched_attributes,
+                                 "ranking_rationale": match.get("ranking_rationale"),
                                  "reasons": reasons, "can_add": bool(self.cart_writer and entry["options"][sku])})
         turn = project_turn(result, mode)
         if products:

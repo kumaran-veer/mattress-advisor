@@ -102,3 +102,7 @@ S04 material explanations now come from validated findings and accepted price co
 ### Cycle nineteen
 
 **RA-02.5 did not pass.** All ten investigations finished, nine assessments passed, eight of nine applicable comparisons passed, and seven rankings were complete. S04 passed and no longer used blend weight to imply material quantity. One price explanation still referred ambiguously to “this preference” immediately after discussing cooling. S10 passed assessment and comparison, preserving verified side-sleep and cooling distinctions, but ranking review raised scope objections and the spending guard blocked a further attempt. S03 failed assessment on scope confusion between documented side-sleep fit and unverified shoulder-pressure relief. RA-03 and RA-04 remain gated.
+
+### Offline follow-up after cycle nineteen
+
+Exact finding-level review and verified ranking explanations passed offline replay for S03, S04 and S10. Product cards now display the accepted ranking rationale. Live suite acceptance remains pending, and the prior gate still applies to RA-03 and RA-04.

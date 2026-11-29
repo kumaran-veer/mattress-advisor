@@ -57,9 +57,49 @@ class Refinement(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(findings['X1','R2']['mandatory_satisfied'],'NO')
         self.assertEqual(findings['X1','R2']['evidence_refs'],['x1'])
         self.assertEqual(findings['X2','R2']['mandatory_satisfied'],'UNKNOWN')
-        self.assertEqual({a['requirement_id'] for a in review_calls},{'R1'})
+        self.assertEqual(review_calls, [])
+        self.assertEqual(findings['X2','R1']['verified_finding'], 'REQUIRED_OUTCOME_UNVERIFIED')
         self.assertEqual(result['ranked_skus'],[])
         self.assertEqual(stages['ASSESSMENT'],'PASS')
+
+    async def test_review_cannot_use_another_requirements_reference_for_the_same_sku(self):
+        rows = [{'category':'TOP_MATCH','product_sku':'X2','candidate':{'sku':'V','price':100}}]
+        requirements = [
+            {'id':'R1','description':'Side-sleeper fit','requirement_type':'PREFERENCE'},
+            {'id':'R2','description':'Shoulder pressure','requirement_type':'PREFERENCE'},
+        ]
+        state = {'evidence_registry':{
+            'position':{'source_type':'CATALOG','product_skus':['X2'],'content':'Side Sleeper'},
+            'construction':{'source_type':'MANUFACTURER','product_skus':['X2'],'content':'Lumbar zoning'},
+        },'preference_obligations':{}}
+        prior_error = []
+
+        async def plan(_, context):
+            phase = context['phase']
+            if phase == 'ASSESSMENT':
+                prior_error.extend(context['validation_feedback'])
+                return {'assessments':[
+                    {'sku':'V','requirement_id':k,'knowledge_status':'KNOWN' if known else 'UNKNOWN',
+                     'alignment':'STRONG' if known else 'UNKNOWN','confidence':'HIGH' if known else 'INSUFFICIENT',
+                     'reason':'Side sleeper is listed.' if known else 'Shoulder relief is unverified.',
+                     'evidence_refs':[ref],'limitations':[]}
+                    for k,known,ref in [('R1',True,'position'),('R2',False,'construction')]
+                ]}
+            if phase == 'ASSESSMENT_GROUNDING' and not prior_error:
+                self.assertIn('requirement_id', context['output_schema']['properties']['issues']['items']['required'])
+                return {'issues':[{'sku':'V','requirement_id':'R2','category':'INCORRECT_FACT',
+                                    'claim':'Shoulder relief is unverified.','issue':'Side Sleeper proves relief.',
+                                    'source_ref':'position','source_quote':'Side Sleeper'}]}
+            if phase == 'RANKING':
+                return {'ranking_rationale':{'V':'Side-sleeper fit is documented. Shoulder relief is unverified.'}}
+            return {'issues':[]}
+
+        _, accepted, status, _ = await run(
+            plan,state,rows,requirements,{},[],[],[],[],[],[],verify_grounding=True,
+        )
+        self.assertIn('no valid product-scoped contradiction', prior_error[0])
+        self.assertEqual(accepted['assessments'][1]['knowledge_status'], 'UNKNOWN')
+        self.assertEqual(status['RANKING'], 'PASS')
 
     async def test_catalog_temperature_labels_do_not_prove_cooling_or_absence(self):
         rows = [{'category':'TOP_MATCH','product_sku':'P','candidate':{'sku':'V','price':100}}]
@@ -78,18 +118,16 @@ class Refinement(unittest.IsolatedAsyncioTestCase):
                 return {'assessments':[{'sku':'V','requirement_id':'R1','knowledge_status':'KNOWN',
                         'alignment':'CONTRARY','confidence':'HIGH','reason':'No cooling features',
                         'evidence_refs':['catalog'],'limitations':[]}]}
-            if phase == 'RANKING':
-                return {'ranking_rationale':{'V':'The catalog lists temperature regulation. Cooling performance is unverified.'}}
-            self.assertEqual(phase,'RANKING_GROUNDING')
-            return {'issues':[]}
+            self.fail(f'Unexpected model phase: {phase}')
 
-        _, accepted, stages, _ = await run(
+        result, accepted, stages, _ = await run(
             plan,state,rows,requirements,{},[],[],[],[],[],[],verify_grounding=True,
         )
         assessment = accepted['assessments'][0]
         self.assertEqual(assessment['verified_finding'],'CATALOG_TEMPERATURE_DISTINCTION')
         self.assertEqual(assessment['alignment'],'UNKNOWN')
         self.assertIn('Temperature Regulating: Yes',assessment['reason'])
+        self.assertEqual(result['ranking_rationale']['V'], assessment['reason'])
         self.assertEqual(stages['RANKING'],'PASS')
 
     async def test_unlisted_side_suitability_stays_unknown_through_ranking(self):
@@ -110,20 +148,14 @@ class Refinement(unittest.IsolatedAsyncioTestCase):
                 return {'assessments':[{'sku':'V','requirement_id':'R1','knowledge_status':'KNOWN',
                         'alignment':'CONTRARY','confidence':'HIGH','reason':'Unsuitable for side sleepers',
                         'evidence_refs':['catalog'],'limitations':[]}]}
-            if phase == 'RANKING':
-                finding = context['validated_assessments'][0]
-                self.assertEqual(finding['knowledge_status'],'UNKNOWN')
-                self.assertEqual(finding['alignment'],'UNKNOWN')
-                self.assertIn('Suitability for side sleeping is unverified.', finding['reason'])
-                return {'ranking_rationale':{'V':finding['reason']}}
-            self.assertEqual(phase,'RANKING_GROUNDING')
-            return {'issues':[]}
+            self.fail(f'Unexpected model phase: {phase}')
 
         result, _, stages, _ = await run(
             plan,state,rows,requirements,{},[],[],[],[],[],[],verify_grounding=True,
         )
         self.assertEqual(stages['RANKING'],'PASS')
         self.assertNotIn('Unsuitable',result['ranking_rationale']['V'])
+        self.assertIn('Suitability for side sleeping is unverified.',result['ranking_rationale']['V'])
 
     async def test_material_ranking_uses_verified_premium_instead_of_new_prose(self):
         rows = [{'category':'TOP_MATCH','product_sku':sku,'candidate':{'sku':sku,'price':price}}
@@ -162,6 +194,8 @@ class Refinement(unittest.IsolatedAsyncioTestCase):
         reason = result['ranking_rationale']['A']
         self.assertIn('their quantity is unverified', reason)
         self.assertIn('$100 more', reason)
+        self.assertIn('The verified advantage is for documented natural materials.', reason)
+        self.assertNotIn('this preference', reason)
         self.assertNotIn('22oz', reason)
 
     def test_pdf_quote_accepts_added_sentence_period_without_allowing_paraphrase(self):

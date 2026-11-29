@@ -70,12 +70,17 @@ function showProducts(products, preview = false) {
     const label = document.createElement("summary");
     label.textContent = language.value === "fr" ? "Pourquoi cette option ?" : "Why this option?";
     evidence.append(label);
+    if (product.ranking_rationale) {
+      const rationale = document.createElement("p");
+      rationale.textContent = product.ranking_rationale;
+      evidence.append(rationale);
+    }
     for (const reason of product.reasons || []) {
       const text = document.createElement("p");
       text.textContent = `${reason.preference} · ${reason.reason} [${reason.sources.join(", ")}]`;
       evidence.append(text);
     }
-    if (product.reasons?.length) card.append(evidence);
+    if (product.ranking_rationale || product.reasons?.length) card.append(evidence);
     if (product.can_add) {
       const button = document.createElement("button");
       button.textContent = "Add to test cart";
