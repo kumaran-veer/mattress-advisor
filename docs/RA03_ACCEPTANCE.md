@@ -48,3 +48,11 @@ The ten new cases ran under the US$2.50 cap with concurrency two. Five returned 
 The cycle twenty-seven S07/S08 traces preserved the reversed priorities and published the same lower-priced order with no premium. They did not fully pass semantic review. S07 labeled stronger motion isolation despite both sides documenting motion-isolation designs without evidence of superiority. S08 retained a pair-level advantage while its supporting reason described similar features. In both cases cooling parity language overstated evidence that left measured performance unresolved.
 
 A14 and A19 show a shared failure in source reconciliation between a documented fact and an unknown field in another representation. Correct that at the verified finding level and replay the captured variants. Add a check for the S07/S08 distinction between comparable designs and comparative performance. The controlled permutations and flexible alternative coverage remain open.
+
+## 2026-11-29 correction retest
+
+All ten new cases and S07/S08 completed across the initial run and a serial recovery after a BigCommerce variant lookup transport error. Six of the ten new cases returned rankings, three correctly withheld, and A19 remained blocked. S07 and S08 both passed the semantic comparison review. The reversed priorities remained in the findings, both comparison dimensions stayed unresolved, and neither case accepted a price premium.
+
+A14 passed through ranking with Hush 2's manufacturer-owned edge-support citation and explicit uncertainty about sitting stability. In A19, a targeted retest verified all 24 assessment findings, including each manufacturer's documented 10-year warranty duration. The comparison still failed. Reviewer verdicts attached evidence to the wrong premium pair. Later proposals chose lower prices even where the accepted assessments showed an unopposed documented natural-material advantage. The host rejected those proposals and withheld recommendations.
+
+The next acceptance correction needs to keep each premium decision bound to its exact pair and preserve the accepted known-versus-unknown reasoning when the reviewer rejects a rationale. Replaying A19 should include the captured comparison failures, wrong-pair evidence and a legitimate premium control. RA-04 and demo verification remain gated.

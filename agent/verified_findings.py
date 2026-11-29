@@ -182,3 +182,21 @@ def documented_preference_source(records, code):
                          record.get("content", {}).get("retrieval_text", "")
                      )), None)
     return None
+
+
+def documented_warranty_duration(records):
+    """Read an unambiguous model-wide warranty duration from structured evidence."""
+    durations = {}
+    for ref, record in records.items():
+        if record.get("source_type") != "STRUCTURED":
+            continue
+        field = record.get("content", {}).get("attributes", {}).get("warranty_duration") or {}
+        if field.get("status") != "KNOWN":
+            continue
+        for value in field.get("values", []):
+            months = value.get("value_number")
+            if (value.get("applicability") == "MODEL_WIDE" and value.get("unit_code") == "month"
+                    and type(months) in (int, float) and months > 0 and months % 1 == 0
+                    and any(excerpt.get("quote") for excerpt in value.get("evidence", []))):
+                durations.setdefault(int(months), ref)
+    return next(iter(durations.items())) if len(durations) == 1 else None

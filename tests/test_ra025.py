@@ -9,7 +9,7 @@ from agent.recommendation_runtime import (
     ApiBudget, EvaluationLimitReached, EvaluationUsage, investigation_context,
 )
 from agent.generalized_reasoning import comparison_order, evidence_contains_quote, interpret, obligations, run, same_blend_different_weight
-from agent.verified_findings import documented_firmness, documented_preference_source
+from agent.verified_findings import documented_firmness, documented_preference_source, documented_warranty_duration
 
 class Refinement(unittest.IsolatedAsyncioTestCase):
     def test_documented_facts_survive_unknown_fields_in_other_sources(self):
@@ -29,6 +29,19 @@ class Refinement(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(documented_preference_source(records,'edge_support_construction'), 'manufacturer')
         self.assertIsNone(documented_preference_source(records,'motion_isolation_features'))
         self.assertIsNone(documented_preference_source(records,'contains_natural_materials'))
+
+    def test_warranty_duration_requires_unambiguous_model_wide_evidence(self):
+        def record(months, applicability='MODEL_WIDE'):
+            return {'source_type':'STRUCTURED','content':{'attributes':{
+                'warranty_duration':{'status':'KNOWN','values':[
+                    {'value_number':months,'unit_code':'month','applicability':applicability,
+                     'evidence':[{'quote':'10 Year Warranty'}]},
+                ]},
+            }}}
+        records = {'a':record(120.0),'size-only':record(60,'SIZE_SPECIFIC')}
+        self.assertEqual(documented_warranty_duration(records),(120,'a'))
+        records['conflict'] = record(60)
+        self.assertIsNone(documented_warranty_duration(records))
 
     async def test_findings_keep_shoulder_scope_and_model_owned_memory_foam_separate(self):
         rows = [

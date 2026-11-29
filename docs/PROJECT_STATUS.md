@@ -176,3 +176,7 @@ RA-03 is underway with the twenty-case acceptance matrix in [RA03_ACCEPTANCE.md]
 ### RA-03 first live acceptance result
 
 **RA-03 did not pass.** Five of ten new cases returned complete rankings, three correctly withheld recommendations, and two failed evidence review. A14 and A19 were blocked by conflicting interpretations of verified sources. S07 and S08 preserved reversed priorities but retained unsupported internal comparison claims. No published mandatory or citation ownership violations were found. Estimated spend was US$1.565 under the US$2.50 cap, with US$56.274 cumulative recorded. RA-04 and demo verification await RA-03 acceptance. See [RA03_ACCEPTANCE.md](RA03_ACCEPTANCE.md).
+
+### 2026-11-29 RA-03 correction result
+
+**RA-03 remains open.** A14, S07 and S08 passed live. A19 passed all 24 assessment findings on targeted live verification, then withheld recommendations after premium-pair validation failed. Estimated spend was US$2.305 of US$2.50, with US$58.579 cumulative recorded. Formal RA-04 and demo verification remain gated. See [RA03_ACCEPTANCE.md](RA03_ACCEPTANCE.md).

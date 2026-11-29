@@ -7,7 +7,8 @@ from agent.evidence_registry import registry, reference_ok
 from agent.recommendation_policies import EVIDENCE_POLICY
 from agent.recommendation_runtime import candidates, evidence_view
 from agent.verified_findings import (catalog_sleep_position, catalog_temperature_distinction,
-    documented_cooling_construction, documented_firmness, documented_memory_foam, documented_preference_source,
+    documented_cooling_construction, documented_firmness, documented_memory_foam,
+    documented_preference_source, documented_warranty_duration,
     excerpt_covers_focus, manufacturer_cooling_design, quoted_firmness_values)
 
 S={'type':'string'}
@@ -603,24 +604,40 @@ async def run(plan,state,rows,requirements,evidence,attempts,errors,initial,corr
         mandatory=rid[k]['requirement_type'] in ('MANDATORY','EXCLUSION')
         x.pop('verified_finding', None)
         if (verify_grounding and not mandatory and not rid[k].get('evidence_focus')
-                and x['knowledge_status'] == 'KNOWN'
                 and set(x['evidence_refs']) <= set(owned_records[s])):
             codes = rid[k].get('attribute_codes', [])
-            if codes == ['overall_firmness'] and rid[k].get('firmness_target', 'UNSPECIFIED') != 'UNSPECIFIED':
+            if (codes == ['overall_firmness'] and x['knowledge_status'] == 'KNOWN'
+                    and rid[k].get('firmness_target', 'UNSPECIFIED') != 'UNSPECIFIED'):
                 label = documented_firmness(owned_records[s].values())
                 cited_label = documented_firmness(idx[ref] for ref in x['evidence_refs'])
                 if label and label == cited_label:
                     x.update(reason=f'The documented firmness is {label}.',
                              limitations=['Documented firmness is a product specification.'],
                              verified_finding='DOCUMENTED_FIRMNESS')
-            elif len(codes) == 1 and codes[0] in documented_reasons and x['alignment'] in POS:
+            elif len(codes) == 1 and codes[0] in documented_reasons:
                 code = codes[0]
                 ref = documented_preference_source(owned_records[s], code)
-                if ref:
+                if ref and (x['alignment'] in POS or x['knowledge_status'] == 'UNKNOWN'):
+                    if x['knowledge_status'] == 'UNKNOWN':
+                        x.update(knowledge_status='KNOWN', alignment='MODERATE', confidence='MODERATE')
                     x.update(reason=documented_reasons[code],
                              evidence_refs=list(dict.fromkeys([ref, *x['evidence_refs']])),
                              limitations=['Finding is limited to product documentation.'],
                              verified_finding=code)
+                elif not ref and code == 'contains_natural_materials' and x['knowledge_status'] == 'UNKNOWN':
+                    x.update(reason='Natural-material content is unverified.',
+                             limitations=['The available product records do not resolve material content.'],
+                             verified_finding='NATURAL_MATERIAL_UNVERIFIED')
+            elif codes == ['warranty_duration'] and x['knowledge_status'] == 'KNOWN' and x['alignment'] in POS:
+                warranty = documented_warranty_duration(owned_records[s])
+                if warranty:
+                    months, ref = warranty
+                    amount, unit = (months // 12, 'year') if months % 12 == 0 else (months, 'month')
+                    duration = f"{amount} {unit}{'' if amount == 1 else 's'}"
+                    x.update(reason=f'The manufacturer documents a warranty duration of {duration}.',
+                             evidence_refs=list(dict.fromkeys([ref, *x['evidence_refs']])),
+                             limitations=['Eligibility and coverage terms require separate verification.'],
+                             verified_finding='DOCUMENTED_WARRANTY_DURATION')
         if verify_grounding and k in material_exclusions:
             fact = material_facts.get(s)
             if fact:
@@ -902,7 +919,7 @@ async def run(plan,state,rows,requirements,evidence,attempts,errors,initial,corr
                 if kind in {'CATALOG_SLEEP_POSITION', 'SLEEP_POSITION_UNVERIFIED',
                             'CATALOG_TEMPERATURE_DISTINCTION', 'COOLING_DESIGN_ONLY',
                             'COOLING_OUTCOME_UNVERIFIED', 'edge_support_construction',
-                            'motion_isolation_features'}:
+                            'motion_isolation_features', 'DOCUMENTED_WARRANTY_DURATION'}:
                     sentences.append(finding['reason'])
                 elif kind == 'REQUIRED_OUTCOME_UNVERIFIED':
                     outcome = rid[k].get('desired_outcome') or rid[k]['description']
