@@ -180,3 +180,7 @@ RA-03 is underway with the twenty-case acceptance matrix in [RA03_ACCEPTANCE.md]
 ### 2026-11-29 RA-03 correction result
 
 **RA-03 remains open.** A14, S07 and S08 passed live. A19 passed all 24 assessment findings on targeted live verification, then withheld recommendations after premium-pair validation failed. Estimated spend was US$2.305 of US$2.50, with US$58.579 cumulative recorded. Formal RA-04 and demo verification remain gated. See [RA03_ACCEPTANCE.md](RA03_ACCEPTANCE.md).
+
+### 2026-11-29 exact-pair retest
+
+**RA-03 remains open.** S07 and S08 passed live. A19's pair ownership checks worked, but the ranking cycle and a later wrong-field citation prevented a completed ranking. A14's edge comparison passed offline after a live regression. The current retest cost an estimated US$2.401 of US$2.50 and cumulative usage is US$60.981 of US$65. RA-04 and demo verification remain gated.

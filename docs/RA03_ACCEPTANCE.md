@@ -56,3 +56,9 @@ All ten new cases and S07/S08 completed across the initial run and a serial reco
 A14 passed through ranking with Hush 2's manufacturer-owned edge-support citation and explicit uncertainty about sitting stability. In A19, a targeted retest verified all 24 assessment findings, including each manufacturer's documented 10-year warranty duration. The comparison still failed. Reviewer verdicts attached evidence to the wrong premium pair. Later proposals chose lower prices even where the accepted assessments showed an unopposed documented natural-material advantage. The host rejected those proposals and withheld recommendations.
 
 The next acceptance correction needs to keep each premium decision bound to its exact pair and preserve the accepted known-versus-unknown reasoning when the reviewer rejects a rationale. Replaying A19 should include the captured comparison failures, wrong-pair evidence and a legitimate premium control. RA-04 and demo verification remain gated.
+
+## 2026-11-29 exact-pair retest
+
+The live schema kept A19 verdicts on the intended SKU pairs. The first live run accepted product-owned material references but repeated a ranking cycle across three comparison attempts. A capped follow-up preserved the 24 assessed findings and exact SKU ownership, but the reviewer cited the correct Hush product's catalog entry without a natural-material excerpt instead of using its structured unknown record or leaving the reference empty. The reservation guard stopped the next paid attempt.
+
+A14 regressed at comparison when reviewer verdicts pursued a premium based on differing edge construction. The offline correction carries both documented construction findings into an unresolved sitting-stability comparison and rejects a premium based on that difference alone. The captured A14 result passed offline after this change. Both priority controls passed live. RA-03 remains open.

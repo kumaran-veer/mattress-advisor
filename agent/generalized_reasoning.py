@@ -289,7 +289,9 @@ async def run(plan,state,rows,requirements,evidence,attempts,errors,initial,corr
             'For each side name the exact evidence reference and field. Use OVERALL_FIRMNESS '
             'or SLEEP_POSITION only for those fields in the cited record; leave the quote empty '
             'to use the verified field value. For EXCERPT, copy a literal quote from that record. '
-            'Use empty lower_ref and lower_quote when there is no lower-side evidence. A '
+            'Use empty lower_ref and lower_quote when there is no lower-side evidence. A catalog '
+            'record with no material excerpt cannot supply EXCERPT context; leave lower_ref empty '
+            'or cite an explicit structured unknown for that requirement. A '
             'DOCUMENTED_POSITIVE_VS_UNKNOWN verdict may cite the lower product’s structured '
             'UNKNOWN natural-material record without an excerpt as context only. '
             'It may also cite the lower product’s blank catalog sleep-position field using '
@@ -540,8 +542,26 @@ async def run(plan,state,rows,requirements,evidence,attempts,errors,initial,corr
                     {**pair, 'incremental_cost':pairs[pair['sku'], pair['comparison_sku']]}
                     for pair in a['comparisons']
                 ]) is None:
-                    feedback = ['The pairwise winners form a ranking cycle. Reconcile the overall choices '
-                                'against verified findings and price without changing the source evidence.']
+                    winners = [
+                        f"{pair['preferred_sku']} ahead of " + (
+                            pair['comparison_sku'] if pair['preferred_sku'] == pair['sku'] else pair['sku']
+                        )
+                        for pair in a['comparisons']
+                        if pair['preferred_sku'] in (pair['sku'], pair['comparison_sku'])
+                    ]
+                    verified = [
+                        f"{premium['higher_sku']} over {premium['lower_sku']} on {premium['requirement_id']}"
+                        for premium in a.get('verified_premiums', [])
+                    ]
+                    feedback = [
+                        'The pairwise winners form a ranking cycle. Current choices: ' + ', '.join(winners)
+                        + '. Verified premiums: ' + (', '.join(verified) or 'none')
+                        + '. First derive one consistent ordering using the verified findings and priorities. '
+                        'Then revise the overall choice of pairs with competing criteria to agree with that order. '
+                        'Explain any added premium from its own evidence. Preserve the source evidence and '
+                        'each requirement-level comparison.'
+                    ]
+                    grounding_failed = True
             except Exception as exc:
                 rec['status']='ERROR'; errors.append({'phase':name,'error_type':type(exc).__name__,'message':re.sub(r'sk-[A-Za-z0-9_-]+','[REDACTED]',str(exc))[:500]})
                 if name == 'ASSESSMENT' and isinstance(exc, ValueError) and str(exc) == 'Planner finish_reason=length':
@@ -783,6 +803,8 @@ async def run(plan,state,rows,requirements,evidence,attempts,errors,initial,corr
             return 'Measured cooling performance is unverified for both products.'
         if all(x.get('verified_finding') == 'motion_isolation_features' for x in (left, right)):
             return 'Both manufacturers document motion-isolation designs. Relative performance is unverified.'
+        if all(x.get('verified_finding') == 'edge_support_construction' for x in (left, right)):
+            return 'Both manufacturers document edge-support construction. Comparative sitting stability is unverified.'
         return None
     def check_c(c):
         if isinstance(c['comparisons'], dict):
