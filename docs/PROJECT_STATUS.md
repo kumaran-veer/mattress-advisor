@@ -110,3 +110,7 @@ Exact finding-level review and verified ranking explanations passed offline repl
 ### Cycle twenty
 
 **RA-02.5 did not pass.** All ten investigations and assessments passed. Seven of nine applicable comparisons passed and seven cases returned complete rankings. S04 passed and named documented natural materials as the verified price basis. S03 and S10 preserved the intended assessment distinctions but stopped at premium verification. S05 safely withheld recommendations. RA-03 and RA-04 remain gated.
+
+### Offline follow-up after cycle twenty
+
+The premium validator now accepts the verified listing of other sleep positions as context when the requested position remains unknown. The captured S03 and S10 verdicts passed offline replay. The full live suite remains pending budget, and the RA-02.5 gate is still open.

@@ -157,6 +157,60 @@ class Refinement(unittest.IsolatedAsyncioTestCase):
         self.assertNotIn('Unsuitable',result['ranking_rationale']['V'])
         self.assertIn('Suitability for side sleeping is unverified.',result['ranking_rationale']['V'])
 
+    async def test_other_positions_are_valid_context_for_unknown_side_sleep_premium(self):
+        rows = [{'category':'TOP_MATCH','product_sku':sku,'candidate':{'sku':sku,'price':price}}
+                for sku,price in [('X2',2799),('X1',2599)]]
+        field = 'Sleep Position (Suits)'
+        registry = {
+            sku: {'source_type':'CATALOG','product_skus':[sku],'content':{
+                'additional_attributes':{field:{'field':field,'value':label}},
+            }}
+            for sku,label in [('X2','Side Sleeper'),('X1','Back or Stomach Sleeper')]
+        }
+        state = {'evidence_registry':registry,'preference_obligations':{}}
+        requirements = [{'id':'R1','description':'Side sleeping','requirement_type':'PREFERENCE',
+                         'sleep_position':'SIDE'}]
+
+        for lower_quote, should_pass in [
+            ('Sleep Position (Suits): Back or Stomach Sleeper', True),
+            ('Back or Stomach Sleeper', True),
+            ('Sleep Position (Suits): Side Sleeper', False),
+            ('Not suitable for side sleepers', False),
+        ]:
+            with self.subTest(lower_quote=lower_quote):
+                async def plan(_, context):
+                    if context['phase'] == 'ASSESSMENT':
+                        return {'assessments':[
+                            {'sku':sku,'requirement_id':'R1','knowledge_status':'KNOWN','alignment':'STRONG',
+                             'confidence':'HIGH','reason':'Draft','evidence_refs':[sku],'limitations':[]}
+                            for sku in ('X2','X1')
+                        ]}
+                    if context['phase'] == 'COMPARISON':
+                        return {'comparisons': {'P1': {'preferred_sku':'X2','overall_reason':'Documented side-sleep fit',
+                            'tradeoffs':[],'preference_comparisons':{'R1':{
+                                'alignment_outcome':'X2','reason':'The other listing leaves side sleep unverified.',
+                            }},
+                        }}}
+                    self.assertEqual(context['phase'],'COMPARISON_GROUNDING')
+                    return {'issues':[],'premium_verdicts':{'P1':{
+                        'verdict':'SUPPORTED','requirement_id':'R1','basis':'DOCUMENTED_POSITIVE_VS_UNKNOWN',
+                        'evidence_difference':'Only X2 documents side-sleeper fit.',
+                        'higher_quote':'Sleep Position (Suits): Side Sleeper','lower_quote':lower_quote,
+                    }}}
+
+                result, accepted, stages, _ = await run(
+                    plan,state,rows,requirements,{},[],[],[],[],[],[],verify_grounding=True,
+                )
+                lower = next(a for a in accepted['assessments'] if a['sku']=='X1')
+                self.assertEqual(lower['knowledge_status'],'UNKNOWN')
+                if should_pass:
+                    self.assertEqual(stages['RANKING'],'PASS')
+                    self.assertEqual(result['ranked_skus'],['X2','X1'])
+                    self.assertEqual(accepted['verified_premiums'][0]['lower_quote'],lower_quote)
+                else:
+                    self.assertEqual(stages['COMPARISON'],'FAILED')
+                    self.assertFalse(result)
+
     async def test_material_ranking_uses_verified_premium_instead_of_new_prose(self):
         rows = [{'category':'TOP_MATCH','product_sku':sku,'candidate':{'sku':sku,'price':price}}
                 for sku,price in [('A',200),('B',100)]]

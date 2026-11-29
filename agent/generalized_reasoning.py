@@ -273,8 +273,10 @@ async def run(plan,state,rows,requirements,evidence,attempts,errors,initial,corr
             'the assessment labels or the proposed conclusion. Cite literal source excerpts '
             'for the same requirement on both models. For catalog fields, use either the literal '
             'value or the exact Field: Value pair. Preserve both field and value if using a pair. '
-            'Leave lower_quote empty only for '
-            'DOCUMENTED_POSITIVE_VS_UNKNOWN. DIRECT_CUSTOMER_FIT needs an explicit customer '
+            'For DOCUMENTED_POSITIVE_VS_UNKNOWN leave lower_quote empty unless quoting the exact '
+            'catalog sleep-position listing for the lower option. A listing for other sleep positions '
+            'leaves the requested position unverified and does not establish unsuitability. '
+            'DIRECT_CUSTOMER_FIT needs an explicit customer '
             'criterion that the higher model demonstrably satisfies more directly, such as '
             'requested firmness or compatibility. Cooling or motion-isolation mechanisms '
             'are not comparative evidence that one model achieves the outcome better. '
@@ -372,8 +374,21 @@ async def run(plan,state,rows,requirements,evidence,attempts,errors,initial,corr
                 continue
             basis = verdict.get('basis')
             if basis == 'DOCUMENTED_POSITIVE_VS_UNKNOWN':
-                basis_supported = not lower_quote and known_advantage(
-                    by_assessment[higher, requirement], by_assessment[lower, requirement],
+                lower_finding = by_assessment[lower, requirement]
+                context_supported = not lower_quote
+                if (lower_quote and lower_supported and requirement in sleep_requirements
+                        and lower_finding.get('verified_finding') == 'CATALOG_SLEEP_POSITION'
+                        and lower_finding['knowledge_status'] == 'UNKNOWN'):
+                    listing = catalog_sleep_position(owned_records[lower], sleep_requirements[requirement])
+                    if listing:
+                        ref, label, listed = listing
+                        normalized = ' '.join(lower_quote.split()).casefold()
+                        context_supported = not listed and ref in advantage['comparison_evidence_refs'] and (
+                            normalized == label.casefold()
+                            or normalized == f'sleep position (suits): {label.casefold()}'
+                        )
+                basis_supported = context_supported and known_advantage(
+                    by_assessment[higher, requirement], lower_finding,
                 )
             else:
                 basis_supported = (basis in {'DIRECT_CUSTOMER_FIT', 'COMPARATIVE_EVIDENCE'}
