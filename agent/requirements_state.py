@@ -9,7 +9,7 @@ from copy import deepcopy
 from datetime import date
 from typing import Any
 
-OBJECTIVE = ('size', 'budget', 'postal_code', 'sleep_position', 'partner')
+OBJECTIVE = ('size', 'budget', 'postal_code', 'sleep_position', 'partner', 'brand_choice')
 
 
 def _identity(p: dict[str, Any]) -> tuple[str, str]:

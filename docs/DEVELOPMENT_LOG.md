@@ -342,3 +342,183 @@ Historical claims derive from prior project conversations and delivered artifact
 ### Live mixed-topic guidance and conversation order
 
 The live education path passes semantically retrieved passages to the grounded composer without applying the legacy motion, pressure and cooling topic filter. The composer can withhold unsupported advice and the live fallback asks a specific next question when one is available. A live replay of the side-sleeper latex question returned grounded guidance with two sources and a firmness follow-up. The results panel places each response above its customer question and keeps the newest exchange at the top.
+
+### Live shopping conclusion
+
+The working indicator sits below the composer and above conversation history. Catalog previews explain size and ZIP selection while continuing discovery with budget or delivery. Validated recommendations name a top option and give a catalog-based reason, with a cart action on eligible cards. When a shopping request cannot be verified, the advisor directs the customer to a sales associate. Educational follow-ups retain eligible cart options while requirements stay the same.
+
+### Expected delivery on product cards
+
+Preview cards use a batched, read-only fulfillment lookup for the displayed SKUs and ZIP. The lookup uses today as its query date and leaves the shopper's requested deadline unset. Ranked cards reuse their validated fulfillment results. Both show the earliest date from the service as a simulated estimate or display that no date is available. Verified two SKU estimates through the configured fulfillment service.
+
+### BigCommerce cart confirmation
+
+Successful exact-variant adds now identify the mattress and SKU in the conversation and expose a View Cart link. It opens a separate tab with a fresh single-use BigCommerce cart URL per click. The advisor stays available for questions. The active recommendation policy still treats budget as a maximum and defers above-budget alternatives unless the shopper authorizes a deviation.
+
+### Opt-in budget alternatives
+
+The shopper can explicitly opt in to options up to 10% over budget, capped at US$300 extra. The advisor assesses up to two near-budget candidates and requires a verified stronger fit than the leading in-budget option while preserving mandatory and fulfillment checks. Alternatives disclose the price, exact overage, comparison product and documented reason. Removing opt-in hides the Alternatives section. The live US$1,299 medium-firmness case showed Hush Graph Iced 2 at US$1,399 with opt-in and returned no alternatives without opt-in. Removed the prototype and simulated-delivery boilerplate from recommendation replies, keeping the estimate label on individual cards.
+
+### Automatic tradeoff alternatives
+
+Removed the shopper checkbox. The live advisor shows a separate Alternatives section when a verified option has stronger documented fit and one small tradeoff. Cards disclose either the exact budget overage or the number of days after the requested delivery date. Primary recommendations continue to meet both constraints.
+
+### Live delivery-alternative acceptance
+
+The full live soft-firmness conversation returned Hush Graph Iced 3 Queen at US$1,799 under Alternatives for a US$1,800 budget. The fulfillment adapter reported December 8, 2026, three days after the requested December 5 date. The actual returned payload rendered both labels and the simulated estimate indicator. Primary-only grounding scope and the verified neutral price rule resolved the earlier comparison failure. Retest artifacts retain the application API spend ledger.
+
+### Add to Cart from Alternatives
+
+Eligible Alternatives now use the same session-bound exact-variant cart path as primary cards. A live test added one Hush Graph Iced 3 Queen from Alternatives, followed View Cart's redirect contract, and verified the associated BigCommerce cart held SKU 3-3 with quantity one and the queen variant. No order or checkout was placed.
+
+### Live progress messages
+
+The advisor streams progress when preference extraction, catalog lookup, fulfillment lookup or comparison begins. The spinner uses the streamed stage rather than a timer. A live shopping request emitted all four stages in order and returned ranked products. Existing JSON clients and cart status remain supported.
+
+### Contextual progress and delivery labels
+
+Catalog and fulfillment progress include the size and ZIP from the underlying requests. A live request streamed queen and ZIP 77479 before returning a qualifying alternative. Preview copy explains when recommendations become available. Verified alternatives have their own heading, and completed results show an empty-state message if none qualify. Cards retain expected delivery, and shelves show the shopper's requested date after it is recorded.
+
+### Grouped shopping questions and handoff
+
+The live advisor asks for size and delivery ZIP together, then budget and requested delivery date together. It records both targets and asks only for the missing detail after a partial answer. No-match replies direct shoppers to a sales associate in store or a customer service representative over the phone. An assessment failure is explained as incomplete verification. The reviewed king-size session showed assessment grounding retries and no comparison call. Detailed verdicts were absent from the usage log, so the exact objection could not be confirmed. Verified paired questions, partial answers, and the handoff offline.
+
+### King-size live replay and conflicting firmness
+
+Replayed the king-size, ZIP 77479, US$3,700, two-week conversation. Both grouped questions appeared in the same session. The first attempt paused at its paid reservation guard. A trace with more headroom identified conflicting firmness records for Kingsdown X1F: BigCommerce lists Firm and the manufacturer lists Extra Firm. The assessment now keeps both product-owned citations and explicitly leaves firmness fit unresolved. The corrected live run passed assessment, comparison and ranking, with Kingsdown Silent Partner X1 King first at US$3,649 and expected delivery December 5 for a December 13 requested date.
+
+### Repeated size clarification
+
+The browser transcript showed the advisor acknowledge King and US$3,700, then repeatedly ask what the shopper wanted regarding King size. That reply is the recommendation adapter’s unresolved-preference fallback. The preview’s usage log does not retain the extracted payload. A regression replay reproduced the failure path with a duplicate unresolved size preference alongside the resolved structured size. The extractor now keeps objective answers in dedicated fields and sees the immediately preceding question when interpreting short answers. Normalization drops an affirmative size preference when it duplicates the structured size filter. The replay reaches recommendation with the correct size, ZIP, budget and date. The prototype and RA-02 regression suites passed offline. The active preview was kept online to preserve the shopper’s transcript.
+
+### Live verification of the size clarification fix
+
+Moved the remaining preview allowance to the updated localhost build on port 8787. Replayed the five customer turns, including the original latex question, partial ZIP and timing answer, King preference and bare 3700 budget response. The advisor showed three catalog previews, accepted US$3,700, and returned three recommendations with assessment, comparison and ranking passing. Hush Graph Iced 1 King led at US$1,299 with a simulated December 8 delivery estimate for a December 13 request. The replay used an estimated US$0.2248 of the US$2.44 transferred allowance.
+
+### Recommendation explanation and Serta availability
+
+The original King replay’s reply showed price and size but omitted the validated ranking rationale and the preference findings. The live reply now carries the top match’s validated rationale, cited fit findings, and explicit evidence gaps. The product cards continue to display BigCommerce catalog details. Captured manufacturer evidence documents Firm for Hush Graph Iced 1, while the captured assessment leaves side-sleeper suitability unverified. The exact Hush King card’s catalog record supplies neither field. The test catalog lists purchasable Serta iCool Eco HR1 and HR2 King variants at US$1,899 and US$2,599. The fulfillment tool returned simulated insufficient inventory for both at ZIP 77479 for December 13, so both are ineligible for that request. The 12 prototype regressions passed.
+
+The live explanation check ranked Hush Graph Iced 1 King first, explicitly rated documented firmness a strong fit, and reported side-sleeper suitability unverified. Assessment, comparison, and ranking passed. The run used 70,567 input tokens, 3,653 output tokens and 471 embedding input tokens at an estimated US$0.213. The final preview on port 8789 removes verbatim repetition between ranking and preference findings, verified by the prototype regression suite.
+
+### Cart and alternatives verification
+
+The shopper's open browser showed Catalog preview while the advisor awaited a delivery date. Separate live sessions confirmed cart eligibility for all three King recommendations and the Kingsdown Silent Partner X2 King budget alternative at US$3,899 (US$199 over budget). The run included Serta iCool Eco HR1 King, which was unavailable in the earlier fulfillment probe. A separate Queen run confirmed the Hush Graph Iced 3 alternative at US$1,799, with simulated December 8 delivery, three days after the request, and its own cart action. Both runs passed all three recommendation stages. The two checks added approximately US$0.34 to the preview ledger. The soft-feel run disclosed a contrary firmness fit on the primary, which remains a recommendation quality concern separate from cart availability. Added a regression for exact-SKU cart routing on both tradeoff types. All 13 prototype tests passed.
+
+### Compact product tabs
+
+Reduced the catalog preview header and placed its carousel controls beside the title. Completed recommendations and alternatives now share a tabbed section, with separately retained carousel positions and an empty state on the Alternatives tab. The existing product cards, tradeoff disclosures and cart actions are reused in both panels. Verified tab switching and independent carousel positions offline.
+
+### Cart on all cards and richer educational guidance
+
+The live preview renders Add to Cart on every product card, including catalog previews and alternatives. The session keeps displayed SKU-to-product mappings across replies. The cart operation resolves the exact BigCommerce variant and requires the returned cart to contain that variant before showing success. A mixed firm-feel and latex buying-advice turn now routes to grounded guidance and can provide up to three supported insights. Guidance may display one allowlisted local image referenced by a cited knowledge passage. The live latex replay provided three grounded insights and had no eligible linked image. The catalog preview returned three cart-enabled variants. All 14 prototype tests passed, including preview SKU routing and cited-image selection.
+
+### Browser cart handoff
+
+Tested a live three-turn conversation for a firm Queen under US$1,800 delivered to ZIP 77479. The top Hush Graph Iced 1 Queen was US$999. Add to Cart succeeded, but the first View Cart browser POST returned 403. Removed the form's noreferrer relationship so the same-origin POST carries its Origin header. The redirect response retains its no-referrer policy. Replayed the recommendation and added one unit again in a fresh test cart. View Cart reached the BigCommerce storefront, which is gated by Coming Soon guest access. A read-only cart API check confirmed one Queen SKU 3-1 in the same cart. Checkout was not initiated.
+
+### US$4,000 King recommendation verdict
+
+Added final recommendation status, stage verdicts, candidate count, bounded validation objections, and execution error types to local metered preview logs. Shopper replies now distinguish assessment failure, comparison or ranking failure, and a completed search with no verified options. The five-turn live replay on port 8791 reached eight candidates that cleared the initial catalog and fulfillment filters. Its US$0.39 cap stopped the run at assessment before a semantic verdict. It used an estimated US$0.34725. The original run's comparison feedback was not retained, so the original comparison defect remains unconfirmed. Added specific preview-limit wording in source and tested it offline after the replay.
+
+### US$4,000 King comparison diagnosis
+
+The instrumented five-turn replay found eight initially eligible candidates and passed assessment. Comparison failed after its evidence reviewer exhausted the fixed 1,024-token output limit. Scaled that limit to the number of required premium verdicts and added provider finish reasons to usage metrics. Under the fixed limit, the reviewer completed at 1,382 and 1,351 output tokens in two attempts, exposing invalid product or field references and one mismatch with requested firmness. Added pair-specific schema constraints for already verified firmness fields. The host still rejects wrong-product citations, wrong fields, and firmness mismatches. All 78 RA-02 tests and 15 prototype tests passed. The live guard stopped before another comparison attempt. Combined estimated spend was US$1.15089 against US$1.25. The final citation correction has offline coverage and awaits live verification.
+
+### US$4,000 King replay with firmness citations
+
+The original five turns completed live with the pair-specific firmness citation schema. Eight candidates passed the initial filters. Assessment, comparison, and ranking passed with no logged validation or execution errors. The reviewer completed at 1,318 output tokens with a normal stop. The advisor returned three Kings and disclosed that its top result, Kingsdown Silent Partner X2 at US$3,899, documents side-sleeper fit and has medium firmness contrary to the shopper's firm preference. Hush Graph Iced 1 at US$1,299 and Serta iCool Eco HR1 at US$1,899 followed. The estimated cost was US$0.42252 of the approved US$1.25, with 135,720 chat input, 8,319 chat output, and 1,275 reserved embedding input tokens. Assessment took 7.15 seconds, comparison 26.55 seconds, and comparison evidence review 6.95 seconds.
+
+### Back-sleeper King comparison recurrence
+
+The shopper's subsequent US$4,000 King conversation specified back sleeping and firm feel. Eight candidates cleared initial filters and assessment passed. The logged comparison feedback twice rejected firmness premiums for 4-02542M over 4-62692M and 4-3 because the proposed premium did not match the verified requested firmness. The US$1.25 preview cap stopped the next review at US$1.12425 total. The comparison schema now derives explicit firmness comparisons from the two verified product fields and suppresses a higher price based solely on a nonmatching feel. Regression cases cover two different nonmatching values and a lower-priced exact match. All 79 RA-02 tests passed. The remaining preview allowance is insufficient for another full live verification, so the active preview still runs the previous build.
+
+### Live back-sleeper verification after firmness comparison correction
+
+Replayed the four original back-sleeper turns on port 8795 for a firm King, ZIP 77479, US$4,000, and delivery by December 13. Eight candidates passed the initial filters. Assessment, comparison, and ranking passed without validation or execution errors. The top Kingsdown Silent Partner X1 at US$3,649 documented Firm and back-sleeper fit, with simulated delivery December 5. X1F and Hush Graph Iced 1 completed the three displayed recommendations. No verified alternatives were returned for this request. The run used an estimated US$0.38421 of the approved US$1.25, with 123,937 chat input tokens, 7,435 chat output tokens, and 861 reserved embedding input tokens. Comparison took 18.66 seconds and its evidence review took 6.23 seconds.
+
+### Featured recommendations and more verified matches
+
+The prototype displays three featured cards and offers remaining validated primary matches in a separate expandable carousel under Recommendations. The host uses BigCommerce brand IDs for presentation tie-breaking only when the compared matches have equivalent documented fit, equal price and delivery, and no validated comparative advantage. The ranked first match is retained. Alternatives keeps its own tab and tradeoff rules. All 16 prototype tests passed. The live US$3,700 King request showed Hush, Serta, and Kingsdown across its three featured cards, four more verified matches, and the Kingsdown X2 at US$199 over budget under Alternatives. The live browser test confirmed both carousels and Add to Cart on the alternative.
+
+The product shelf now uses Top Recommendations, More Recommendations, and Good Alternatives tabs. All three use the same carousel with independent positions, including a one-item counter with disabled navigation. Verified tab labels, keyboard navigation, and carousel behavior offline.
+
+Changed verified firmness explanations from internal assessment terminology to plain-language descriptions that connect the product's feel to the shopper's preference. The regression suite checks clear wording for both strong and weak fit.
+
+The subsequent US$3,700 King side-sleeper preview run reached seven candidates and passed assessment. The US$0.34 process cap rejected the comparison call before dispatch at about US$0.213 of estimated usage. No comparison validation objection was logged. The side-sleep caveat now uses direct shopper wording in source, including when the catalog lists a different sleep position. All 79 RA-02 regressions passed. Live confirmation of the combined wording remains pending.
+
+The live US$3,700 King side-sleeper replay on port 8798 passed assessment, comparison, and ranking. Hush Graph Iced 1 King led at US$1,299. The advisory reply confirmed its firm feel and explicitly stated that side-sleeper suitability could not be verified. The Kingsdown X2 remained an over-budget alternative.
+
+### Medium-firm preference across shopping turns
+
+The browser transcript showed the exact “I like medium firm” statement, a generic acknowledgment, and a repeated firmness question at recommendation time. The fallback normalizer required a trailing noun and previously collapsed medium-firm into medium when it did match. The normalizer now recognizes short explicit statements and preserves medium-firm as its own preference. An offline graph replay retained it through the incomplete ZIP, corrected ZIP, and budget and delivery turns and passed the preference to recommendation. All 17 prototype tests passed.
+
+### Brand requests
+
+The live extractor now persists a brand-only filter or a brand preference for the four manufacturer brands in the source manifest. Assigned BigCommerce brand IDs resolve through the brand catalog. The confirmed test store has no Serta brand entry, and both Serta products have ID zero, so their approved parent SKUs establish brand identity. A brand-only request filters before fulfillment and keeps Alternatives within the brand. A preferred brand breaks display ties when documented fit, price and delivery are equivalent. The live Serta-only request returned HR1 and HR2 Queen. A US$100 Serta-only case returned no products and asked whether to check other brands. The soft preference case returned two Hush models and Serta HR1. Both positive runs passed all stages. All 18 prototype, 79 recommendation, and 6 catalog tests passed.
+
+### Assigned BigCommerce brand IDs
+
+Verified all 15 approved manufacturer models now have matching test-store brand IDs: Kingsdown 38, Serta 39, Hush 40, and Kluft 41. The live catalog adapter resolved both Serta Queen variants through brand ID 39. Strict brand selection returned only those two variants, and brand preference retained the full 15-candidate catalog. No code change or paid model call was needed.
+
+### Confirming a broader brand search
+
+A plain Yes now clears a strict brand filter when it immediately follows that brand's no-match offer. The same session retains all other requirements. The live Queen, ZIP 77479, US$1,200, December 13 case returned no Serta, then recommended Hush Graph Iced 1 at US$999 after Yes. The second turn preserved size, budget, delivery date, and ZIP and passed all three recommendation stages. The offline regression also checked that No retains the strict brand filter.
+
+### Catalog paging and per-conversation preview limits
+
+The live catalog intake uses a mattress size and a five-digit ZIP example. The normalizer recognizes an exact pair of valid catalog values such as “King and 77479” without inferring a size from address text. The Catalog tab loads ten cards and requests another page upon reaching the last loaded card. The backend pages a session-bound candidate snapshot and fetches card details and estimated delivery for that page. The catalog stays visible if a recommendation attempt cannot complete. The live King lookup verified ten cards and five additional unique cards. The original US$3,700 failure logged an interpretation failure after the earlier process guard stopped API calls.
+
+The preview now runs with a US$2.50 reservation guard per conversation. Each conversation has its own usage counters. The ledger retains total metrics and individual conversation usage without recording shopper messages. The offline test confirms a stopped conversation does not stop a fresh one. All 20 prototype regressions passed.
+
+The deployed port 8803 replay accepted the short King and ZIP pair, showed ten Catalog cards, and returned three verified recommendations at US$3,700. Assessment, comparison, and ranking passed under the new per-conversation guard.
+
+### Hosted recommendation cost reduction
+
+The optimized preview batches structured product evidence retrieval and skips the investigation planner once existing coverage checks are satisfied. Requests with no comfort preferences or mandatory specification requirements use verified commercial eligibility and price ordering directly. The ledger logs model, provider-reported tokens and cached-token count, and an estimated chat cost before cache discounts separately from the conservative spend guard. All 80 RA-02 and 20 prototype tests passed.
+
+The same three-turn US$3,700 King case preserved three featured products, four more verified matches, and the X2 US$199 budget alternative. All validation stages passed. Calls fell from 16 to 14, investigation calls from six to four, and input tokens from 86,179 to 77,238. Estimated provider-rate chat cost before cache discounts fell from US$0.24854 to US$0.22675. Summed provider call latency rose from 48.14 to 52.95 seconds on these individual samples. A Serta-only Queen request without comfort preferences returned two products via two intake calls only, with an estimated chat cost of US$0.00133 before cache discounts. More selective comparisons for preference-heavy requests remain pending.
+
+### Application-only end-to-end acceptance, November 30
+
+Ran 241 application regressions, excluding ingestion. The 80 recommendation and 20 prototype tests passed. The broader application run passed 140 of 141 and reproduced the legacy ZIP-change ATP cache assertion (fixture expected one call before the graph dispatched any). The older standalone smoke script contacts the configured fulfillment service at import, so it was excluded from the offline count.
+
+Live tests ran serially on port 8805 with a US$2.50 process guard under the approved US$3.00 suite limit. Grounded side-sleep advice, grouped King and ZIP intake, 10 plus 5 unique Catalog cards, seven verified US$3,700 King matches, and the US$199 X2 alternative passed. The medium-firm flow preserved the preference through ZIP correction and passed assessment but failed comparison. The reviewer repeatedly treated the X1F's documented Firm versus Extra Firm conflict as a contradiction, including by looking for X1F evidence on the other product in a pair. Serta-only filtering and permission to broaden after no match both passed, preserving the original size, ZIP, budget, and deadline. The browser passed Catalog navigation to item 11, all three carousels, and the BigCommerce cart redirect from Good Alternatives. The storefront displayed its Coming Soon guest gate. The cart API independently confirmed one Kingsdown X2 King, SKU 4-02542M. No checkout was used.
+
+Conservative estimated suite spend was US$0.96742 (300,092 chat input tokens, 21,716 output tokens and 1,593 reserved embedding input tokens). Model-specific estimated chat spend before cache discounts was US$0.88010. The firm King recommendation took 48.55 seconds and the medium-firm failure took 82.60 seconds. Application acceptance is incomplete pending the medium-firm comparison issue and legacy offline cache check.
+
+### Size and firmness confirmation and the medium-firm retest
+
+Added radio choices for size or firmness only when the current question requires an unresolved value. The server validates that a selection was offered in the current session and sends its canonical value directly into state. Medium and Medium-firm remain distinct. The browser verified the King radio choice and dismissal, and the live guidance route offered and accepted Medium-firm. The original failed US$3,700 King replay retained the typed Medium-firm preference and passed all three recommendation stages. The comparison preserves conflicting firmness evidence and directly validates neutral, firmness-only comparisons from verified records, with no price premium or inference of exact fit. The reply disclosed that the top result was Firm and invited the shopper to consider Medium if open to it. Offline results were 242 of 243, including 81 recommendation and 21 prototype tests. The previously documented ZIP-change cache assertion remains open.
+
+### Short firmness answers and single-item carousel
+
+The shopper typed “something firm” immediately after a firmness question. The generic acknowledgment and later clarification showed the preference had been recorded without a confirmed firmness value. The normalizer now resolves exact short firmness answers in that question context, while leaving vague relative phrases unresolved. The four-turn live replay acknowledged Firm and returned three verified recommendations and one alternative. All 81 recommendation and 22 prototype tests passed. Disabled carousel arrows now have gray styling and a normal pointer instead of inheriting the global waiting cursor.
+
+Added bold product-level fit notices below the delivery row across Top Recommendations, More Recommendations, and Good Alternatives. The live King demo verified unconfirmed side-sleeper fit on the Hush top pick and a firm-feel mismatch plus US$199 budget overage on the medium-feel X2. Mandatory eligibility was preserved. All 23 prototype tests passed.
+
+### Evidence-first shortlist
+
+The host assesses all commercially eligible candidates and applies mandatory requirements before shortlisting. A candidate is deferred from featured comparison only when three retained candidates have equal or better documented fit, no higher price, and no later delivery. Cheaper comparisons remain in scope to preserve exact premium verification. Deferred candidates retain product findings in More Recommendations. Neutral pairs supported by verified firmness and sleep-position records are resolved by the host, and all proposed premiums still go through product-scoped grounding.
+
+All 82 recommendation and 24 prototype tests passed before the live check. The first shortlist replay kept all seven candidates and was slower. After moving verified neutral comparisons to the host, the exact four-prompt demo shortlisted six of seven candidates and sent nine of the original 21 pairs to the model. It preserved three featured picks, four additional picks, and Kingsdown X2 at US$199 over budget. Assessment, comparison, and ranking passed with zero logged errors. Comparison and grounding model time fell from 17.27 to 12.01 seconds, and recommendation-stage model time from 28.72 to 23.05 seconds. Estimated recommendation-stage chat cost before caching fell from US$0.21681 to US$0.17647. Latest live recommendation wall time was 40.35 seconds. The two new runs used US$0.72389 of the existing preview allowance.
+
+### Wider live shortlist acceptance
+
+Ran serial checks on live preview port 8808. Serta-only passed twice, returning Queen Serta iCool Eco HR1 and HR2 (3-62691M and 3-62692M). The captured repeat took 8.52 seconds wall time. With Queen, ZIP 77479, a US$1,800 maximum, and adjustable-base compatibility required, the first run completed and shortlisted three of four commercially eligible candidates, using 9.45 seconds of recommendation model time and US$0.07036 estimated chat cost. The repeat withheld recommendations after grounding disputed whether the Serta record “ADJUSTABLE FRIENDLY” confirmed compatibility. The customer-facing repeat took 31.78 seconds.
+
+The US$3,700 King medium-firm case sent one of 21 possible pairs to the model. Against the earlier medium-firm replay, model time fell from 30.35 to 22.80 seconds and estimated recommendation chat cost from US$0.21044 to US$0.17667. The comparison gate failed when the reviewer rejected the use of verified Medium firmness as evidence of relative fit for a medium-firm preference. A replay confirmed the preference was retained through intake, then the US$0.74 guard declined the next reservation. No unsupported premium was shown in the captured responses. A positive live premium verdict remains unverified. The prior live Kingsdown X2 card established a US$199 budget difference.
+
+The widened work added US$0.45103 in conservative estimated spend. The process ledger ended at US$0.66569 under the US$0.74 guard. Offline recommendation and prototype regressions passed 63 tests and 78 subtests. Wider live acceptance remains open.
+
+### Wider shortlist acceptance retest
+
+Grounded medium-firm comparisons in the product fields. Medium and Firm remain partial matches to a medium-firm preference. Neither label establishes a price advantage over conflicting firmness evidence. Exact medium-firm remains a distinct label. Adjustable-base compatibility uses product-owned, model-wide structured evidence with its original excerpt, and is assessed separately from firmness.
+
+Offline passed 64 tests and 78 subtests, including conflicting and unsourced compatibility records and the previously rejected medium-firm comparison. The three serial live cases all passed assessment, comparison and ranking with zero logged validation errors. The King medium-firm case returned seven verified shopping options with partial fit disclosures, no approved premium and zero model-reviewed pairs. Recommendation model time moved from 22.80 to 6.11 seconds. All four Queen options displayed in the mandatory case had verified compatibility, including the Serta model that triggered the earlier reviewer objection. Both the mandatory and dedicated premium cases independently verified the exact US$400 Hush Graph Iced 2 premium over Iced 1, with separate Medium and Firm source references. The wider shortlist acceptance gate passed with the prior Serta-only result. The wider gate is distinct from the full historical acceptance suite.
+
+The live cases took 33.29, 25.63 and 19.23 seconds end to end. Conservative estimated spend was US$0.17695 of the US$0.75 authorization. Provider billing was not queried. Evidence and usage were captured in runs/prototype_live_shortlist_retest_20261130.json.
+
+### Shortlist preview deployment and test cart
+
+The updated live preview on port 8810 completed a four-turn King demo for a side sleeper who prefers firm feel, ZIP 77479, US$3,700, and delivery within two weeks. Used direct shopping wording for side sleeping and firmness after the first preview encountered a retrieval timeout and a retry using “Something firm” left firmness unresolved outside the firmness question. All recommendation stages passed on port 8810. Good Alternatives contained Kingsdown Silent Partner X2 King at US$3,899, exactly US$199 over budget. Add to Cart returned one item and View Cart redirected to the BigCommerce test cart. The cart API and variant lookup both confirmed King SKU 4-02542M, quantity one.

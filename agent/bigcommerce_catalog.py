@@ -83,7 +83,13 @@ class BigCommerceCatalogAdapter:
         max_price = Decimal(str(budget)) if budget is not None else None
         records, warnings = [], []
         self.product_evidence = {}
-        for product in self.fetch_products():
+        from agent.brand_preferences import manufacturer_brands
+        manufacturers = manufacturer_brands()
+        products = self.fetch_products()
+        brand_names = {brand['id']: brand['name'].strip().upper()
+                       for brand in self._pages('/catalog/brands')} if any(p.get('brand_id') for p in products) else {}
+        manufacturer_by_sku = {sku: name for name, skus in manufacturers.items() for sku in skus}
+        for product in products:
             pid = product['id']
             if product.get('is_visible') is False:
                 continue
@@ -122,6 +128,9 @@ class BigCommerceCatalogAdapter:
                 records.append(make_candidate({
                     'sku': sku, 'product_id': str(pid),
                     'product_sku': product.get('sku') or None, 'name': product.get('name', ''),
+                    'brand_id': product.get('brand_id'),
+                    'brand_name': (brand_names.get(product['brand_id']) if product.get('brand_id')
+                                   else manufacturer_by_sku.get(product.get('sku'))),
                     'size': normalized_size, 'price': price, 'currency': currency,
                     'availability': availability, 'firmness': firmness, 'construction': construction,
                     'cooling': cooling, 'materials': materials, 'attributes': attrs,

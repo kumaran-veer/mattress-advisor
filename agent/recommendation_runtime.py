@@ -3,6 +3,9 @@ import asyncio, json, time, os
 from dataclasses import dataclass
 
 
+CHAT_TOKEN_RATES = {"gpt-4o": (2.50, 10.00), "gpt-4.1-mini": (0.40, 1.60)}
+
+
 class EvaluationLimitReached(RuntimeError):
     pass
 
@@ -81,10 +84,17 @@ class ApiBudget:
                 if self.usage is not None:
                     self.usage.reserve(chat_input=input_reservation, chat_output=output_limit)
                 self.next=time.monotonic()+60*estimate/self.tpm
-            start=time.monotonic(); rec={'phase':phase,'attempt':attempt+1,'estimated_reserved_tokens':estimate}; metrics.append(rec)
+            start=time.monotonic(); rec={'phase':phase,'attempt':attempt+1,'model':kwargs['model'],'estimated_reserved_tokens':estimate}; metrics.append(rec)
             try:
                 response=await create(**kwargs); u=getattr(response,'usage',None)
                 rec.update(status='OK',seconds=round(time.monotonic()-start,3),prompt_tokens=getattr(u,'prompt_tokens',None),completion_tokens=getattr(u,'completion_tokens',None),total_tokens=getattr(u,'total_tokens',None))
+                cached = getattr(getattr(u, 'prompt_tokens_details', None), 'cached_tokens', None)
+                rec['cached_input_tokens'] = cached
+                rates = CHAT_TOKEN_RATES.get(rec['model'])
+                if rates and rec['prompt_tokens'] is not None and rec['completion_tokens'] is not None:
+                    rec['estimated_chat_cost_before_cache_usd'] = (
+                        rates[0] * rec['prompt_tokens'] + rates[1] * rec['completion_tokens']
+                    ) / 1_000_000
                 if self.usage is not None and rec['completion_tokens'] is not None:
                     self.usage.chat_output += rec['completion_tokens'] - output_limit
                     if rec['prompt_tokens'] is not None:

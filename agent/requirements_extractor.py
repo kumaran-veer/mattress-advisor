@@ -75,12 +75,19 @@ class DeliveryInterpretation(BaseModel):
     relative: RelativeDateOperation | None = None
 
 
+class BrandChoice(BaseModel):
+    name: str = Field(description="Approved manufacturer name as listed in the prompt, or empty for CLEAR")
+    mode: Literal['ONLY', 'PREFER', 'CLEAR']
+    evidence: str = Field(description="Verbatim span of the current customer message")
+
+
 class ExtractedRequirements(BaseModel):
     size: Literal['twin', 'twin_xl', 'full', 'queen', 'king', 'california_king'] | None = None
     budget: float | None = None
     postal_code: str | None = Field(default=None, description='Full 5-digit US delivery ZIP, preserve leading zeros; never infer location')
     sleep_position: Literal['side', 'back', 'stomach', 'combination'] | None = None
     partner: bool | None = None
+    brand_choice: BrandChoice | None = None
     preferences: list[Preference] = Field(default_factory=list)
     delivery: DeliveryInterpretation | None = None
     delivery_date_expression: str | None = Field(default=None, description='Exact delivery date/timing phrase, unnormalized')
@@ -95,6 +102,9 @@ CANONICAL ATTRIBUTE REGISTRY:
 
 OBJECTIVE REQUIREMENTS:
 - Extract size, maximum budget, full five-digit US delivery ZIP (string, preserve leading zeros), sleep position, and partner when stated.
+- Put these objective answers only in their dedicated fields. Do not duplicate them as preferences or clarification needs.
+- An explicit statement such as "I like medium firm" is an actionable firmness preference even without a noun. Keep medium-firm distinct from medium and firm.
+- A question about a material or feature is educational unless the customer also states a preference or requirement for it.
 - Do not infer ZIP from user location. Unknown fields are null.
 
 PREFERENCES AND SPECIFICATIONS:
@@ -175,7 +185,7 @@ def validate_preference(p: Preference) -> Preference:
     return p
 
 
-async def extract_requirements(customer_message: str, reference_date: date | None = None, *, structured_call=None) -> dict[str, Any]:
+async def extract_requirements(customer_message: str, reference_date: date | None = None, *, structured_call=None, previous_question=None) -> dict[str, Any]:
     """Return current-message patch. No date resolution and no state merge."""
     if not customer_message.strip():
         return {}
@@ -184,8 +194,18 @@ async def extract_requirements(customer_message: str, reference_date: date | Non
         for key, value in ATTRIBUTE_REGISTRY.items()
     )
     prompt = SYSTEM_PROMPT.replace('{registry}', registry)
+    from agent.brand_preferences import manufacturer_brands
+    prompt += ('\nKnown manufacturer brands: ' + ', '.join(manufacturer_brands()) +
+               '. Extract an explicitly requested brand as brand_choice, never as a product feature. '
+               '“Serta only” or “specifically looking for Serta” is ONLY; “I prefer Serta” is PREFER. '
+               'Use CLEAR only when the customer explicitly opens the search to any brand. '
+               'Do not extract a brand choice from informational questions.')
     prompt += f'\nRetailer reference date: {(reference_date or date.today()).isoformat()}. Use this for relative dates.'
     messages = [('system', prompt), ('human', customer_message)]
+    if previous_question:
+        messages = [('system', prompt + '\nUse the preceding advisor question to interpret short answers. '
+                     'Extract only facts supplied by the current customer message and preserve its verbatim evidence.'),
+                    ('ai', previous_question), ('human', customer_message)]
     if structured_call:
         result = await structured_call(ExtractedRequirements, messages)
     else:
@@ -194,6 +214,14 @@ async def extract_requirements(customer_message: str, reference_date: date | Non
         result = await structured.ainvoke(messages)
     result.preferences = [validate_preference(p) for p in result.preferences]
     patch = result.model_dump(mode='json', exclude_none=True, exclude_unset=True)
+    if choice := patch.pop('brand_choice', None):
+        name = choice['name'].strip().upper()
+        evidence = choice['evidence'].strip().casefold()
+        if evidence and evidence in customer_message.casefold():
+            if choice['mode'] == 'CLEAR':
+                patch['brand_choice'] = None
+            elif name in manufacturer_brands() and name.casefold() in evidence:
+                patch['brand_choice'] = {'name': name, 'mode': choice['mode']}
     from .delivery_interpretation import validate_interpretation
     patch = validate_interpretation(customer_message, patch, reference_date or date.today())
     if not patch.get('preferences'):

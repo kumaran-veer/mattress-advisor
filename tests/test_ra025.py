@@ -4,14 +4,155 @@ from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, patch
 from agent.evidence_registry import reference_ok, registry
-from agent.recommendation_agent import advise
+from agent.recommendation_agent import advise, completion_token_limit
 from agent.recommendation_runtime import (
     ApiBudget, EvaluationLimitReached, EvaluationUsage, investigation_context,
 )
-from agent.generalized_reasoning import comparison_order, evidence_contains_quote, interpret, obligations, run, same_blend_different_weight
-from agent.verified_findings import documented_firmness, documented_preference_source, documented_warranty_duration
+from agent.generalized_reasoning import comparison_order, evidence_contains_quote, featured_shortlist, interpret, obligations, run, same_blend_different_weight
+from agent.verified_findings import documented_adjustable_base, documented_firmness, documented_preference_source, documented_warranty_duration
 
 class Refinement(unittest.IsolatedAsyncioTestCase):
+    def test_adjustable_base_field_requires_scoped_boolean_and_source(self):
+        def record(flag, applicability="MODEL_WIDE", quote="ADJUSTABLE FRIENDLY"):
+            return {"source_type": "STRUCTURED", "content": {"attributes": {
+                "adjustable_base_compatible": {"status": "KNOWN", "values": [
+                    {"value_boolean": flag, "applicability": applicability,
+                     "evidence": [{"quote": quote}]},
+                ]},
+            }}}
+
+        self.assertEqual(documented_adjustable_base({"serta": record(True)}),
+                         (True, "serta", "ADJUSTABLE FRIENDLY"))
+        self.assertIsNone(documented_adjustable_base({"size_only": record(True, "SIZE_SPECIFIC")}))
+        self.assertIsNone(documented_adjustable_base({"unsourced": record(True, quote="")}))
+        self.assertIsNone(documented_adjustable_base({"text_flag": record("true")}))
+        self.assertIsNone(documented_adjustable_base({"first": record(True), "second": record(False)}))
+
+    def test_featured_shortlist_preserves_cheaper_premium_comparators_and_unknowns(self):
+        rows = [{"candidate": {"sku": sku, "price": price, "currency": "USD"},
+                 "fulfillment": {"earliest_delivery_date": "2099-12-05"}}
+                for sku, price in [("A", 100), ("B", 110), ("C", 120), ("D", 130), ("E", 140), ("F", 150)]]
+        requirements = [{"id": "R1", "requirement_type": "PREFERENCE"}]
+        findings = {(sku, "R1"): {"verified_finding": "DOCUMENTED_FIRMNESS",
+                                  "knowledge_status": "KNOWN",
+                                  "alignment": "STRONG" if sku in "ABC" else "WEAK"}
+                    for sku in "ABCDEF"}
+        findings["E", "R1"]["verified_finding"] = None
+        kept, deferred = featured_shortlist(rows, requirements, findings)
+        self.assertEqual({r["candidate"]["sku"] for r in kept}, set("ABCDE"))
+        self.assertEqual(deferred, ["F"])
+        self.assertEqual(featured_shortlist(rows[:3], requirements, findings)[1], [])
+
+    async def test_medium_firm_neutral_comparison_keeps_verified_conflict(self):
+        rows = [{"category": "TOP_MATCH", "product_sku": sku,
+                 "candidate": {"sku": sku, "price": price}}
+                for sku, price in [("A", 3649), ("B", 1799)]]
+        records = {ref: {"source_type": "CATALOG", "product_skus": [sku],
+                         "content": {"canonical": {"firmness": {"field": "Firmness", "value": value}}}}
+                   for ref, sku, value in [("a1", "A", "Firm"), ("a2", "A", "Extra firm"),
+                                            ("b", "B", "Medium")]}
+        requirements = [{"id": "R1", "description": "Medium-firm feel", "requirement_type": "PREFERENCE",
+                         "attribute_codes": ["overall_firmness"], "firmness_target": "MEDIUM_FIRM"}]
+
+        async def plan(_, context):
+            if context["phase"] == "ASSESSMENT":
+                return {"assessments": [
+                    {"sku": sku, "requirement_id": "R1", "knowledge_status": "KNOWN",
+                     "alignment": "STRONG" if sku == "B" else "CONTRARY",
+                     "confidence": "HIGH", "reason": "Documented value.",
+                     "evidence_refs": [ref], "limitations": []}
+                    for sku, ref in [("A", "a1"), ("B", "b")]
+                ]}
+            self.assertEqual(context["phase"], "COMPARISON")
+            return {"comparisons": {"P1": {"preferred_sku": "A", "overall_reason": "Proposed premium.",
+                     "tradeoffs": [], "preference_comparisons": {"R1": {
+                         "alignment_outcome": "UNCERTAIN", "reason": "Proposed comparison.",
+                     }}}}}
+
+        result, accepted, stages, _ = await run(
+            plan, {"evidence_registry": records, "preference_obligations": {}}, rows, requirements,
+            {}, [], [], [], [], [], [], verify_grounding=True,
+        )
+        self.assertEqual(stages["RANKING"], "PASS")
+        self.assertEqual(result["ranked_skus"], ["B", "A"])
+        self.assertEqual(accepted["assessments"][0]["knowledge_status"], "CONFLICTING")
+        self.assertFalse(accepted["verified_premiums"])
+        async def assessment_only(prompt, context):
+            self.assertEqual(context["phase"], "ASSESSMENT")
+            return await plan(prompt, context)
+
+        result, accepted, stages, _ = await run(
+            assessment_only, {"evidence_registry": records, "preference_obligations": {}}, rows, requirements,
+            {}, [], [], [], [], [], [], verify_grounding=True, optimize=True,
+        )
+        self.assertEqual(stages["RANKING"], "PASS")
+        self.assertEqual(result["ranked_skus"], ["B", "A"])
+        self.assertEqual(accepted["assessments"][1]["alignment"], "WEAK")
+        self.assertEqual(accepted["comparison_scope"]["model_comparison_count"], 0)
+        self.assertFalse(accepted["verified_premiums"])
+
+    async def test_commercial_only_ranking_never_claims_preference_fit(self):
+        rows = [{"category": category, "candidate": {"sku": sku, "price": price}}
+                for category, sku, price in [
+                    ("TOP_MATCH", "A", 1500), ("TOP_MATCH", "B", 900),
+                    ("RECOMMENDED_ALTERNATIVE", "C", 1750),
+                ]]
+        plan = AsyncMock()
+        decision, accepted, stages, _ = await run(
+            plan, {"evidence_registry": {}}, rows, [], {}, [], [], [], [], [], [],
+            verify_grounding=True, optimize=True,
+        )
+        plan.assert_not_awaited()
+        self.assertEqual(decision["ranked_skus"], ["B", "A"])
+        self.assertEqual(accepted["verified_premiums"], [])
+        self.assertEqual(stages["RANKING"], "PASS")
+
+    async def test_price_premium_cannot_use_known_nonmatching_firmness(self):
+        rows = [{'category': 'TOP_MATCH', 'product_sku': sku,
+                 'candidate': {'sku': sku, 'price': price}}
+                for sku, price in [('A', 3899), ('B', 2599)]]
+        req = [{'id': 'R1', 'description': 'Firm feel', 'requirement_type': 'PREFERENCE',
+                'attribute_codes': ['overall_firmness'], 'firmness_target': 'FIRM'}]
+        for lower_label, expected in [('Soft', 'UNCERTAIN'), ('Firm', 'WORSE')]:
+            records = {sku: {'source_type': 'CATALOG', 'product_skus': [sku], 'content': {
+                'canonical': {'firmness': {'field': 'Firmness', 'value': label}}}}
+                for sku, label in [('A', 'Medium'), ('B', lower_label)]}
+
+            async def plan(_, context):
+                if context['phase'] == 'ASSESSMENT':
+                    return {'assessments': [
+                        {'sku': sku, 'requirement_id': 'R1', 'knowledge_status': 'KNOWN',
+                         'alignment': 'STRONG' if label == 'Firm' else 'CONTRARY',
+                         'confidence': 'HIGH', 'reason': label, 'evidence_refs': [sku], 'limitations': []}
+                        for sku, label in [('A', 'Medium'), ('B', lower_label)]
+                    ]}
+                if context['phase'] == 'COMPARISON':
+                    self.assertEqual(context['required_pairs'][0]['required_alignment']['R1'], expected)
+                    return {'comparisons': {'P1': {'preferred_sku': 'A', 'overall_reason': 'A costs more.',
+                        'tradeoffs': [], 'preference_comparisons': {'R1': {
+                            'alignment_outcome': 'A', 'reason': 'A claims a firmness advantage.',
+                        }}}}}
+                self.assertEqual(context['phase'], 'COMPARISON_GROUNDING')
+                self.assertFalse(context['premium_pairs'])
+                return {'issues': []}
+
+            result, accepted, stages, _ = await run(
+                plan, {'evidence_registry': records, 'preference_obligations': {}},
+                rows, req, {}, [], [], [], [], [], [], verify_grounding=True,
+            )
+            self.assertEqual(stages['RANKING'], 'PASS')
+            self.assertEqual(result['ranked_skus'], ['B', 'A'])
+            self.assertFalse(accepted['verified_premiums'])
+
+    def test_comparison_review_reserves_space_for_all_required_premium_verdicts(self):
+        state = {"premium_pairs": dict.fromkeys(range(12))}
+        self.assertEqual(completion_token_limit("COMPARISON_GROUNDING", state, True), 4096)
+        self.assertEqual(completion_token_limit("COMPARISON_GROUNDING", {}, True), 1024)
+        self.assertEqual(completion_token_limit("ASSESSMENT_GROUNDING", state, True), 1024)
+        self.assertEqual(completion_token_limit("COMPARISON_GROUNDING", {
+            "premium_pairs": dict.fromkeys(range(40)),
+        }, True), 8192)
+
     async def test_cycle_repair_requires_one_verified_tradeoff_at_equal_priority(self):
         rows = [{'category':'TOP_MATCH','product_sku':sku,'candidate':{'sku':sku,'price':price}}
                 for sku, price in [('A',2700), ('B',2600), ('C',1300)]]
@@ -287,7 +428,7 @@ class Refinement(unittest.IsolatedAsyncioTestCase):
         )
         self.assertEqual(stages['RANKING'],'PASS')
         self.assertNotIn('Unsuitable',result['ranking_rationale']['V'])
-        self.assertIn('Suitability for side sleeping is unverified.',result['ranking_rationale']['V'])
+        self.assertIn('I couldn’t verify whether it’s suitable for side sleeping.',result['ranking_rationale']['V'])
 
     async def test_unresolved_sleep_position_without_catalog_listing_uses_verified_scope(self):
         rows = [{'category':'TOP_MATCH','product_sku':'X','candidate':{'sku':'V','price':100}}]
@@ -324,7 +465,7 @@ class Refinement(unittest.IsolatedAsyncioTestCase):
                     self.assertEqual(finding['knowledge_status'], reported_status)
                     self.assertEqual(finding['alignment'], 'UNKNOWN')
                     self.assertEqual(finding['evidence_refs'], ['catalog'])
-                    self.assertIn('Suitability for side sleeping is unverified.', result['ranking_rationale']['V'])
+                    self.assertIn('I couldn’t verify whether it’s suitable for side sleeping.', result['ranking_rationale']['V'])
                     self.assertNotIn('unsuitable', result['ranking_rationale']['V'])
 
     async def test_other_positions_are_valid_context_for_unknown_side_sleep_premium(self):
@@ -455,8 +596,9 @@ class Refinement(unittest.IsolatedAsyncioTestCase):
                     self.assertEqual(stages['RANKING'],'PASS')
                     self.assertEqual(accepted['verified_premiums'][0]['basis'],'DIRECT_CUSTOMER_FIT')
                     self.assertEqual(result['ranked_skus'],['A','B'])
+                    self.assertIn('firm feel, which matches your preference', result['ranking_rationale']['A'])
                     if lower_alignment == 'WEAK':
-                        self.assertIn('assessed as a weak fit', result['ranking_rationale']['B'])
+                        self.assertIn('medium feel, which only partly matches what you prefer', result['ranking_rationale']['B'])
                 else:
                     self.assertEqual(stages['COMPARISON'],'FAILED')
                     self.assertFalse(result)
@@ -512,6 +654,11 @@ class Refinement(unittest.IsolatedAsyncioTestCase):
                                         'alignment_outcome':'A','reason':'Firm matches the preference.',
                                     }}}}}
                             if phase == 'COMPARISON_GROUNDING':
+                                fields = context['output_schema']['properties']['premium_verdicts']['properties']['P1']['properties']
+                                self.assertEqual(fields['higher_ref']['enum'], ['firm'])
+                                self.assertEqual(fields['lower_ref']['enum'], ['medium'])
+                                self.assertEqual(fields['lower_field']['enum'], ['OVERALL_FIRMNESS'])
+                                self.assertEqual(fields['lower_quote']['enum'], [''])
                                 return {'issues':[],'premium_verdicts':{'P1':{
                                     'verdict':'SUPPORTED','requirement_id':'R1',
                                     'basis':'DOCUMENTED_POSITIVE_VS_UNKNOWN',

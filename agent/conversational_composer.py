@@ -54,6 +54,7 @@ def acknowledge_update(previous, current, language, message):
             "firm": ("a firmer feel", "un accueil plus ferme"),
             "soft": ("a softer feel", "un accueil plus souple"),
             "medium": ("a medium feel", "un accueil intermédiaire"),
+            "medium-firm": ("a medium-firm feel", "un accueil moyennement ferme"),
         }
         excerpt = " ".join((item.get("evidence") or "").split())
         stated = re.fullmatch(r"i prefer a (firm|soft)er (?:feel|mattress)",
@@ -76,6 +77,15 @@ def acknowledge_update(previous, current, language, message):
                                    else f"I’ve noted “{excerpt}.”")
     if acknowledgments:
         return " ".join(acknowledgments)
+    if changed("brand_choice"):
+        choice = current["brand_choice"]
+        brand = choice["name"].title()
+        if choice["mode"] == "ONLY":
+            return f"Je chercherai uniquement chez {brand}." if french else f"I’ll look for {brand} mattresses only."
+        return f"Je retiens votre préférence pour {brand}." if french else f"I’ll keep your preference for {brand} in mind."
+    if previous.get("brand_choice") and current.get("brand_choice") is None:
+        return ("Je vais aussi vérifier les autres marques." if french
+                else "I’ll check other brands using the same shopping details.")
     if changed("size"):
         size = current["size"]
         return (f"Cherchons un matelas de taille {size}." if french

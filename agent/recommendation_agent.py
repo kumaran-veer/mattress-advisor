@@ -171,7 +171,57 @@ def classify(c, atp, req, checks):
     category='UNSUITABLE' if blocked else 'UNVERIFIED_MATCH' if unknown else 'RECOMMENDED_ALTERNATIVE' if deviations else 'TOP_MATCH'
     return {'category':category,'deviations':deviations,'unknown':unknown,'blocked':blocked}
 
-async def advise(req, call, plan, max_steps=8, tool_schemas=None, comparative_enforcement=False, generalized=False, *, verify_grounding=False):
+def tradeoff_candidate(row, budget):
+    if row['category'] != 'RECOMMENDED_ALTERNATIVE' or len(row['deviations']) != 1:
+        return False
+    deviation = row['deviations'][0]
+    if deviation['constraint'] == 'budget':
+        return bool(budget and 0 < parse_price(deviation['difference']) <= min(budget / 10, Decimal('300')))
+    if deviation['constraint'] == 'delivery':
+        days = (date.fromisoformat(deviation['actual']) - date.fromisoformat(deviation['requested'])).days
+        return 0 < days <= 7
+    return False
+
+
+def verification_ready(decision, investigation_complete, stages, verify_grounding):
+    return bool(verify_grounding and decision and investigation_complete
+                and all(stages.get(stage) == 'PASS' for stage in ('ASSESSMENT', 'COMPARISON', 'RANKING')))
+
+
+def verified_tradeoff_alternatives(rows, top, findings, requirements):
+    if not top:
+        return []
+    reference = top[0]
+    baseline_sku = reference['candidate']['sku']
+    matrix = {(finding['sku'], finding['requirement_id']): finding for finding in findings}
+    results = []
+    for row in sorted(rows, key=lambda item: parse_price(item['candidate']['price'])):
+        sku = row['candidate']['sku']
+        if any(matrix.get((sku, r['id']), {}).get('mandatory_satisfied') != 'YES'
+               for r in requirements if r['requirement_type'] in {'MANDATORY', 'EXCLUSION'}):
+            continue
+        for req in requirements:
+            if req['requirement_type'] != 'PREFERENCE':
+                continue
+            finding = matrix.get((sku, req['id']), {})
+            baseline = matrix.get((baseline_sku, req['id']), {})
+            if not (finding.get('knowledge_status') == 'KNOWN' and finding.get('alignment') == 'STRONG'
+                    and finding.get('evidence_refs') and baseline.get('alignment') in {'UNKNOWN', 'CONTRARY', 'WEAK'}):
+                continue
+            if finding.get('verified_finding') not in {'DOCUMENTED_FIRMNESS', 'CATALOG_SLEEP_POSITION'}:
+                continue
+            criterion = req.get('desired_outcome') or req['description']
+            baseline_label = {'CONTRARY':'has a documented mismatch', 'WEAK':'has weaker documented fit',
+                              'UNKNOWN':'has no verified match'}[baseline['alignment']]
+            results.append({**row, 'comparison_sku':baseline_sku, 'evidence_refs':finding['evidence_refs'],
+                            'criterion':criterion, 'documented_fit':finding['reason'],
+                            'comparison_name':reference['candidate'].get('name') or baseline_sku,
+                            'comparison_fit':baseline_label, 'comparison_price':reference['candidate']['price']})
+            break
+    return results[:2]
+
+
+async def advise(req, call, plan, max_steps=8, tool_schemas=None, comparative_enforcement=False, generalized=False, *, verify_grounding=False, optimize_retrieval=False):
     req=dict(req); req['size']=normalize_mattress_size(req.get('size'))
     missing=[k for k in ('size','postal_code','delivery_date') if not req.get(k)]
     if missing: return {'status':'NEEDS_INPUT','missing':missing}
@@ -205,10 +255,15 @@ async def advise(req, call, plan, max_steps=8, tool_schemas=None, comparative_en
         except Exception as exc:
             trace.append({'tool':name,'arguments':args,'status':'ERROR','error_type':type(exc).__name__}); raise
     try:
+        from agent.brand_preferences import filter_brand
+        brand = req.get('brand_choice')
         cat,_=await invoke('search_products',{'size':req['size'],'postal_code':req['postal_code'],'budget':None})
         if cat.get('source')!='BIGCOMMERCE': raise ValueError('Invalid catalog source')
-        candidates=validate_catalog_response(cat,{'size':req['size'],'postal_code':req['postal_code']})
-        if not candidates: return {'status':'NO_CANDIDATES','trace':trace}
+        candidates=filter_brand(validate_catalog_response(cat,{'size':req['size'],'postal_code':req['postal_code']}), brand)
+        if not candidates:
+            if brand and brand['mode'] == 'ONLY':
+                return {'status':'NO_BRAND_MATCH','brand':brand['name'],'trace':trace}
+            return {'status':'NO_CANDIDATES','trace':trace}
         if len(candidates)>100: return {'status':'SCOPE_LIMIT','trace':trace,'count':len(candidates)}
         items=[{'sku':c['sku'],'quantity':1} for c in candidates]
         atp,_=await invoke('check_fulfillment_feasibility',{'items':items,'postal_code':req['postal_code'],'requested_delivery_date':req['delivery_date']})
@@ -231,7 +286,16 @@ async def advise(req, call, plan, max_steps=8, tool_schemas=None, comparative_en
         parent=mappings.get(c['product_id']); line=lines[c['sku']]
         rows.append({'candidate':c,'product_sku':parent,'fulfillment':line,**classify(c,line,req,checks.get(parent,{}))})
     decision={}; seen=set(); planner_trace=[]; feedback=[]; validation_trace=[]; rejected=set(); tool_validation_trace=[]
+    if brand and brand['mode'] == 'ONLY' and all(row['category'] == 'UNSUITABLE' for row in rows):
+        return {'status':'NO_BRAND_MATCH','brand':brand['name'],'trace':trace}
+    stretch = sorted(
+        (r for r in rows if tradeoff_candidate(r, parse_price(req.get('budget')))),
+        key=lambda r: parse_price(r['candidate']['price']),
+    )[:2] if generalized and req.get('show_tradeoff_alternatives') is True else []
     eligible=[r for r in rows if r['category']=='TOP_MATCH' or (not generalized and r['category']!='UNSUITABLE')]
+    eligible.extend(stretch)
+    if not eligible and brand and brand['mode'] == 'ONLY':
+        return {'status':'NO_BRAND_MATCH','brand':brand['name'],'trace':trace}
     eligible_ids={str(r['candidate']['product_id']) for r in eligible}
     skus=list(dict.fromkeys(r['product_sku'] for r in eligible if r['product_sku']))
     compact={'T1':{pid: {k:v for k,v in q.items() if k!='raw_custom_fields'} for pid,q in cat.get('product_evidence',{}).items() if pid in eligible_ids}}
@@ -258,12 +322,25 @@ async def advise(req, call, plan, max_steps=8, tool_schemas=None, comparative_en
             'Finish is an action, not a tool.'
         )
     structural_corrections=[]; coverage_feedback_sent=False; finish_feedback=[]; recovery=False; recovery_failures=0; recovery_trace=[]
+    if optimize_retrieval and generalized and skus and 'get_product_attributes' in state['mcp_tool_schemas']:
+        codes = sorted({code for requirement in requirements for code in requirement['attribute_codes']})
+        if codes:
+            name = 'get_product_attributes'
+            args = normalize_tool(name, {'product_skus': skus, 'attribute_codes': codes}, eligible, req['size'])
+            try:
+                data, ref = await invoke(name, args)
+                compact[ref] = compact_result(name, data)
+                seen.add(json.dumps([name, args], sort_keys=True))
+            except Exception:
+                warnings.append('Batch attribute lookup failed; continuing with the normal investigation.')
     for _ in range(max_steps):
         state['evidence_coverage']=coverage(compact,eligible,trace)
         state['investigation_gaps']={} if generalized else investigation_gaps(compact,eligible,trace,req.get('preferences',[]))
         state['evidence_registry']=registry(compact,eligible,scoped_catalog=generalized)
         state['preference_obligations']=(gen.obligations(compact,eligible,trace,requirements,tool_schemas) if generalized else preference_obligations(compact,eligible,trace,req.get('preferences',[]),tool_schemas))
         options=recovery_options(state['preference_obligations'],state['investigation_gaps'],tool_schemas)
+        if optimize_retrieval and generalized and not pending_tool_failure and not options['product_skus']:
+            stop_reason='COVERAGE_COMPLETE'; break
         recovery=recovery and bool(options['product_skus'])
         if recovery and not options['tools']:
             stop_reason='RECOVERY_UNAVAILABLE'; break
@@ -378,7 +455,7 @@ async def advise(req, call, plan, max_steps=8, tool_schemas=None, comparative_en
     state['product_evidence_dossiers']=dossier(state['evidence_registry'],state['preference_obligations'],compact['T1'],eligible)
     accepted_stages={}; stage_status={}; omitted_alternatives=[]
     if eligible and generalized:
-        decision,accepted_stages,stage_status,omitted_alternatives=await gen.run(plan,state,eligible,requirements,compact,synthesis_attempts,synthesis_errors,synthesis_trace,correction_trace,validation_trace,planner_trace,verify_grounding=verify_grounding)
+        decision,accepted_stages,stage_status,omitted_alternatives=await gen.run(plan,state,eligible,requirements,compact,synthesis_attempts,synthesis_errors,synthesis_trace,correction_trace,validation_trace,planner_trace,verify_grounding=verify_grounding,optimize=optimize_retrieval)
         if not decision: warnings.append('Generalized synthesis incomplete; commercial fallback suppressed for mandatory requirements')
     elif eligible and comparative_enforcement and req.get('preferences'):
         from agent.staged_reasoning import run
@@ -441,7 +518,9 @@ async def advise(req, call, plan, max_steps=8, tool_schemas=None, comparative_en
         assessment['mandatory_satisfied'] == 'UNKNOWN'
         for assessment in accepted_stages.get('assessments', [])
     )
-    alternatives=[]
+    alternatives = verified_tradeoff_alternatives(
+        stretch, top, accepted_stages.get('assessments', []), requirements,
+    ) if stretch and verification_ready(decision, investigation_complete, stage_status, verify_grounding) else []
     for a in decision.get('alternatives',[]) if isinstance(decision.get('alternatives'),list) else []:
         if not isinstance(a,dict): continue
         r=next((r for r in rows if r['candidate']['sku']==a.get('sku') and r['category']=='RECOMMENDED_ALTERNATIVE'),None)
@@ -450,7 +529,18 @@ async def advise(req, call, plan, max_steps=8, tool_schemas=None, comparative_en
             alternatives.append({**r,'evidence_refs':refs,'preference_assessments':decision.get('assessments',{}).get(r['candidate']['sku'],[]),'benefit':a['benefit'],'comparison_sku':a['comparison_sku'],'benefit_requires_review':True})
     return {'status':'COMPLETE' if (not eligible and not any(r['category']=='UNVERIFIED_MATCH' for r in rows)) or (decision and investigation_complete and not unresolved_mandatory) else 'PARTIAL','top_matches':[{**r,'ranking_metadata':rank_meta[r['candidate']['sku']],'preference_assessments':decision.get('assessments',{}).get(r['candidate']['sku'],[]),'ranking_rationale':decision.get('ranking_rationale',{}).get(r['candidate']['sku'])} for r in top[:3]],'recommended_alternatives':alternatives[:2],'unverified_matches':[r for r in rows if r['category']=='UNVERIFIED_MATCH'],'evaluations':[{**r,'preference_assessments':decision.get('assessments',{}).get(r['candidate']['sku'],[]),'ranking_rationale':decision.get('ranking_rationale',{}).get(r['candidate']['sku'])} for r in rows],'trace':trace,'evidence':evidence,'warnings':warnings,'planner_trace':planner_trace,'validation_trace':validation_trace,'tool_validation_trace':tool_validation_trace,'investigation_trace':investigation_trace,'investigation_stop':stop_reason,'investigation_errors':investigation_errors,'evidence_registry':state['evidence_registry'],'evidence_coverage':state['evidence_coverage'],'structural_corrections':structural_corrections,'investigation_gaps':state['investigation_gaps'],'finish_feedback':finish_feedback,'recovery_trace':recovery_trace,'ranking_metadata':rank_meta,'premium_comparisons':comparative.output_comparisons(decision,eligible) if comparative_enforcement else [],'comparative_policy_status':('PASS' if decision else 'NOT_VALIDATED') if comparative_enforcement and req.get('preferences') else 'NOT_APPLICABLE','preference_obligations':state['preference_obligations'],'stage_status':stage_status,'requirements':requirements,'generalized_reasoning':generalized,'validated_intermediate_results':accepted_stages,'omitted_alternatives':omitted_alternatives,'synthesis_errors':synthesis_errors,'synthesis_attempts':synthesis_attempts,'synthesis_trace':synthesis_trace,'correction_trace':correction_trace,'personalization_complete':bool(decision) and all(x.get('status')!='UNKNOWN' for entries in decision.get('assessments',{}).values() for x in entries),'ranking_mode':'LLM' if decision else 'NO_VALIDATED_RECOMMENDATION' if generalized else 'COMMERCIAL_FALLBACK'}
 
-async def live(req, generalized=True, api_budget=None):
+def completion_token_limit(phase, state, generalized):
+    if not generalized:
+        return 8192
+    if phase == "COMPARISON_GROUNDING":
+        # The schema requires a complete structured verdict for every premium pair.
+        return min(8192, 1024 + 256 * len(state.get("premium_pairs", {})))
+    if phase == "INVESTIGATION" or phase.endswith("_GROUNDING"):
+        return 1024
+    return 8192
+
+
+async def live(req, generalized=True, api_budget=None, progress=None):
     from agent.mcp_client import local_mcp_session
     from openai import AsyncOpenAI
     from agent.recommendation_runtime import ApiBudget
@@ -458,6 +548,10 @@ async def live(req, generalized=True, api_budget=None):
     client=AsyncOpenAI(timeout=90,max_retries=0)
     async with local_mcp_session() as session:
         async def call(name,args):
+            if progress and name == 'search_products':
+                progress('catalog', size=args.get('size'))
+            if progress and name == 'check_fulfillment_feasibility':
+                progress('delivery', postal_code=args.get('postal_code'))
             if name in ('search_manufacturer_knowledge','search_mattress_knowledge'):
                 budget.reserve_embedding(args['query'])
             result=await asyncio.wait_for(session.call_tool(name,arguments=args),timeout=180)
@@ -468,10 +562,13 @@ async def live(req, generalized=True, api_budget=None):
             return json.loads(data) if isinstance(data,str) else data
         async def plan(prompt,state):
             phase = state.get('phase', 'UNKNOWN')
-            limit = 1024 if generalized and (phase == 'INVESTIGATION' or phase.endswith('_GROUNDING')) else 8192
+            if progress and phase == 'COMPARISON':
+                progress('comparison')
+            limit = completion_token_limit(phase, state, generalized)
             kwargs=dict(model=os.getenv('RA02_MODEL','gpt-4o'),messages=[{'role':'system','content':prompt},{'role':'user','content':json.dumps(state,default=str,ensure_ascii=False)}],response_format=({'type':'json_schema','json_schema':{'name':'recommendation','strict':True,'schema':state['output_schema']}} if 'output_schema' in state else {'type':'json_object'}),temperature=0,max_completion_tokens=limit)
             response=await budget.request(client.chat.completions.create,kwargs,state.get('phase','UNKNOWN'),metrics)
             choice=response.choices[0]
+            metrics[-1]['finish_reason'] = choice.finish_reason
             if choice.finish_reason!='stop': raise ValueError('Planner finish_reason='+str(choice.finish_reason))
             if getattr(choice.message,'refusal',None): raise ValueError('Planner refused response')
             if not choice.message.content: raise ValueError('Planner returned empty content')
@@ -479,7 +576,7 @@ async def live(req, generalized=True, api_budget=None):
         listed=await session.list_tools()
         schemas={t.name:t.inputSchema for t in listed.tools if t.name in OPTIONAL}
         try:
-            result=await advise(req,call,plan,tool_schemas=schemas,comparative_enforcement=True,generalized=generalized,verify_grounding=generalized)
+            result=await advise(req,call,plan,tool_schemas=schemas,comparative_enforcement=True,generalized=generalized,verify_grounding=generalized,optimize_retrieval=True)
             result['api_metrics']=metrics
             return result
         finally:

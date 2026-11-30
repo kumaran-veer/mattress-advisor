@@ -3,6 +3,7 @@ from typing import Any, TypedDict
 
 class AdvisorState(TypedDict, total=False):
     customer_message: str
+    confirmed_choice: dict[str, str] | None
     customer_acknowledgment: str
     requirements: dict[str, Any]
     requirements_version: int
@@ -18,6 +19,7 @@ class AdvisorState(TypedDict, total=False):
     question_history: list[dict[str, Any]]
     conversation_turn: int
     selected_question_target: str | None
+    grouped_question_targets: list[str]
     question_kind: str | None
     question_fallback: str | None
     customer_intent: str

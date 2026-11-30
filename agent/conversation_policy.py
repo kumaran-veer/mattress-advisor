@@ -23,6 +23,7 @@ _EXPLANATORY = re.compile(
     r"(?:can you |could you |please )?explain\b|"
     r"how (?:does|do|is|are|can|should)\b|"
     r"why (?:does|do|is|are)\b|"
+    r"should (?:i|we) (?:buy|choose|consider|look for)\b|"
     r"(?:tell me|help me understand) (?:about|what|how)\b)", re.I)
 _EXPLANATORY_DOMAIN = re.compile(
     r"\b(mattress(?:es)?|bed(?:ding)?|motion isolation|motion transfer|"
@@ -74,6 +75,8 @@ async def classify_intent(message: str, requirements: dict | None = None, *, pre
     messages = [
         ('system', 'Classify the CURRENT customer shopping intent, not the overall session. '
          'GUIDANCE: asks to understand a mattress concept or requests educational advice. '
+         'Asking whether a mattress type or material would suit them is GUIDANCE, even when '
+         'the customer also states a preference. Answer the educational question before collecting shopping details. '
          'DISCOVER: wants to start shopping, needs help choosing, or provides a preference without asking for an explanation. '
          'FULFILLMENT: asks about delivery feasibility, availability or a deadline. '
          'BROWSE: asks to see, find or recommend products. COMPARE: asks to compare products. '
@@ -112,19 +115,50 @@ def fallback_intent(message: str) -> dict:
         intent = 'DISCOVER'
     return {'intent': intent, 'reason': 'deterministic_fallback'}
 
-def normalize_patch(message: str, patch: dict) -> dict:
+def normalize_patch(message: str, patch: dict, *, firmness_answer: bool = False) -> dict:
     """Conservative, evidence-based repairs to *explicit* current-turn facts.
 
     No claim that sleeping hot proves a particular product cooling threshold.
     Preserve extractor's other attributes, including inferred pressure relief.
     """
     result = deepcopy(patch)
+    from agent.catalog_policy import normalize_mattress_size
+    pair = re.fullmatch(r'\s*([a-z _-]+?)\s*(?:,\s*|\s+and\s+|\s+)(?:zip\s+)?([0-9]{5})[.!\s]*', message or '', re.I)
+    if pair and (size := normalize_mattress_size(pair[1])):
+        result.update(size=size.replace(' ', '_'), postal_code=pair[2])
     preferences = result.setdefault('preferences', [])
+    size = result.get('size')
+    if size:
+        normalized_size = size.replace('_', ' ')
+        # The structured size filter already enforces the same affirmative requirement.
+        preferences[:] = [
+            p for p in preferences
+            if not (
+                p.get('operator') in ('eq', 'unspecified', None)
+                and (
+                    str(p.get('value') or '').casefold().replace('_', ' ') == normalized_size
+                    or (p.get('value') is None and p.get('source_type') == 'explicit_preference'
+                        and (p.get('raw_attribute') or '').strip().casefold() == f'{normalized_size} size')
+                )
+                and (p.get('attribute') or p.get('raw_attribute') or '').strip().casefold()
+                in {'size', 'mattress size', normalized_size, f'{normalized_size} size'}
+            )
+        ]
     m = message or ''
     firm = re.search(r'\b(?:prefer|like|want|looking for)\s+(?:a\s+)?(soft|medium(?:[- ]firm)?|firm)\s+(?:firmness|feel|mattress)\b', m, re.I)
-    if firm:
+    if not firm:
+        firm = re.fullmatch(r'\s*i\s+(?:like|prefer|want)\s+(?:a\s+)?(medium[- ]firm|medium|soft|firm)[.!\s]*', m, re.I)
+    if not firm and firmness_answer:
+        firm = re.fullmatch(
+            r'\s*(?:something\s+)?(extra[- ]firm|medium[- ]firm|medium[- ]soft|firm|medium|soft)[.!\s]*',
+            m, re.I,
+        )
+    if firm and not any(p.get('attribute') == 'firmness' and (
+        p.get('constraint_type') == 'hard' or p.get('source_type') == 'explicit_constraint'
+        or p.get('operator') in {'neq', 'not_in'}
+    ) for p in preferences):
         raw = firm.group(1).lower()
-        value = 'medium' if raw.startswith('medium') else raw
+        value = raw.replace(' ', '-')
         preferences[:] = [p for p in preferences if p.get('attribute') != 'firmness']
         preferences.append({'attribute': 'firmness', 'raw_attribute': firm.group(0),
                             'operator': 'eq', 'value': value, 'source_type': 'explicit_preference',

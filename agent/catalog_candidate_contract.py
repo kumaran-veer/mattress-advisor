@@ -46,6 +46,8 @@ class CatalogCandidate:
     delivery_promise_date: str | None = None
     source_system: str = "UNKNOWN"
     product_sku: str | None = None
+    brand_id: int | None = None
+    brand_name: str | None = None
 
     def __post_init__(self):
         if not self.sku.strip() or not self.product_id.strip() or not self.name.strip():
@@ -146,4 +148,6 @@ def make_candidate(data: Mapping[str, Any]) -> CatalogCandidate:
         attributes=evidence, delivery_promise_date=data.get("delivery_promise_date"),
         source_system=str(data.get("source_system", "UNKNOWN")),
         product_sku=data.get("product_sku"),
+        brand_id=data.get("brand_id") or None,
+        brand_name=data.get("brand_name"),
     )

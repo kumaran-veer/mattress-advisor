@@ -194,3 +194,29 @@ RA-03 is underway with the twenty-case acceptance matrix in [RA03_ACCEPTANCE.md]
 ### Live catalog UI
 
 The loopback advisor at port 8773 accepts free-form turns through the live graph and has a US$1 process cap. The conversation page uses a larger composer and a product carousel. Images prefer the exact BigCommerce variant and fall back to the same BigCommerce parent product when a variant image is absent. Card specifications come from BigCommerce. Captured controls, transcript export and diagnostics are absent from the customer page.
+
+### Shopper-facing recommendation explanation
+
+The live preview presents verified ranking reasons and preference evidence gaps in the recommendation reply. A read-only test confirmed both Serta King variants are listed within the US$3,700 budget and have zero available units in simulated fulfillment for ZIP 77479 by December 13. The manufacturer record confirms the Hush Graph Iced 1 is firm. The available evidence does not establish side-sleeper suitability.
+
+The US$4,000 King diagnostic replay exposed truncated premium-verdict output and then invalid firmness citations. The reviewer output limit now scales with required verdicts. Verified firmness references are constrained to each product's exact field in the review schema. Offline regressions passed. The bounded live run returned no verified recommendations before the preview allowance stopped it.
+
+The subsequent original five-turn US$4,000 King replay passed assessment, comparison, and ranking with three verified results and no logged validation errors. The recommendation explicitly disclosed the top pick's medium firmness as a mismatch with the requested firm feel.
+
+The live four-turn back-sleeper replay passed all recommendation stages after deriving firmness comparison from verified fields. It returned three recommendations and no verified stretch alternatives. The updated preview runs on port 8795.
+
+The prototype now offers more verified primary matches beyond the three featured cards. Brand variety breaks verified fit, price, and delivery ties. Live verification showed seven verified primary matches and a separate over-budget alternative on port 8796.
+
+The preview supports strict and preferred requests for documented manufacturer brands. Three live Serta cases verified strict filtering, mixed-brand preferences, and an explicit no-match response. The current local preview is on port 8800.
+
+The hosted preview on port 8804 includes model-specific cost estimates, batched evidence retrieval, and a price-ordering path for verified requests without comfort preferences. The live King and Serta checks passed. Preference-heavy comparison shortlisting remains pending.
+
+Application-only acceptance on November 30 passed 240 of 241 offline tests. Live RAG, catalog paging, firm King recommendations, Serta filtering and widening, and exact-SKU test-cart handoff worked. Medium-firm intake retained the preference, but comparison rejected documented conflicting firmness evidence. Application acceptance remains open. The BigCommerce guest gate prevented visual inspection of the cart contents, which the cart API verified.
+
+The evidence-first shortlist and host-verified neutral comparisons passed targeted offline and live King checks. The demo retained its featured, more, and budget-alternative cards and reduced model comparisons from 21 to nine. Wider live acceptance remains pending.
+
+The wider shortlist check passed live Serta-only filtering. Medium-firm comparison grounding remains inconsistent, and mandatory adjustable-base verification passed once and withheld recommendations on repeat. The process guard prevented a further medium-firm recommendation call. Wider semantic acceptance and a positive live premium case remain open.
+
+The wider shortlist acceptance gate passed on retest. The medium-firm King case returned verified shopping options with partial firmness fit, every displayed adjustable-base match had scoped compatibility evidence, and both the mandatory and dedicated premium cases validated the US$400 Hush 2 versus Hush 1 tradeoff. The earlier Serta-only pass completes the requested coverage. This retest did not rerun the entire application acceptance suite.
+
+The live shortlist preview is running at http://127.0.0.1:8810/. Four shopping turns verified the US$199-over-budget Kingsdown X2 in Good Alternatives, Add to Cart, and the exact King variant in the BigCommerce guest test cart.

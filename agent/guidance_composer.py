@@ -136,7 +136,7 @@ async def generate_consultative_guidance(*, message: str, requirements: dict,
 
     class Draft(BaseModel):
         opening: str = Field(min_length=12, max_length=230)
-        insights: list[Insight] = Field(max_length=2)
+        insights: list[Insight] = Field(max_length=3)
 
     from agent.conversational_composer import SALES_ASSOCIATE_VOICE
 
@@ -146,8 +146,9 @@ async def generate_consultative_guidance(*, message: str, requirements: dict,
         ('system', SALES_ASSOCIATE_VOICE +
          'Answer the actual customer concern in a warm, practical, concise way. '
          'Opening: one conversational sentence. When starting a shopping exchange, give a brief, direct offer of help, such as “Glad to help you find a mattress that suits how you sleep.” Put factual guidance in the insights. Avoid evaluating the customer’s question or repeating it. '
-         'Insights: give ONE concise practical explanation (a second only when it adds a distinct useful tradeoff), each supported by passage IDs. '
-         'Translate jargon into everyday language and connect features to the customer benefit. Do not restate the opening, repeat a point, or write textbook-style explanations. Aim for 35-65 words total before the separately generated question. '
+         'Acknowledge the material or feature the customer is considering and answer their question directly. '
+         'Give up to three distinct practical insights supported by passage IDs. When evidence permits, explain the benefit, the tradeoff, and what to check while shopping, tailored to the stated preferences. '
+         'Use plain language and avoid repetition. Aim for 70–105 words for an informational question with sufficient evidence. '
          'Keep measurements out unless the customer specifically asks for them. '
          'If the strategy is EXPLAIN_PREVIOUS_QUESTION, explain what the advisor was asking '
          'and give a concrete example from the passages. Make clear it is okay to be unsure. '
@@ -177,7 +178,7 @@ def validate_consultative_guidance(draft: Any, evidence: list[dict]) -> tuple[bo
     if not 12 <= len(opening) <= 230 or '?' in opening:
         return False, 'invalid_opening'
     insights = draft.get('insights')
-    if not isinstance(insights, list) or not 1 <= len(insights) <= 2:
+    if not isinstance(insights, list) or not 1 <= len(insights) <= 3:
         return False, 'invalid_insights'
     ids = {str(e['chunk_id']) for e in evidence}
     forbidden = re.compile(r'\b(in stock|available for delivery|guaranteed delivery|cures?|treats? (?:your )?pain)\b', re.I)
@@ -208,7 +209,7 @@ def render_consultative_guidance(draft: dict, evidence: list[dict], question: st
                                 'source_name': src.get('source_name'), 'source_url': src.get('source_url')})
                 seen.add(sid)
     # IDs stay in metadata; a future UI may render friendly source links.
-    paragraphs = [draft['opening'].strip(), ' '.join(x['text'].strip() for x in draft['insights'])]
+    paragraphs = [draft['opening'].strip(), *(x['text'].strip() for x in draft['insights'])]
     if question:
         paragraphs.append(question.strip())
     return '\n\n'.join(paragraphs), sources

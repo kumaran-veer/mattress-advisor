@@ -2,12 +2,12 @@
 * { box-sizing: border-box; }
 body { margin: 0; }
 header { background: #203e2e; color: #fffdf4; border-bottom: 4px solid #c8ac79; }
-.masthead { max-width: 860px; margin: auto; padding: 24px 20px; display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:16px; }
-.masthead h1 { font: 500 clamp(32px, 6vw, 47px)/1.08 Georgia, serif; margin:0; letter-spacing:-.035em; }
+.masthead { max-width: 860px; margin: auto; padding: 8px 20px; display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px; }
+.masthead h1 { font: 500 clamp(24px, 3.2vw, 34px)/1.08 Georgia, serif; margin:0; letter-spacing:-.035em; }
 .controls { display:flex; flex-wrap:wrap; align-items:center; gap:8px; }
 .controls button, .controls select { color:#203e2e; background:#fffdf4; }
 main { max-width: 860px; margin: 36px auto; padding: 0 20px; }
-.conversation-title { font: 500 clamp(29px, 6vw, 44px)/1.12 Georgia, serif; margin:0; letter-spacing:-.03em; }
+.conversation-title { font: 500 clamp(20px, 2.8vw, 26px)/1.15 Georgia, serif; margin:0; letter-spacing:-.02em; }
 p { color: #4c5c4f; }
 nav { display: flex; flex-wrap: wrap; gap: 8px; margin: 24px 0; }
 button, select, textarea { font: inherit; color: inherit; border: 1px solid #a6b2a5; border-radius: 8px; background: #fff; padding: 8px 12px; }
@@ -70,6 +70,7 @@ main { margin-block: 32px 56px; }
 .matched-spec { background: #e5efe1; border-radius: 6px; }
 .carousel-controls { display:flex; gap: 8px; align-items: center; justify-content: flex-end; margin: 4px 0 12px; }
 .carousel-controls button { display:grid; place-items:center; padding: 7px; min-width: 38px; min-height: 38px; }
+.carousel-controls button:disabled { background: #edece7; color: #6b7169; border-color: #d8d8d0; cursor: default; opacity: 1; }
 .carousel-controls output { min-width: 3.1em; text-align: center; color:#435748; }
 svg { display: inline-block; width: 19px; height: 19px; flex: none; stroke: currentColor; fill: none; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 .cart-button { background:#244734; color:white; border-color:#244734; }
@@ -83,7 +84,7 @@ svg { display: inline-block; width: 19px; height: 19px; flex: none; stroke: curr
 
 
 body { height: 100vh; height: 100dvh; display: grid; grid-template-rows: auto minmax(0, 1fr); }
-main { width: 100%; min-height: 0; margin-block: 0; padding-block: clamp(12px, 2.5vh, 28px) 12px; display: grid; grid-template-rows: auto auto minmax(0, 1fr); gap: 12px; }
+main { width: 100%; min-height: 0; margin-block: 0; padding-block: clamp(8px, 1.3vh, 14px) 12px; display: grid; grid-template-rows: auto auto auto minmax(0, 1fr); gap: 12px; }
 .conversation-title { margin: 0; }
 .input-row { align-items: flex-end; }
 .input-row textarea { height: clamp(88px, 18dvh, 160px); padding: 12px 16px; resize: none; }
@@ -98,3 +99,28 @@ main { width: 100%; min-height: 0; margin-block: 0; padding-block: clamp(12px, 2
 }
 
 .conversation-exchange { display: grid; gap: 12px; min-width: 0; }
+
+.progress-slot:has(#advisor-progress[hidden]):has(#cart-status:empty) { display: none; }
+.progress-slot #cart-status { margin: 0 4px; }
+.progress-slot #cart-status:not(:empty) { overflow-wrap: anywhere; }
+.progress-slot .advisor-progress { margin: 0 4px; }
+.cart-button:disabled { cursor: default; }
+.products .product-delivery { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline; margin: 10px 0 14px; padding: 8px 10px; background: #e5efe1; border-radius: 8px; color: #203e2e; }
+.product-delivery small { color: #536456; }
+.stretch-price { font-weight: 650; color: #654b24; }
+
+.products { padding: clamp(12px, 2vw, 18px); }
+.products.catalog-preview .product-media img { max-height: 240px; }
+.product-tabs { display: flex; flex-wrap: wrap; gap: 6px; border-bottom: 1px solid #d9ded0; padding-bottom: 6px; }
+.product-tabs button { padding: 6px 12px; }
+.product-tabs [aria-selected="true"] { background: #203e2e; color: #fff; border-color: #203e2e; }
+.product-panel { margin-top: 10px; }
+.product-panel[hidden] { display: none; }
+.product-panel .carousel-controls { margin: 0 0 8px; }
+.products .requested-delivery { margin: 6px 0 0; color: #435748; font-size: .875rem; }
+
+.guidance-image { display: block; width: min(100%, 520px); max-height: 360px; object-fit: contain; margin-top: 12px; border-radius: 8px; }
+.catalog-preview .product-panel { margin-top: 8px; }
+.advisor-choice { border: 1px solid #d9ded0; border-radius: 10px; display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 10px; }
+.advisor-choice legend { font-weight: 650; }
+.advisor-choice label { display: inline-flex; align-items: center; gap: 5px; padding: 4px 8px; }

@@ -7,7 +7,7 @@ from agent.evidence_registry import registry, reference_ok
 from agent.recommendation_policies import EVIDENCE_POLICY
 from agent.recommendation_runtime import candidates, evidence_view
 from agent.verified_findings import (catalog_sleep_position, catalog_temperature_distinction,
-    documented_cooling_construction, documented_firmness, documented_memory_foam,
+    documented_adjustable_base, documented_cooling_construction, documented_firmness, documented_firmness_values, documented_memory_foam,
     documented_preference_source, documented_warranty_duration,
     excerpt_covers_focus, manufacturer_cooling_design, quoted_firmness_values)
 
@@ -103,7 +103,7 @@ def obligations(evidence,rows,trace,requirements,tools):
                     hits.update(call_hits)
             need_struct=bool(codes-attempted) and 'get_product_attributes' in available
             need_sem=not semantic and (not codes or not codes<=known) and 'search_manufacturer_knowledge' in available
-            out.setdefault(p,[]).append({'requirement_id':r['id'],'preference':r['description'],'attribute_codes':sorted(codes),'structured_known_codes':sorted(codes&known),'structured_attempted_codes':sorted(codes&attempted),'semantic_query':r['semantic_query'],'semantic_attempted':bool(semantic),'semantic_chunk_ids':sorted(hits),'state':'ATTEMPTED' if semantic or codes and codes<=attempted else 'NOT_INVESTIGATED','requires_followup':row['category']=='TOP_MATCH' and (need_struct or need_sem),'needs_structured':need_struct,'needs_semantic':need_sem})
+            out.setdefault(p,[]).append({'requirement_id':r['id'],'preference':r['description'],'attribute_codes':sorted(codes),'structured_known_codes':sorted(codes&known),'structured_attempted_codes':sorted(codes&attempted),'semantic_query':r['semantic_query'],'semantic_attempted':bool(semantic),'semantic_chunk_ids':sorted(hits),'state':'ATTEMPTED' if semantic or codes and codes<=attempted else 'NOT_INVESTIGATED','requires_followup':row['category'] in {'TOP_MATCH','RECOMMENDED_ALTERNATIVE'} and (need_struct or need_sem),'needs_structured':need_struct,'needs_semantic':need_sem})
     return out
 
 def pairs_for(rows):
@@ -133,7 +133,59 @@ def comparison_order(skus, comparisons):
     return order
 
 
-def known_advantage(a,b): return a['knowledge_status']=='KNOWN' and a['alignment'] in POS and b['knowledge_status'] in ('UNKNOWN','NOT_INVESTIGATED','CONFLICTING')
+def known_advantage(a, b):
+    return (a['knowledge_status'] == 'KNOWN' and a['alignment'] in POS
+            and a.get('verified_finding') != 'NONEXACT_MEDIUM_FIRMNESS'
+            and b['knowledge_status'] in ('UNKNOWN', 'NOT_INVESTIGATED', 'CONFLICTING'))
+
+
+def featured_shortlist(rows, requirements, findings, featured_count=3):
+    """Defer a product only when three retained products demonstrably dominate it."""
+    trusted = {'DOCUMENTED_FIRMNESS', 'CONFLICTING_FIRMNESS',
+               'CATALOG_SLEEP_POSITION', 'SLEEP_POSITION_UNVERIFIED'}
+    strength = {'CONTRARY': 0, 'WEAK': 1, 'MODERATE': 2, 'STRONG': 3}
+    preferences = [r['id'] for r in requirements if r['requirement_type'] == 'PREFERENCE']
+
+    def priority(row):
+        candidate = row['candidate']
+        return Decimal(str(candidate['price'])), candidate['sku']
+
+    def dominates(left, right):
+        a, b = left['candidate'], right['candidate']
+        ap, bp = Decimal(str(a['price'])), Decimal(str(b['price']))
+        ad = (left.get('fulfillment') or {}).get('earliest_delivery_date')
+        bd = (right.get('fulfillment') or {}).get('earliest_delivery_date')
+        if a.get('currency') != b.get('currency') or ap > bp or not ad or not bd or ad > bd:
+            return False
+        strictly_better = ap < bp or ad < bd
+        for key in preferences:
+            x, y = findings[a['sku'], key], findings[b['sku'], key]
+            if x.get('verified_finding') not in trusted or y.get('verified_finding') not in trusted:
+                return False
+            if known_advantage(x, y):
+                strictly_better = True
+            elif x['knowledge_status'] == y['knowledge_status'] == 'KNOWN':
+                xs, ys = strength.get(x['alignment']), strength.get(y['alignment'])
+                if xs is None or ys is None or xs < ys:
+                    return False
+                strictly_better |= xs > ys
+            elif (x['knowledge_status'], x['alignment']) != (y['knowledge_status'], y['alignment']):
+                return False
+        return strictly_better
+
+    retained, deferred = [], []
+    for row in sorted(rows, key=priority):
+        if sum(dominates(other, row) for other in retained) >= featured_count:
+            deferred.append(row)
+        else:
+            retained.append(row)
+    # A featured option cannot sit above a cheaper deferred option without
+    # evaluating the exact price premium for that product pair.
+    if deferred:
+        highest_retained_price = max(priority(row)[0] for row in retained)
+        retained.extend(row for row in deferred if priority(row)[0] < highest_retained_price)
+        deferred = [row for row in deferred if priority(row)[0] >= highest_retained_price]
+    return retained, [row['candidate']['sku'] for row in deferred]
 
 def evidence_contains_quote(content, quote):
     """Match a literal excerpt or an exact field/value pair in one cited record."""
@@ -158,8 +210,20 @@ def evidence_contains_quote(content, quote):
     return any(evidence_contains_quote(value, quote) for value in content)
 
 
-async def run(plan,state,rows,requirements,evidence,attempts,errors,initial,corrections,validation,planner,*,verify_grounding=False):
+async def run(plan,state,rows,requirements,evidence,attempts,errors,initial,corrections,validation,planner,*,verify_grounding=False, optimize=False):
     accepted={}; stages={}; omitted=[]; idx=state['evidence_registry']; ids={r['candidate']['sku']:r for r in rows}; rid={r['id']:r for r in requirements}
+    if optimize and not rid:
+        # Commercial eligibility is already verified. There is no product-fit claim to compare.
+        primary = sorted((row['candidate'] for row in rows if row['category'] == 'TOP_MATCH'),
+                         key=lambda item: (Decimal(str(item['price'])), item['sku']))
+        ranked = [item['sku'] for item in primary]
+        rationale = {item['sku']: 'This option meets the size, budget, and delivery details you provided.'
+                     for item in primary}
+        accepted.update(assessments=[], comparisons=[], verified_premiums=[], excluded_primary_skus=[])
+        stages.update(ASSESSMENT='PASS', COMPARISON='PASS', RANKING='PASS')
+        planner.append({'phase': 'RANKING_FROM_VERIFIED_COMMERCIAL_FIELDS', 'ranked_skus': ranked})
+        return {'ranked_skus': ranked, 'ranking_rationale': rationale,
+                'assessments': {sku: [] for sku in ids}, 'alternatives': []}, accepted, stages, omitted
 
     def decline_unverified_premium(response, pair_key, matrix):
         higher, lower = pair_key
@@ -243,7 +307,25 @@ async def run(plan,state,rows,requirements,evidence,attempts,errors,initial,corr
         return True
 
     async def grounding_errors(name, response, extra):
+        if name == 'COMPARISON' and any(pair.get('host_neutral') for pair in response['comparisons']):
+            reviewed = [pair for pair in response['comparisons'] if not pair.get('host_neutral')]
+            if not reviewed:
+                response['verified_premiums'] = []
+                return []
+            # Keep host-verified price edges for ranking, with no model prose to audit.
+            proposed_comparisons = reviewed
+        else:
+            proposed_comparisons = response.get('comparisons', [])
+        if name == 'COMPARISON' and response['comparisons'] and all(
+            pair.get('verified_firmness_only_neutral') for pair in response['comparisons']
+        ):
+            response['verified_premiums'] = []
+            return []
         assessments = response['assessments'] if name == 'ASSESSMENT' else extra['validated_assessments']
+        review_skus = topids if name in {'COMPARISON', 'RANKING'} else ids
+        if name in {'COMPARISON', 'RANKING'}:
+            assessments = [item for item in assessments if item['sku'] in review_skus]
+            extra = {**extra, 'validated_assessments': assessments}
         all_findings = {(item['sku'], item['requirement_id']): item for item in assessments}
         if name == 'ASSESSMENT':
             assessments = [item for item in assessments if not item.get('verified_finding')]
@@ -270,7 +352,7 @@ async def run(plan,state,rows,requirements,evidence,attempts,errors,initial,corr
             ]
             if material and len({rid[detail['requirement_id']].get('priority') for detail in advantages}) == 1:
                 pair['advantages'] = material
-        issue = obj({'sku':enum(*ids),
+        issue = obj({'sku':enum(*sorted(review_skus)),
                      'category':enum('INCORRECT_FACT','SOURCE_SCOPE','UNSUPPORTED_PREMIUM','MANDATORY','PRIORITY'),
                      'claim':S, 'issue':S, 'source_ref':S, 'source_quote':S})
         issue_scopes = list(rid) if name == 'ASSESSMENT' else [*rid, 'OVERALL']
@@ -309,14 +391,32 @@ async def run(plan,state,rows,requirements,evidence,attempts,errors,initial,corr
                     fields.append('SLEEP_POSITION')
                 return enum(*fields)
 
-            review_fields['premium_verdicts'] = obj({
-                key: obj({**verdict_schema['properties'],
+            def premium_review_schema(pair):
+                fields = {**verdict_schema['properties'],
                           'higher_sku':enum(pair['higher_sku']), 'lower_sku':enum(pair['lower_sku']),
                           'requirement_id':enum(*(detail['requirement_id'] for detail in pair['advantages'])),
                           'higher_ref':enum('', *sorted({ref for detail in pair['advantages'] for ref in detail['evidence_refs']})),
                           'lower_ref':enum('', *lower_review_refs(pair)),
-                          'higher_field':review_fields_for(pair), 'lower_field':review_fields_for(pair)})
-                for key, pair in keyed_premiums.items()
+                          'higher_field':review_fields_for(pair), 'lower_field':review_fields_for(pair)}
+                if len(pair['advantages']) == 1:
+                    detail = pair['advantages'][0]
+                    requirement = detail['requirement_id']
+                    if rid[requirement].get('attribute_codes') == ['overall_firmness']:
+                        for side, ref_key in (('higher', 'evidence_refs'), ('lower', 'comparison_evidence_refs')):
+                            finding = by_assessment[pair[f'{side}_sku'], requirement]
+                            if finding.get('verified_finding') != 'DOCUMENTED_FIRMNESS':
+                                continue
+                            refs = detail[ref_key]
+                            label = documented_firmness(idx[ref] for ref in refs)
+                            field_refs = [ref for ref in refs if label and documented_firmness([idx[ref]]) == label]
+                            if field_refs:
+                                fields[f'{side}_ref'] = enum(*sorted(field_refs))
+                                fields[f'{side}_field'] = enum('OVERALL_FIRMNESS')
+                                fields[f'{side}_quote'] = enum('')
+                return obj(fields)
+
+            review_fields['premium_verdicts'] = obj({
+                key: premium_review_schema(pair) for key, pair in keyed_premiums.items()
             })
         ranking_review = (
             'Audit final ranking explanations against validated assessments, comparisons and their sources. '
@@ -409,8 +509,11 @@ async def run(plan,state,rows,requirements,evidence,attempts,errors,initial,corr
             'In comparison review only, use OVERALL for an objection about the overall price or conclusion. '
             'Evidence for a different requirement, including a separate sleep-position preference, '
             'does not overturn an unresolved outcome.'),
-            {'phase':f'{name}_GROUNDING', 'requirements':requirements, 'candidates':candidates(rows),
-             'proposed_output':({'assessments':assessments} if name == 'ASSESSMENT' else response),
+            {'phase':f'{name}_GROUNDING', 'requirements':requirements,
+             'candidates':candidates([row for row in rows if row['candidate']['sku'] in review_skus]),
+             'proposed_output':({'assessments':assessments} if name == 'ASSESSMENT'
+                                else {**response, 'comparisons': proposed_comparisons} if name == 'COMPARISON'
+                                else response),
              'evidence_registry':scoped_evidence,
              'premium_pairs':keyed_premiums, **extra,
              'output_schema':obj(review_fields)},
@@ -418,6 +521,14 @@ async def run(plan,state,rows,requirements,evidence,attempts,errors,initial,corr
         planner.append({'phase':f'{name}_GROUNDING','response':review})
         errors = []
         for item in review['issues']:
+            if name == 'COMPARISON' and item.get('requirement_id') == 'OVERALL' and item['category'] in {
+                'PRIORITY', 'UNSUPPORTED_PREMIUM',
+            } and any(
+                pair.get('verified_neutral_price') and item['claim'] == pair['overall_reason']
+                and item['sku'] in (pair['sku'], pair['comparison_sku'])
+                for pair in response['comparisons']
+            ):
+                continue
             issue_assessments = assessments
             requirement_id = item.get('requirement_id')
             if requirement_id is None and len(rid) == 1:
@@ -754,12 +865,29 @@ async def run(plan,state,rows,requirements,evidence,attempts,errors,initial,corr
         if (verify_grounding and not mandatory and not rid[k].get('evidence_focus')
                 and set(x['evidence_refs']) <= set(owned_records[s])):
             codes = rid[k].get('attribute_codes', [])
-            if (codes == ['overall_firmness'] and x['knowledge_status'] == 'KNOWN'
-                    and rid[k].get('firmness_target', 'UNSPECIFIED') != 'UNSPECIFIED'):
-                label = documented_firmness(owned_records[s].values())
+            if codes == ['overall_firmness'] and rid[k].get('firmness_target', 'UNSPECIFIED') != 'UNSPECIFIED':
+                sources = {ref: documented_firmness_values([record])
+                           for ref, record in owned_records[s].items()}
+                labels = set().union(*sources.values())
                 cited_label = documented_firmness(idx[ref] for ref in x['evidence_refs'])
-                if label and label == cited_label:
-                    x.update(reason=f'The documented firmness is {label}.',
+                if len(labels) > 1:
+                    x.update(knowledge_status='CONFLICTING', alignment='UNKNOWN', confidence='INSUFFICIENT',
+                             reason='The product records list different firmness levels: '
+                                    + ' and '.join(sorted(labels)) + '. Firmness fit is unverified.',
+                             evidence_refs=[ref for ref, values in sources.items() if values],
+                             limitations=['The product-specific sources disagree.'],
+                             verified_finding='CONFLICTING_FIRMNESS')
+                elif rid[k]['firmness_target'] == 'MEDIUM_FIRM' and len(labels) == 1:
+                    label = next(iter(labels))
+                    exact = label == 'medium-firm'
+                    alignment = 'STRONG' if exact else 'WEAK' if label in {'medium', 'firm'} else 'CONTRARY'
+                    x.update(knowledge_status='KNOWN', alignment=alignment,
+                             confidence='HIGH', reason=f'This mattress has a {label} feel.',
+                             evidence_refs=[ref for ref, values in sources.items() if values],
+                             limitations=['Documented firmness is a product specification.'],
+                             verified_finding='DOCUMENTED_FIRMNESS' if exact else 'NONEXACT_MEDIUM_FIRMNESS')
+                elif x['knowledge_status'] == 'KNOWN' and labels == {cited_label}:
+                    x.update(reason=f'This mattress has a {cited_label} feel.',
                              limitations=['Documented firmness is a product specification.'],
                              verified_finding='DOCUMENTED_FIRMNESS')
             elif len(codes) == 1 and codes[0] in documented_reasons:
@@ -786,6 +914,19 @@ async def run(plan,state,rows,requirements,evidence,attempts,errors,initial,corr
                              evidence_refs=list(dict.fromkeys([ref, *x['evidence_refs']])),
                              limitations=['Eligibility and coverage terms require separate verification.'],
                              verified_finding='DOCUMENTED_WARRANTY_DURATION')
+        if (optimize and verify_grounding and rid[k]['requirement_type'] == 'MANDATORY'
+                and rid[k].get('attribute_codes') == ['adjustable_base_compatible']
+                and not rid[k].get('evidence_focus')
+                and set(x['evidence_refs']) <= set(owned_records[s])):
+            compatibility = documented_adjustable_base(owned_records[s])
+            if compatibility:
+                compatible, ref, quote = compatibility
+                x.update(knowledge_status='KNOWN', alignment='STRONG' if compatible else 'CONTRARY',
+                         confidence='HIGH', evidence_refs=[ref], mandatory_quote=quote,
+                         reason=('The product specification confirms adjustable-base compatibility.'
+                                 if compatible else 'The product specification lists this model as incompatible.'),
+                         limitations=['Compatibility is documented for standard adjustable bases.'],
+                         verified_finding='DOCUMENTED_ADJUSTABLE_BASE')
         if verify_grounding and k in material_exclusions:
             fact = material_facts.get(s)
             if fact:
@@ -807,12 +948,12 @@ async def run(plan,state,rows,requirements,evidence,attempts,errors,initial,corr
                          alignment='STRONG' if listed else 'UNKNOWN',
                          confidence='HIGH' if listed else 'INSUFFICIENT',
                          reason=f'The catalog lists {label}.' + (
-                             '' if listed else f' Suitability for {position.lower()} sleeping is unverified.'
+                             '' if listed else f" I couldn’t verify whether it’s suitable for {position.lower()} sleeping."
                          ), evidence_refs=[ref], limitations=['The catalog listing does not establish measured performance.'],
                          verified_finding='CATALOG_SLEEP_POSITION')
             elif x['knowledge_status'] in {'UNKNOWN', 'NOT_INVESTIGATED'}:
                 x.update(confidence='INSUFFICIENT',
-                         reason=f'Suitability for {position.lower()} sleeping is unverified.',
+                         reason=f"I couldn’t verify whether it’s suitable for {position.lower()} sleeping.",
                          limitations=['No suitability conclusion can be drawn from the available evidence.'],
                          verified_finding='SLEEP_POSITION_UNVERIFIED')
         if verify_grounding and k in cooling_requirements and cooling_facts[s][0]:
@@ -882,11 +1023,17 @@ async def run(plan,state,rows,requirements,evidence,attempts,errors,initial,corr
     stages['ASSESSMENT']='PASS'
     matrix={(x['sku'],x['requirement_id']):x for x in a['assessments']}; accepted['assessments']=a['assessments']
     top=[r for r in rows if r['category']=='TOP_MATCH' and all(matrix[r['candidate']['sku'],k]['mandatory_satisfied']=='YES' for k in rid if rid[k]['requirement_type'] in ('MANDATORY','EXCLUSION'))]; topids={r['candidate']['sku'] for r in top}; accepted['excluded_primary_skus']=sorted({r['candidate']['sku'] for r in rows if r['category']=='TOP_MATCH'}-topids)
+    deferred = []
+    if optimize and verify_grounding:
+        top, deferred = featured_shortlist(top, requirements, matrix)
+        topids = {row['candidate']['sku'] for row in top}
+        accepted['comparison_scope'] = {
+            'full_candidate_count': len(top) + len(deferred), 'shortlisted_count': len(top),
+            'deferred_skus': deferred, 'comparison_count': len(top) * (len(top) - 1) // 2,
+        }
     pairs=pairs_for(top)
-    if len(pairs)>120: stages['COMPARISON']='SCOPE_LIMIT'; return {},accepted,stages,omitted
     detail=obj({'requirement_id':enum(*rid) if rid else S,'relative_alignment':enum('BETTER','WORSE','COMPARABLE','UNCERTAIN'),'reason':S})
     comparison=obj({'sku':enum(*sorted(topids)),'comparison_sku':enum(*sorted(topids)),'preference_comparisons':arr(detail),'preferred_sku':enum(*sorted(topids),'TIE','UNCERTAIN'),'overall_reason':S,'tradeoffs':arr(S)})
-    comparison_keys = {f'P{index}':pair for index,pair in enumerate(pairs,1)}
 
     def design_comparison(k, left, right):
         if not verify_grounding:
@@ -908,6 +1055,66 @@ async def run(plan,state,rows,requirements,evidence,attempts,errors,initial,corr
             if labels[0] and labels[0] == labels[1]:
                 return labels[0]
         return None
+
+    def documented_firmness_comparison(requirement, left, right):
+        target = requirement.get('firmness_target', 'UNSPECIFIED').casefold().replace('_', '-')
+        if requirement.get('attribute_codes') != ['overall_firmness'] or target == 'unspecified':
+            return None
+        kinds = {item.get('verified_finding') for item in (left, right)}
+        if ('CONFLICTING_FIRMNESS' in kinds and kinds <= {'CONFLICTING_FIRMNESS', 'DOCUMENTED_FIRMNESS', 'NONEXACT_MEDIUM_FIRMNESS'}
+                and not known_advantage(left, right) and not known_advantage(right, left)):
+            return 'UNCERTAIN', 'The product records do not establish a firmness advantage.'
+        if not kinds <= {'DOCUMENTED_FIRMNESS', 'NONEXACT_MEDIUM_FIRMNESS'}:
+            return None
+        labels = [documented_firmness(idx[ref] for ref in item['evidence_refs']) for item in (left, right)]
+        if not all(labels):
+            return None
+        first, second = labels
+        if first == second:
+            return 'COMPARABLE', f'Both products document {first} firmness.'
+        alignment = 'BETTER' if first == target else 'WORSE' if second == target else 'UNCERTAIN'
+        return alignment, (
+            f'The first product documents {first} and the second documents {second}. '
+            f'The requested firmness is {target}.'
+        )
+    host_comparisons = {}
+    if optimize and verify_grounding:
+        for pair, delta in pairs.items():
+            left, right = pair
+            details = []
+            for key in rid:
+                a_fit, b_fit = matrix[left, key], matrix[right, key]
+                result = documented_firmness_comparison(rid[key], a_fit, b_fit)
+                if not result and all(
+                    finding.get('verified_finding') == 'DOCUMENTED_ADJUSTABLE_BASE'
+                    and finding['mandatory_satisfied'] == 'YES' for finding in (a_fit, b_fit)
+                ):
+                    result = ('COMPARABLE', 'Both specifications confirm adjustable-base compatibility.')
+                if not result and key in sleep_requirements and all(
+                    finding.get('verified_finding') in {'CATALOG_SLEEP_POSITION', 'SLEEP_POSITION_UNVERIFIED'}
+                    for finding in (a_fit, b_fit)
+                ) and (a_fit['knowledge_status'], a_fit['alignment']) == (b_fit['knowledge_status'], b_fit['alignment']):
+                    result = ('COMPARABLE', 'Both catalog listings document the requested sleep position.') if a_fit['knowledge_status'] == 'KNOWN' else (
+                        'UNCERTAIN', 'The requested sleep position is unverified for both products.')
+                if not result or result[0] not in {'COMPARABLE', 'UNCERTAIN'}:
+                    break
+                details.append({'requirement_id': key, 'relative_alignment': result[0], 'reason': result[1],
+                                'evidence_refs': a_fit['evidence_refs'],
+                                'comparison_evidence_refs': b_fit['evidence_refs']})
+            if len(details) == len(rid):
+                host_comparisons[pair] = {
+                    'sku': left, 'comparison_sku': right, 'preferred_sku': right if Decimal(delta) > 0 else 'TIE',
+                    'overall_reason': 'The verified comparisons establish no advantage for a higher price.',
+                    'tradeoffs': [], 'preference_comparisons': details, 'host_neutral': True,
+                }
+        accepted['comparison_scope']['model_comparison_count'] = len(pairs) - len(host_comparisons)
+        accepted['comparison_scope']['host_neutral_count'] = len(host_comparisons)
+    model_pairs = [pair for pair in pairs if pair not in host_comparisons]
+    if len(model_pairs) > 120:
+        stages['COMPARISON'] = 'SCOPE_LIMIT'
+        return {},accepted,stages,omitted
+    comparison_keys = {f'P{index}':pair for index,pair in enumerate(model_pairs,1)}
+
     def check_c(c):
         if isinstance(c['comparisons'], dict):
             if set(c['comparisons']) != set(comparison_keys):
@@ -927,11 +1134,17 @@ async def run(plan,state,rows,requirements,evidence,attempts,errors,initial,corr
                                        for req_id,record in details.items()
                                    ]})
             c['comparisons'] = normalized
+        # Never trust a model-supplied host marker, including on a correction attempt.
+        for item in c['comparisons']:
+            item.pop('host_neutral', None)
+        c['comparisons'].extend(deepcopy(list(host_comparisons.values())))
         seen=set(); e=[]
         for x in c['comparisons']:
             pair=x['sku'],x['comparison_sku']
             if pair not in pairs or pair in seen: e.append('Invalid pair '+str(pair)); continue
             seen.add(pair); seen_r=set(); advantages={pair[0]:[],pair[1]:[]}
+            lower_matches_firmness = False
+            verified_firmness = set()
             for d in x['preference_comparisons']:
                 k=d['requirement_id']
                 if k not in rid or k in seen_r: e.append('Invalid requirement '+k); continue
@@ -943,6 +1156,11 @@ async def run(plan,state,rows,requirements,evidence,attempts,errors,initial,corr
                     e.append(f"Invalid comparison references {pair} {k}: evidence_refs from {l['evidence_refs']}; comparison_evidence_refs from {r['evidence_refs']}")
                 if reason := design_comparison(k, l, r):
                     d.update(relative_alignment='UNCERTAIN', reason=reason)
+                elif firmness_comparison := documented_firmness_comparison(rid[k], l, r):
+                    alignment, reason = firmness_comparison
+                    d.update(relative_alignment=alignment, reason=reason)
+                    lower_matches_firmness |= alignment == 'WORSE'
+                    verified_firmness.add(k)
                 elif firmness := same_documented_firmness(l, r):
                     d.update(relative_alignment='COMPARABLE', reason=f'Both products document {firmness} firmness.')
                 if known_advantage(l,r) and d['relative_alignment']!='BETTER' or known_advantage(r,l) and d['relative_alignment']!='WORSE': e.append('Known positive evidence must receive preference '+str(pair)+k)
@@ -953,6 +1171,7 @@ async def run(plan,state,rows,requirements,evidence,attempts,errors,initial,corr
                 if d['relative_alignment']=='WORSE' and (r['knowledge_status']!='KNOWN' or not d['comparison_evidence_refs']):
                     e.append(f'Advantage needs known evidence {pair} {k}: {pair[1]} has no known support. Use UNCERTAIN if the evidence cannot establish a difference.')
             if seen_r!=set(rid): e.append('Missing requirement comparisons '+str(pair))
+            x.pop('verified_firmness_only_neutral', None)
             if seen_r == set(rid) and not any(advantages.values()) and Decimal(pairs[pair]) > 0:
                 # Neutral comparisons have no evidenced basis for a premium.
                 x['preferred_sku'] = pair[1]
@@ -961,6 +1180,20 @@ async def run(plan,state,rows,requirements,evidence,attempts,errors,initial,corr
                     'The requirement comparisons establish no documented advantage for the higher price.'
                 )
                 x['tradeoffs'] = []
+                x['verified_neutral_price'] = True
+                if verified_firmness == set(rid):
+                    x['verified_firmness_only_neutral'] = True
+            elif verified_firmness and verified_firmness == seen_r == set(rid) and not any(advantages.values()):
+                x.update(preferred_sku='TIE', overall_reason='The verified firmness records establish no advantage, and both cost the same.',
+                         tradeoffs=[], verified_firmness_only_neutral=True)
+            elif (seen_r == set(rid) and lower_matches_firmness and not advantages[pair[0]]
+                  and x['preferred_sku'] == pair[0] and Decimal(pairs[pair]) > 0):
+                x.update(preferred_sku=pair[1], overall_reason=(
+                    f'{pair[1]} documents the requested firmness and costs ${pairs[pair]} less.'
+                ), tradeoffs=[])
+                x.pop('verified_neutral_price', None)
+            else:
+                x.pop('verified_neutral_price', None)
             winner=x['preferred_sku']
             if winner not in (*pair,'TIE','UNCERTAIN') or not x['overall_reason'].strip(): e.append('Invalid overall conclusion '+str(pair))
             if winner==pair[0] and Decimal(pairs[pair])>0 and not advantages[pair[0]]: e.append('Premium needs documented advantage '+str(pair))
@@ -973,7 +1206,9 @@ async def run(plan,state,rows,requirements,evidence,attempts,errors,initial,corr
         required_alignment, allowed_alignment = {}, {}
         for k in rid:
             left, right = matrix[sku, k], matrix[other_sku, k]
-            if same_documented_firmness(left, right):
+            if firmness_comparison := documented_firmness_comparison(rid[k], left, right):
+                required_alignment[k] = firmness_comparison[0]
+            elif same_documented_firmness(left, right):
                 required_alignment[k] = 'COMPARABLE'
             elif design_comparison(k, left, right):
                 required_alignment[k] = 'UNCERTAIN'
@@ -993,7 +1228,7 @@ async def run(plan,state,rows,requirements,evidence,attempts,errors,initial,corr
                                'lower_priced_sku':other_sku if Decimal(pairs[sku,other_sku]) > 0 else None,
                                'required_alignment':required_alignment, 'allowed_alignment':allowed_alignment})
     comparison_schema = arr(comparison)
-    if rid and 0 < len(pairs) * len(rid) <= 80:
+    if rid and 0 < len(model_pairs) * len(rid) <= 80:
         schemas = {}
         for pair in required_pairs:
             sku, other_sku = pair['sku'], pair['comparison_sku']
@@ -1011,7 +1246,7 @@ async def run(plan,state,rows,requirements,evidence,attempts,errors,initial,corr
                                 'preferred_sku':enum(sku,other_sku,'TIE','UNCERTAIN'),
                                 'overall_reason':S, 'tradeoffs':arr(S)})
         comparison_schema = obj(schemas)
-    c=await stage('COMPARISON','Compare every pair across EVERY requirement. Follow the output schema; if comparisons is an object, use each pair key from required_pairs and its requirement IDs. For keyed comparisons, set alignment_outcome to the exact SKU with better documented alignment, COMPARABLE, or UNCERTAIN. For array comparisons, BETTER favors sku and WORSE favors comparison_sku. The reason must name the same winner and must agree with both validated assessments. Follow required_alignment for known-positive versus unknown evidence. For other requirements, use only the choices in allowed_alignment. When an assessment is contrary and the other is unknown, use UNCERTAIN rather than giving the unknown side a positive advantage. You may prefer a lower price overall while noting unresolved alignment. Base each reason on the matching validated assessments; the application attaches their evidence references. Weigh customer priorities and price; do not invent weights. When the customer asks for a documented feature without specifying an amount, do not assume that more is better. A general design feature cannot establish a benefit for a specific body region or use case. For example, lumbar zoning, medium firmness, and side-sleeper suitability do not establish better shoulder-pressure relief. Keep that outcome uncertain when the sources lack it, even if general fit is documented as a separate requirement. A confidence label alone does not establish a premium benefit: explain the specific source quality, applicability, or documented difference. Structured and semantic presentations of manufacturer claims have the same evidence standard. Never convert stronger documentation into a claim of greater measured performance. Prefer lower price for equivalent alignment. Explain all material tradeoffs. Choose preferred_sku or TIE/UNCERTAIN.',obj({'comparisons':comparison_schema}),check_c,{'validated_assessments':a['assessments'],'required_pairs':required_pairs}) if pairs else {'comparisons':[]}
+    c=await stage('COMPARISON','Compare every pair across EVERY requirement. Follow the output schema; if comparisons is an object, use each pair key from required_pairs and its requirement IDs. For keyed comparisons, set alignment_outcome to the exact SKU with better documented alignment, COMPARABLE, or UNCERTAIN. For array comparisons, BETTER favors sku and WORSE favors comparison_sku. The reason must name the same winner and must agree with both validated assessments. Follow required_alignment for known-positive versus unknown evidence. For other requirements, use only the choices in allowed_alignment. When an assessment is contrary and the other is unknown, use UNCERTAIN rather than giving the unknown side a positive advantage. You may prefer a lower price overall while noting unresolved alignment. Base each reason on the matching validated assessments; the application attaches their evidence references. Weigh customer priorities and price; do not invent weights. When the customer asks for a documented feature without specifying an amount, do not assume that more is better. A general design feature cannot establish a benefit for a specific body region or use case. For example, lumbar zoning, medium firmness, and side-sleeper suitability do not establish better shoulder-pressure relief. Keep that outcome uncertain when the sources lack it, even if general fit is documented as a separate requirement. A confidence label alone does not establish a premium benefit: explain the specific source quality, applicability, or documented difference. Structured and semantic presentations of manufacturer claims have the same evidence standard. Never convert stronger documentation into a claim of greater measured performance. Prefer lower price for equivalent alignment. Explain all material tradeoffs. Choose preferred_sku or TIE/UNCERTAIN.',obj({'comparisons':comparison_schema}),check_c,{'validated_assessments':a['assessments'],'required_pairs':required_pairs}) if model_pairs else {'comparisons': list(host_comparisons.values())}
     if not c: return {},accepted,stages,omitted
     stages['COMPARISON']='PASS'; accepted['comparisons']=[{**x,'incremental_cost':pairs[x['sku'],x['comparison_sku']]} for x in c['comparisons']]
     accepted['verified_premiums'] = c.get('verified_premiums', []) if verify_grounding else []
@@ -1072,15 +1307,18 @@ async def run(plan,state,rows,requirements,evidence,attempts,errors,initial,corr
                 kind = finding.get('verified_finding')
                 firmness = firmness_by_finding.get((sku, k))
                 if firmness:
-                    degree = {'STRONG':'strong', 'MODERATE':'moderate', 'WEAK':'weak', 'CONTRARY':'contrary'}.get(finding['alignment'])
-                    sentence = f'The documented firmness is {firmness}.'
-                    if degree:
-                        sentence += f' This was assessed as a {degree} fit for the requested firmness.'
-                    sentences.append(sentence)
+                    description = f'This mattress has a {firmness} feel'
+                    fit = {
+                        'STRONG': ', which matches your preference.',
+                        'MODERATE': ', which is close to what you prefer.',
+                        'WEAK': ', which only partly matches what you prefer.',
+                        'CONTRARY': ', which differs from the feel you asked for.',
+                    }.get(finding['alignment'], '.')
+                    sentences.append(description + fit)
                 if kind in {'CATALOG_SLEEP_POSITION', 'SLEEP_POSITION_UNVERIFIED',
                             'CATALOG_TEMPERATURE_DISTINCTION', 'COOLING_DESIGN_ONLY',
                             'COOLING_OUTCOME_UNVERIFIED', 'edge_support_construction',
-                            'motion_isolation_features', 'DOCUMENTED_WARRANTY_DURATION'}:
+                            'motion_isolation_features', 'DOCUMENTED_WARRANTY_DURATION', 'CONFLICTING_FIRMNESS'}:
                     sentences.append(finding['reason'])
                 elif kind == 'REQUIRED_OUTCOME_UNVERIFIED':
                     outcome = rid[k].get('desired_outcome') or rid[k]['description']
@@ -1107,6 +1345,12 @@ async def run(plan,state,rows,requirements,evidence,attempts,errors,initial,corr
     else:
         r=await stage('RANKING','Write a rationale for each eligible SKU in the supplied validated order. Do not invent preferences. When evidence explicitly lists other supported sleep positions, describe the documented positions and whether the requested position is documented; avoid declaring the product unsuitable. Keep each rationale to two concise sentences about documented fit and value. Say what the source lists or what the manufacturer designed a feature to do; avoid ratings such as strong cooling and claims of actual performance. Use the validated assessments and comparisons as the only factual input. Preserve conflicting and unknown evidence. Describe documented natural-material presence without claiming one model contains more than another. A blend weight does not establish comparative constituent quantities. Report unknown product features as unverified. Do not infer that an unverified feature is absent or assign the weight of a blend to its natural materials. State the documented customer-specific benefit and price difference for any premium. No optional alternatives in this increment.',obj({'ranking_rationale':obj({s:S for s in order})}),check_r,{'top_match_skus':order,'validated_assessments':a['assessments'],'validated_comparisons':accepted['comparisons']}) if topids else {'ranked_skus':[],'ranking_rationale':{}}
     if not r: return {},accepted,stages,omitted
+    if deferred:
+        r['ranked_skus'] = [*r['ranked_skus'], *deferred]
+        r['ranking_rationale'].update({
+            sku: 'An additional eligible option. See its product findings for fit and limitations.'
+            for sku in deferred
+        })
     stages['RANKING']='PASS'
     assessments={s:[] for s in ids}
     for x in a['assessments']:

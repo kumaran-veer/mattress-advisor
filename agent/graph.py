@@ -28,7 +28,7 @@ from agent.guidance_composer import (select_evidence, generate_grounded_guidance
                                      render_guidance, safe_guidance_fallback, generate_consultative_guidance,
                                      validate_consultative_guidance, render_consultative_guidance)
 from agent.conversation_strategy import plan_guidance
-from agent.clarification import clarification_plan, discovery_response, customer_facing_question, naturalize_guidance
+from agent.clarification import YES, clarification_plan, discovery_response, customer_facing_question, naturalize_guidance
 from agent.conversational_composer import (acknowledge_update, compose_with_fallback,
     generate_conversational_response, with_customer_acknowledgment)
 
@@ -37,7 +37,7 @@ def cache_key(sku: str, zip_code: str, qty: int, date: str) -> str:
     return json.dumps([sku, zip_code, qty, date], separators=(",", ":"))
 
 
-def build_graph(atp_callable=call_atp, extractor_callable=extract_requirements, *, retailer_timezone="America/Chicago", question_generator_callable=generate_question, intent_callable=classify_intent, knowledge_callable=search_knowledge_mcp, guidance_callable=generate_consultative_guidance, conversational_callable=generate_conversational_response, shadow_enabled=False, shadow_proposer=None, catalog_callable=search_products_mcp, recommendation_callable=None, preview_catalog=False, contextual_questions=False):
+def build_graph(atp_callable=call_atp, extractor_callable=extract_requirements, *, retailer_timezone="America/Chicago", question_generator_callable=generate_question, intent_callable=classify_intent, knowledge_callable=search_knowledge_mcp, guidance_callable=generate_consultative_guidance, conversational_callable=generate_conversational_response, shadow_enabled=False, shadow_proposer=None, catalog_callable=search_products_mcp, recommendation_callable=None, preview_catalog=False, contextual_questions=False, show_tradeoff_alternatives=False, group_shopping_questions=False, contextual_extraction=False):
     async def extract_and_merge_requirements(state: AdvisorState) -> dict:
         message = state.get("customer_message", "")
         if not message or not message.strip():
@@ -46,13 +46,48 @@ def build_graph(atp_callable=call_atp, extractor_callable=extract_requirements, 
         pending = state.get("pending_clarification")
         is_confirmation = bool(pending and message.strip().lower().rstrip(".! ") in ("yes", "yeah", "yep", "correct", "exactly", "that\'s right", "that is right", "you got it", "yes please"))
         reference_date = datetime.now(ZoneInfo(retailer_timezone)).date()
-        if is_confirmation:
+        history = state.get("question_history", [])
+        previous_question = next((
+            item["question"] for item in reversed(history)
+            if item.get("turn") == state.get("conversation_turn", 0)
+            and item.get("status") == "ASKED" and item.get("question")
+        ), None) if contextual_extraction else None
+        context = {"previous_question": previous_question} if previous_question else {}
+        previous = state.get("requirements", {})
+        brand = previous.get("brand_choice") or {}
+        last_recommendation = state.get("recommendation_result") or {}
+        firmness_answer = (
+            last_recommendation.get("status") == "NEEDS_INPUT"
+            and last_recommendation.get("clarification_topic") == "firmness"
+        ) or any(
+            item.get("turn") == state.get("conversation_turn", 0)
+            and item.get("status") == "ASKED" and "firmness" in item.get("target_attributes", [])
+            for item in history[-1:]
+        )
+        selection = state.get("confirmed_choice")
+        if selection and selection["target"] == "size":
+            patch = {"size": selection["value"]}
+        elif selection and selection["target"] == "firmness":
+            value = selection["value"]
+            patch = {"preferences": [{
+                "attribute": "firmness", "raw_attribute": "firmness", "value": value,
+                "operator": "eq", "source_type": "explicit_preference", "constraint_type": "soft",
+                "description": f"Prefers {value} firmness", "evidence": message,
+                "needs_clarification": False, "mapping_status": "mapped",
+            }]}
+        elif (last_recommendation.get("status") == "NO_BRAND_MATCH"
+                and brand.get("mode") == "ONLY"
+                and brand.get("name") == last_recommendation.get("brand")
+                and YES.fullmatch(message)):
+            patch = {"brand_choice": None}
+        elif is_confirmation:
             patch = {}
         elif extractor_callable is extract_requirements:
-            patch = normalize_patch(message, await extractor_callable(message, reference_date=reference_date))
+            patch = normalize_patch(message, await extractor_callable(message, reference_date=reference_date, **context),
+                                    firmness_answer=firmness_answer)
         else:
-            patch = normalize_patch(message, await extractor_callable(message))
-        previous = state.get("requirements", {})
+            patch = normalize_patch(message, await extractor_callable(message, **context),
+                                    firmness_answer=firmness_answer)
         merged = merge_requirements(previous, patch, reference_date=reference_date)
         invalidated = bool(merged.pop("atp_results_stale", False))
         # The merger stores an invalidation marker/cache within requirements;
@@ -72,6 +107,7 @@ def build_graph(atp_callable=call_atp, extractor_callable=extract_requirements, 
             "question_history": history,
             "conversation_turn": state.get("conversation_turn", 0) + 1,
             "requirements": merged,
+            "confirmed_choice": None,
             "customer_acknowledgment": acknowledge_update(
                 previous, merged, state.get("reply_language", "en"), message,
             ),
@@ -102,12 +138,16 @@ def build_graph(atp_callable=call_atp, extractor_callable=extract_requirements, 
                 return {"candidates": [], "atp_results": {}, "catalog_lookup_key": None,
                         "catalog_status": "NOT_READY", "catalog_evidence": {}}
             return {}
+        brand = req.get("brand_choice")
+        if brand:
+            key = json.dumps([key, brand])
         if key == state.get("catalog_lookup_key") and state.get("catalog_status") == "RETRIEVED":
             return {"trace": state.get("trace", []) + [{"event": "catalog_cache_hit"}]}
         args = catalog_args(req)
         try:
             raw = await catalog_callable(**args)
-            candidates = validate_catalog_response(raw, req)
+            from agent.brand_preferences import filter_brand
+            candidates = filter_brand(validate_catalog_response(raw, req), brand)
         except Exception as exc:
             return {"candidates": [], "atp_results": {}, "catalog_lookup_key": key,
                     "catalog_status": "ERROR", "catalog_error": type(exc).__name__,
@@ -228,6 +268,17 @@ def build_graph(atp_callable=call_atp, extractor_callable=extract_requirements, 
             if missing:
                 result = {"decision": "ASK_QUESTION", "selected_question_target": missing,
                           "question_kind": "CLARIFICATION", "question_fallback": questions[missing]}
+                if group_shopping_questions:
+                    if missing == "size" and not req.get("postal_code"):
+                        result.update(grouped_question_targets=["size", "postal_code"], question_fallback=(
+                            "Quelle taille recherchez-vous et quel est votre code postal de livraison ?" if french
+                            else "What mattress size do you need, and what’s your five-digit delivery ZIP code? Reply with both, like King and 77479."
+                        ))
+                    elif missing == "budget" and not req.get("requested_delivery_date"):
+                        result.update(grouped_question_targets=["budget", "delivery_date"], question_fallback=(
+                            "Quel est votre budget maximum et pour quelle date souhaitez-vous la livraison ?" if french
+                            else "What’s your maximum budget, and when would you like the mattress delivered?"
+                        ))
             else:
                 result = {"decision": "RECOMMEND"}
         elif (recommendation_callable and shopping
@@ -249,6 +300,7 @@ def build_graph(atp_callable=call_atp, extractor_callable=extract_requirements, 
             result = {"decision": "ASK_QUESTION", "selected_question_target": target,
                       "question_kind": "CLARIFICATION", "question_fallback": questions[target]}
         result.setdefault("next_question", None)
+        result.setdefault("grouped_question_targets", [])
         result["selected_question_target"] = result.get("selected_question_target")
         result["question_kind"] = result.get("question_kind")
         result["question_fallback"] = result.get("question_fallback")
@@ -406,24 +458,26 @@ def build_graph(atp_callable=call_atp, extractor_callable=extract_requirements, 
         question = fallback
         source = "fallback"
         reason = None
-        try:
-            generated = await question_generator_callable(
-                target=target, fallback=fallback,
-                requirements=state.get("requirements", {}),
-                question_history=state.get("question_history", []),
-                kind=state.get("question_kind", "DISCOVERY"),
-            )
-            valid, reason = validate_question(generated, target)
-            if valid:
-                question = generated["question"]
-                source = "llm"
-        except Exception as exc:
-            reason = f"generation_failed:{type(exc).__name__}"
+        targets = state.get("grouped_question_targets") or [target]
+        if len(targets) == 1:
+            try:
+                generated = await question_generator_callable(
+                    target=target, fallback=fallback,
+                    requirements=state.get("requirements", {}),
+                    question_history=state.get("question_history", []),
+                    kind=state.get("question_kind", "DISCOVERY"),
+                )
+                valid, reason = validate_question(generated, target)
+                if valid:
+                    question = generated["question"]
+                    source = "llm"
+            except Exception as exc:
+                reason = f"generation_failed:{type(exc).__name__}"
         if state.get("question_kind", "DISCOVERY") == "DISCOVERY":
             question = customer_facing_question(question, target, state.get("customer_message", ""))
         needs, history = record_question(
             state.get("information_needs", {}), state.get("question_history", []),
-            question=question, targets=[target], turn=state.get("conversation_turn", 0),
+            question=question, targets=targets, turn=state.get("conversation_turn", 0),
             kind=state.get("question_kind", "DISCOVERY"),
         )
         # Preserve Phase B's history shape, adding non-breaking provenance metadata.
@@ -448,6 +502,8 @@ def build_graph(atp_callable=call_atp, extractor_callable=extract_requirements, 
             label = unresolved.get("attribute") or unresolved.get("raw_attribute") or ""
             return {"recommendation_result": {"status": "NEEDS_INPUT",
                                               "clarification_topic": str(label).replace("_", " ")[:100]}}
+        if show_tradeoff_alternatives:
+            request.update(budget_flexible=True, delivery_flexible=True, show_tradeoff_alternatives=True)
         try:
             return {"recommendation_result": await recommendation_callable(request)}
         except Exception as exc:
